@@ -85,7 +85,27 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
     app.use('/portal', express.static(portalDir, { index: 'index.html', maxAge: '1h' }));
     // Single-page app: unknown /portal paths load the app shell.
     app.get(/^\/portal(\/.*)?$/, (_req, res) => res.sendFile(path.join(portalDir, 'index.html')));
+    // Search engines and AI assistants look for these at the site root.
+    const rootFile = (route: string, file: string, type: string) =>
+      app.get(route, (_req, res) => res.type(type).sendFile(path.join(portalDir, file)));
+    rootFile('/llms.txt', 'docs/llms.txt', 'text/plain');
+    rootFile('/llms-full.txt', 'docs/llms-full.txt', 'text/plain');
+    rootFile('/sitemap.xml', 'sitemap.xml', 'application/xml');
   }
+  app.get('/robots.txt', (_req, res) =>
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /portal/',
+        'Disallow: /portal/api/',
+        'Disallow: /v1/',
+        'Disallow: /v2/',
+        '',
+        `Sitemap: ${ctx.config.publicBaseUrl}/sitemap.xml`,
+        '',
+      ].join('\n'),
+    ),
+  );
   app.get('/', (_req, res) => res.redirect('/portal/'));
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found', 'not_found')));

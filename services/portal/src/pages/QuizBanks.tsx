@@ -70,7 +70,7 @@ export function QuizBanksTab({ appId }: { appId: string }) {
             {banks.map((b) => (
               <tr key={b.bankId}>
                 <td><code>{b.bankId}</code></td>
-                <td>{b.name || <span className="muted">—</span>}</td>
+                <td>{b.name || <span className="muted">-</span>}</td>
                 <td>{b.questionCount}</td>
                 <td>{new Date(b.updatedAt).toLocaleString()}</td>
                 <td className="right">
@@ -196,7 +196,7 @@ function BankEditor({
             <label>
               Difficulty <span className="hint">optional</span>
               <select value={r.difficulty} onChange={(e) => update(i, { difficulty: e.target.value as Row['difficulty'] })}>
-                <option value="">—</option>
+                <option value="">-</option>
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>

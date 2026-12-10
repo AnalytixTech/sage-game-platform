@@ -19,19 +19,35 @@ function yamlAsJson(): Plugin {
 
 /**
  * Publish the docs as plain Markdown next to the app, for people and tools that don't run
- * JavaScript: /portal/docs/<slug>.md for every page, the OpenAPI spec, and an index at
- * /portal/docs/llms.txt. Links between pages point at the .md copies.
+ * JavaScript: /portal/docs/<slug>.md for every page, the OpenAPI spec, an index at
+ * /portal/docs/llms.txt, every page in one file at /portal/docs/llms-full.txt, and
+ * /portal/sitemap.xml. The API also serves the index, the full file and the sitemap at the
+ * site root (/llms.txt, /llms-full.txt, /sitemap.xml). Links between pages point at the .md copies.
  */
 function markdownDocs(): Plugin {
   const repo = fileURLToPath(new URL('../..', import.meta.url));
   const bySource = new Map(PAGE_META.map((p) => [p.file, p]));
-  const origin = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') ?? '';
+  // Absolute links, so the index still works when it is read on its own (search and AI tools).
+  const origin = (process.env.PUBLIC_BASE_URL || 'https://sagegames.sageanalytix.cloud').replace(/\/$/, '');
   const url = (file: string) => `${origin}/portal/docs/${file}`;
   return {
     name: 'markdown-docs',
     apply: 'build',
     generateBundle() {
-      const lines = ['# SageGames', '', '> Verified mini-games (Quiz, Memory, Sudoku, Word Search, Word Rush) and live battles for React Native and web apps.', ''];
+      const lines = [
+        '# SageGames',
+        '',
+        '> Casual games for your app (Quiz Master, Memory Match, Sudoku Arena, Word Search and Word Rush), with scores the server verifies, live battles, per-chat leaderboards, webhooks and a theme that matches your app. Works in React Native / Expo and on the web.',
+        '',
+        'SDK packages: @sagegames/react-native (React Native / Expo), @sagegames/react (React web), @sagegames/react-headless (provider, launcher and game hooks) and @sagegames/core (API client and game runtime). Developers sign up and create API keys in the developer portal. SageGames can also be self-hosted with Docker on any SQL database.',
+        '',
+        `- [Developer portal](${origin}/portal/): sign up, create API keys, manage apps, quiz banks and webhooks`,
+        `- [Docs](${origin}/portal/docs): the same pages below, with search`,
+        `- [All docs in one file](${url('llms-full.txt')})`,
+        '',
+      ];
+      const full: string[] = [];
+      const pages: string[] = [`${origin}/portal/`, `${origin}/portal/docs`];
       for (const section of ['Get started', 'Guides', 'Reference'] as const) {
         lines.push(`## ${section}`, '');
         for (const page of PAGE_META.filter((p) => p.section === section)) {
@@ -49,10 +65,26 @@ function markdownDocs(): Plugin {
           }
           this.emitFile({ type: 'asset', fileName: `docs/${name}`, source });
           lines.push(`- [${page.title}](${url(name)}): ${page.blurb}`);
+          pages.push(`${origin}/portal/docs/${page.slug}`);
+          if (!isSpec) full.push(`<!-- ${page.title}: ${url(name)} -->\n\n${source.trim()}\n`);
         }
         lines.push('');
       }
+      lines.push('## About', '', 'SageGames is made by Sage Analytix (https://sageanalytix.cloud).', '');
       this.emitFile({ type: 'asset', fileName: 'docs/llms.txt', source: lines.join('\n') });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'docs/llms-full.txt',
+        source: `# SageGames documentation\n\n> Every page of the SageGames docs in one file. The API reference is at ${url('openapi.yaml')}.\n\n${full.join('\n---\n\n')}`,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source:
+          '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          pages.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n') +
+          '\n</urlset>\n',
+      });
     },
   };
 }

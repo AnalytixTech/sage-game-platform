@@ -18,7 +18,7 @@ export const SECTIONS: [id: string, label: string, icon: IconName][] = [
   ['settings', 'Settings', 'settings'],
 ];
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '-');
 
 type AppWithKeys = AppSummary & { keys: ApiKey[] };
 
@@ -117,17 +117,17 @@ function OverviewTab({ app, config }: { app: AppWithKeys; config: PortalConfig }
       <div className="stats">
         <div className="stat">
           <span className="label" style={{ margin: 0 }}>Sessions · 30 days</span>
-          <strong>{days ? totals.sessions : '—'}</strong>
+          <strong>{days ? totals.sessions : '-'}</strong>
           <Sparkline values={series('sessions')} />
         </div>
         <div className="stat">
           <span className="label" style={{ margin: 0 }}>Completed</span>
-          <strong>{days ? totals.completed : '—'}</strong>
+          <strong>{days ? totals.completed : '-'}</strong>
           <Sparkline values={series('completed')} />
         </div>
         <div className="stat">
           <span className="label" style={{ margin: 0 }}>Verified scores</span>
-          <strong>{days ? totals.verified : '—'}</strong>
+          <strong>{days ? totals.verified : '-'}</strong>
           <Sparkline values={series('verified')} />
         </div>
       </div>
@@ -281,7 +281,7 @@ function KeysTab({ app, onChange }: { app: AppWithKeys; onChange: () => void }) 
               {app.keys.map((k) => (
                 <tr key={k.id} className={k.revokedAt ? 'revoked' : ''}>
                   <td><code>{k.preview}</code> <span className={`badge ${k.mode}`}>{k.mode}</span></td>
-                  <td>{k.label || <span className="muted">—</span>}</td>
+                  <td>{k.label || <span className="muted">-</span>}</td>
                   <td className="small">{fmt(k.createdAt)}</td>
                   <td className="small">{fmt(k.lastUsedAt)}</td>
                   <td className="right">
