@@ -164,6 +164,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
         </Text>
       )}
       <View
+        testID="ayo-board"
         style={[
           { width: boardWidth, padding: pad, borderRadius: theme.radii.xl, borderWidth: 2, borderColor: alpha(accent, 0.55), backgroundColor: c.surface, flexDirection: compact ? 'column' : 'row', alignItems: 'center', gap },
           shadowStyle(theme, 'md'),

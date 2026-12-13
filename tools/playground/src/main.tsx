@@ -1,7 +1,8 @@
 /**
  * Visual playground for the React Native SDK (rendered with react-native-web).
  *
- *   ?view=memory|quiz|sudoku|wordsearch|wordrush   a game on its own (local play)
+ *   ?view=memory|quiz|sudoku|wordsearch|wordrush|ayo   a game on its own (local play)
+ *   &wide=1                                     web only: no 480 px column (desktop layouts)
  *   ?view=launcher&game=<gameId>                   the full launcher against a mock server
  *   &preset=arcade|darkNavy|light|minimal       a preset (default arcade; &theme=light still works)
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
@@ -15,6 +16,7 @@ import { CompletionResult, PlayInfo } from '@sagegames/types';
 import {
   allGames,
   arcadeTheme,
+  ayo,
   createTheme,
   PresetName,
   presets,
@@ -41,7 +43,7 @@ const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
 const web = params.get('sdk') === 'web';
 
-const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush };
+const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo };
 
 const JAPABUDZ_WORDS = {
   categoryName: 'Custom Terms',
@@ -119,7 +121,7 @@ function mockFetch(gameId: string): typeof fetch {
 }
 
 function WebApp() {
-  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush };
+  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo };
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
@@ -138,7 +140,7 @@ function WebApp() {
   const config = view === 'wordsearch' ? JAPABUDZ_WORDS : view === 'sudoku' ? { variant: params.get('variant') ?? '9x9' } : {};
   return (
     <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
-      <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
+      <div style={{ maxWidth: params.get('wide') ? 'none' : 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
         <Web.GamePreview plugin={plugin} seed={params.get('seed') ?? 'playground'} config={config} />
       </div>
     </Web.SageGameProvider>
