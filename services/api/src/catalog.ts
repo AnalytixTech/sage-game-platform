@@ -1,4 +1,5 @@
 import { AnyGameRules, Game } from '@sagegames/types';
+import { ayoRules } from '@sagegames/game-ayo';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -83,6 +84,19 @@ export const CATALOG: CatalogEntry[] = [
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
       thumbnail: 'https://images.unsplash.com/photo-1580541832626-2a7131ee809f?auto=format&w=400',
+    },
+  },
+  {
+    rules: ayoRules,
+    game: {
+      slug: 'ayo-olopon',
+      name: 'Ayo Olopon',
+      description: 'The Yoruba seed-sowing game (and its Oware rules) against a computer opponent at three levels.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
     },
   },
 ];

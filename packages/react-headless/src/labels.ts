@@ -59,6 +59,14 @@ export const defaultLabels = {
   tooShort: 'Too short',
   notAdjacent: 'Tiles must touch',
   skippedWords: "Some words didn't fit the grid",
+  // Ayo
+  seeds: 'Seeds',
+  computer: 'Computer',
+  yourTurn: 'Your turn: pick a pit',
+  youCaptured: 'You captured {n}',
+  computerCaptured: 'Computer captured {n}. Your turn.',
+  computerPlayed: 'Computer moved. Your turn.',
+  ayoKeysHint: 'Keys 1 to 6, or arrows and Enter',
   // Battles
   connecting: 'Connecting…',
   reconnecting: 'Reconnecting…',

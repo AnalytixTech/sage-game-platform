@@ -13,6 +13,7 @@
       "@sagegames/react-native": ["packages/react-native/src/index.ts"],
       "@sagegames/game-quiz-master": ["games/quiz-master/src/index.ts"],
       "@sagegames/game-word-rush": ["games/word-rush/src/index.ts"],
+      "@sagegames/game-ayo": ["games/ayo/src/index.ts"],
       "@sagegames/game-memory-match": ["games/memory-match/src/index.ts"],
       "@sagegames/game-word-search": ["games/word-search/src/index.ts"],
       "@sagegames/game-sudoku": ["games/sudoku/src/index.ts"]

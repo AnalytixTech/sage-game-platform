@@ -99,6 +99,15 @@ const GAME_GLYPHS: Record<string, string> = {
   game_sudoku_001: '🔢',
   game_word_search_001: '🔎',
   game_word_001: '⚡',
+  game_ayo_001: '🌰',
+};
+
+/**
+ * Accents for games added after the theme's accent tokens. Kept out of `gameAccents` so existing
+ * themes (and colours derived from that palette, such as avatars) stay exactly as they are.
+ */
+const EXTRA_ACCENTS: Record<string, Record<'dark' | 'light', string>> = {
+  game_ayo_001: { dark: '#c08a2e', light: '#a16207' },
 };
 
 /** An emoji that stands for a game (intro headers, catalog tiles). */
@@ -107,7 +116,8 @@ export const gameGlyph = (gameId: string): string => GAME_GLYPHS[gameId] ?? '�
 /** The accent colour for a game id (falls back to primary). */
 export function gameAccent(theme: SageTheme, gameId: string): string {
   const key = GAME_ACCENT_KEYS[gameId];
-  return key ? theme.colors.gameAccents[key] : theme.colors.primary;
+  if (key) return theme.colors.gameAccents[key];
+  return EXTRA_ACCENTS[gameId]?.[theme.mode] ?? theme.colors.primary;
 }
 
 // ---------------------------------------------------------------- defaults

@@ -31,6 +31,9 @@ export type GameEvent =
   // Word rush
   | { kind: 'wordScored'; word: string; points: number }
   | { kind: 'wordRejected'; word: string; reason: string }
+  // Ayo
+  | { kind: 'seedsCaptured'; seeds: number }
+  | { kind: 'seedsLost'; seeds: number }
   // Any game
   | { kind: 'complete' };
 
@@ -142,6 +145,8 @@ export const FEEDBACK_FOR: Record<GameEvent['kind'], FeedbackKind> = {
   noWord: 'error',
   wordScored: 'success',
   wordRejected: 'error',
+  seedsCaptured: 'success',
+  seedsLost: 'warning',
   complete: 'celebrate',
 };
 
