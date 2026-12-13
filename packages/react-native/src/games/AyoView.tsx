@@ -1,8 +1,8 @@
 import React, { memo } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { AyoState } from '@sagegames/game-ayo';
 import { alpha, AYO_ROWS, ayoEvents, findEvent, gameAccent, GameViewProps, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, Pop, shadowStyle, Stat, typeStyle, useBoardWidth } from '../ui/primitives';
+import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const AYO_ID = 'game_ayo_001';
 const BOARD_MAX = 760;
@@ -95,23 +95,24 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const board = useAyo(state, dispatch, { paused, ended });
   const { events, seq } = useGameEvents(state, ayoEvents);
-  const window = useWindowDimensions();
-  const { width: available, onLayout } = useBoardWidth(BOARD_MAX, theme.spacing.lg);
+  // Room for the board (shared with the other games): the free width, and the height left for it
+  // once the launcher header, stats and status line are drawn. `wide` puts the stats beside the
+  // board on wide, short screens such as a phone in landscape.
+  const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, AYO_ID);
 
-  // Fit the board to the free width and the window height (leaving room for the launcher header,
-  // stats and status line on short screens such as a landscape phone). On narrow screens the stores
-  // move above and below the rows, so the six pits get the whole width.
-  const compact = available < COMPACT_MAX;
+  // On narrow screens the stores move above and below the rows, so the six pits get the whole width.
+  const compact = !room.wide && room.width < COMPACT_MAX;
   const gap = compact ? 6 : theme.spacing.sm;
   const pad = compact ? theme.spacing.sm : theme.spacing.md;
+  const border = 4;
   const columns = compact ? 6 : 8;
-  const byWidth = (available - pad * 2 - gap * (columns - 1)) / columns;
+  const byWidth = (room.width - pad * 2 - border - gap * (columns - 1)) / columns;
   const extraRows = compact ? 2 * (34 + gap) : 0;
-  const byHeight = (window.height - 260 - pad * 2 - gap - extraRows) / 2;
+  const byHeight = (room.height - pad * 2 - border - gap - extraRows) / 2;
   const pit = Math.max(32, Math.floor(Math.min(byWidth, byHeight, 92)));
-  const boardWidth = pit * columns + gap * (columns - 1) + pad * 2;
+  const boardWidth = pit * columns + gap * (columns - 1) + pad * 2 + border;
   const rowsWidth = pit * 6 + gap * 5;
 
   const youGain = findEvent(events, 'seedsCaptured');
@@ -151,33 +152,55 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
     );
   };
 
-  return (
-    <View onLayout={onLayout} style={{ gap: theme.spacing.md, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
-        <Stat label={labels.you} value={state.stores[0]} align="center" icon="star" />
-        <Stat label={labels.moves} value={state.moves} align="center" />
-        <Stat label={labels.computer} value={state.stores[1]} align="center" />
+  const stats = (
+    <View style={room.wide ? { gap: theme.spacing.md, alignSelf: 'stretch' } : { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
+      <Stat label={labels.you} value={state.stores[0]} align={room.wide ? 'left' : 'center'} icon="star" />
+      <Stat label={labels.moves} value={state.moves} align={room.wide ? 'left' : 'center'} />
+      <Stat label={labels.computer} value={state.stores[1]} align={room.wide ? 'left' : 'center'} />
+    </View>
+  );
+  const statusEl = status ? (
+    <Text style={[typeStyle(theme, theme.typography.body), { color: c.textMuted, textAlign: room.wide ? 'left' : 'center' }]} accessibilityLiveRegion="polite">
+      {status}
+    </Text>
+  ) : null;
+
+  const boardEl = (
+    <View
+      testID="ayo-board"
+      onLayout={room.onBoardLayout}
+      style={[
+        { width: boardWidth, padding: pad, borderRadius: theme.radii.xl, borderWidth: 2, borderColor: alpha(accent, 0.55), backgroundColor: c.surface, flexDirection: compact ? 'column' : 'row', alignItems: 'center', gap },
+        shadowStyle(theme, 'md'),
+      ]}
+    >
+      <Store seeds={state.stores[1]} label={labels.computer} size={pit} theme={theme} color={c.textMuted} popKey={cpuGain ? seq : null} bar={compact ? rowsWidth : undefined} />
+      <View style={{ gap }}>
+        {renderRow(0)}
+        {renderRow(1)}
       </View>
-      {status && (
-        <Text style={[typeStyle(theme, theme.typography.body), { color: c.textMuted, textAlign: 'center' }]} accessibilityLiveRegion="polite">
-          {status}
-        </Text>
-      )}
-      <View
-        testID="ayo-board"
-        style={[
-          { width: boardWidth, padding: pad, borderRadius: theme.radii.xl, borderWidth: 2, borderColor: alpha(accent, 0.55), backgroundColor: c.surface, flexDirection: compact ? 'column' : 'row', alignItems: 'center', gap },
-          shadowStyle(theme, 'md'),
-        ]}
-      >
-        <Store seeds={state.stores[1]} label={labels.computer} size={pit} theme={theme} color={c.textMuted} popKey={cpuGain ? seq : null} bar={compact ? rowsWidth : undefined} />
-        <View style={{ gap }}>
-          {renderRow(0)}
-          {renderRow(1)}
+      <Store seeds={state.stores[0]} label={labels.you} size={pit} theme={theme} color={c.primary} popKey={youGain ? seq : null} bar={compact ? rowsWidth : undefined} />
+      <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={compact ? { bottom: 40 } : { top: '10%', right: pit }} />
+    </View>
+  );
+
+  if (room.wide) {
+    return (
+      <View onLayout={room.onLayout} style={{ flexDirection: 'row', gap: theme.spacing.lg, justifyContent: 'center', alignItems: 'center' }}>
+        {boardEl}
+        <View style={{ width: SIDE_PANEL, gap: theme.spacing.md }}>
+          {stats}
+          {statusEl}
         </View>
-        <Store seeds={state.stores[0]} label={labels.you} size={pit} theme={theme} color={c.primary} popKey={youGain ? seq : null} bar={compact ? rowsWidth : undefined} />
-        <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={compact ? { bottom: 40 } : { top: '10%', right: pit }} />
       </View>
+    );
+  }
+
+  return (
+    <View onLayout={room.onLayout} style={{ gap: theme.spacing.md, alignItems: 'center' }}>
+      {stats}
+      {statusEl}
+      {boardEl}
     </View>
   );
 }

@@ -1,11 +1,11 @@
-import React, { CSSProperties, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { CSSProperties, memo } from 'react';
 import type { AyoState } from '@sagegames/game-ayo';
 import { alpha, AYO_ROWS, ayoEvents, findEvent, gameAccent, GameViewProps, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
+import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const AYO_ID = 'game_ayo_001';
 const BOARD_MAX = 760;
-const SIDE_PANEL_MIN = 900;
 const COMPACT_MAX = 560;
 
 /**
@@ -18,28 +18,6 @@ const PIT_CSS = `
 @media (hover: hover) and (pointer: fine) { .sg-ayo-pit:not(:disabled):hover { filter: brightness(1.12); } }
 .sg-ayo-pit:focus-visible { outline: none; }
 `;
-
-/** Width of the container and the height of the window, kept up to date. */
-function useSpace<T extends HTMLElement>(): [React.RefObject<T>, number, number] {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  const [height, setHeight] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(el.getBoundingClientRect().width);
-    const onResize = () => setHeight(window.innerHeight);
-    window.addEventListener('resize', onResize);
-    if (typeof ResizeObserver === 'undefined') return () => window.removeEventListener('resize', onResize);
-    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', onResize);
-    };
-  }, []);
-  return [ref, width, height];
-}
 
 interface PitProps {
   pit: number;
@@ -146,40 +124,30 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const board = useAyo(state, dispatch, { paused, ended });
   const { events, seq } = useGameEvents(state, ayoEvents);
-  const [ref, width, windowHeight] = useSpace<HTMLDivElement>();
+  // Room for the board (shared with the other games): its width, and the height left once the
+  // launcher header, stats and status line are drawn. `wide` puts the stats beside the board
+  // on wide, short screens such as a landscape phone or a laptop.
+  const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, AYO_ID);
 
-  // Keyboard: digits 1 to 6, or arrows and Enter. Listens on the whole window while the game runs,
-  // so it keeps working after a click anywhere, and is attached once (the handler reads the latest state).
-  const onKey = useRef(board.onKey);
-  onKey.current = board.onKey;
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      if (onKey.current(e.key)) e.preventDefault();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+  // Keyboard: digits 1 to 6, or arrows and Enter, on the whole page while the game runs.
+  useGameKeys((e) => board.onKey(e.key), !paused && !ended);
 
-  // Side panel next to the board when there is room; otherwise stats above it. On narrow screens
-  // the stores move above and below the rows, so the six pits get the whole width.
-  const side = width >= SIDE_PANEL_MIN;
-  const compact = width > 0 && width < COMPACT_MAX;
-  const boardSpace = Math.min(side ? width - 260 - theme.spacing.lg : width, BOARD_MAX);
+  // On narrow screens the stores move above and below the rows, so the six pits get the whole width.
+  const side = room.wide;
+  const compact = !side && room.width > 0 && room.width < COMPACT_MAX;
   const gap = compact ? 6 : theme.spacing.sm;
   const pad = compact ? theme.spacing.sm : theme.spacing.md;
-  // Fit both the free width and the window height (leaving room for the launcher header, stats
-  // and status line on short screens such as a landscape phone).
+  const border = 4;
+  // Pits that fit both across and down. Below BOARD_MIN of height the page scrolls instead, like
+  // the other games, so pits never get too small to tap.
   const columns = compact ? 6 : 8;
-  const byWidth = (boardSpace - pad * 2 - gap * (columns - 1)) / columns;
+  const byWidth = (room.width - pad * 2 - border - gap * (columns - 1)) / columns;
   const extraRows = compact ? 2 * (34 + gap) : 0;
-  const byHeight = (windowHeight - (side ? 180 : 260) - pad * 2 - gap - extraRows) / 2;
-  const pit = Math.max(32, Math.floor(Math.min(byWidth, byHeight, 92)));
-  const boardWidth = pit * columns + gap * (columns - 1) + pad * 2;
+  const byHeight = (Math.max(BOARD_MIN, room.height) - pad * 2 - border - gap - extraRows) / 2;
+  const pit = room.width ? Math.max(32, Math.floor(Math.min(byWidth, byHeight, 92))) : 0;
+  const boardWidth = pit * columns + gap * (columns - 1) + pad * 2 + border;
   const rowsWidth = pit * 6 + gap * 5;
 
   const youGain = findEvent(events, 'seedsCaptured');
@@ -203,6 +171,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
 
   const boardEl = (
     <div
+      ref={room.board}
       data-testid="ayo-board"
       style={{
         position: 'relative',
@@ -242,24 +211,32 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
     </div>
   );
 
-  return (
-    <div ref={ref} style={stack(theme.spacing.md, { alignItems: 'center', width: '100%' })}>
-      <style>{PIT_CSS}</style>
-      {!side && stats}
-      {status && (
-        <div aria-live="polite" style={{ ...typeStyle(theme, theme.typography.body), color: c.textMuted, textAlign: 'center' }}>
-          {status}
-        </div>
-      )}
-      <div style={row(theme.spacing.lg, { alignItems: 'center', justifyContent: 'center', width: '100%' })}>
+  const statusEl = status ? (
+    <div aria-live="polite" style={{ ...typeStyle(theme, theme.typography.body), color: c.textMuted, textAlign: side ? 'left' : 'center' }}>
+      {status}
+    </div>
+  ) : null;
+
+  if (side) {
+    return (
+      <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'center', justifyContent: 'center', width: '100%' })}>
+        <style>{PIT_CSS}</style>
         {boardEl}
-        {side && (
-          <div style={stack(theme.spacing.md, { width: 240, flexShrink: 0 })}>
-            {stats}
-            <div style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>{labels.ayoKeysHint}</div>
-          </div>
-        )}
+        <div style={stack(theme.spacing.md, { width: 240, flex: 'none' })}>
+          {stats}
+          {statusEl}
+          <div style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>{labels.ayoKeysHint}</div>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center', width: '100%' })}>
+      <style>{PIT_CSS}</style>
+      {stats}
+      {statusEl}
+      {boardEl}
     </div>
   );
 }

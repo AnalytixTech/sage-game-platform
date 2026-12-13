@@ -34,7 +34,7 @@ import { Body, Button, Chip, FadeSlide, FloatUp, font, gradientCss, Icon, Pop, P
 /** Largest board side on big screens (tablets, desktops); boards also shrink to fit the height. */
 const BOARD_MAX = 640;
 /** Below this a board stops shrinking to fit the height, and the page scrolls instead. */
-const BOARD_MIN = 240;
+export const BOARD_MIN = 240;
 /** Width of the side column (stats, pad, buttons) when the board and its controls sit side by side. */
 const SIDE_PANEL = 260;
 /** Word Rush tiles stay finger-sized without getting huge. */
@@ -51,7 +51,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * Listen for game keys on the whole page while a game is on screen, so keys keep working after
  * a click on a button. Keys typed into fields, or with Ctrl/Cmd/Alt held, are left alone.
  */
-function useGameKeys(onKey: (e: KeyboardEvent) => boolean | void, active: boolean) {
+export function useGameKeys(onKey: (e: KeyboardEvent) => boolean | void, active: boolean) {
   const handler = useRef(onKey);
   handler.current = onKey;
   useEffect(() => {
@@ -71,7 +71,7 @@ function useGameKeys(onKey: (e: KeyboardEvent) => boolean | void, active: boolea
  * whole game fits without scrolling. `wide` is true on wide, short screens (landscape phones,
  * laptops), where views put their controls beside the board.
  */
-function useBoardRoom<A extends HTMLElement, B extends HTMLElement>(max: number, sidePanel = false) {
+export function useBoardRoom<A extends HTMLElement, B extends HTMLElement>(max: number, sidePanel = false) {
   const area = useRef<A>(null);
   const board = useRef<B>(null);
   const [room, setRoom] = useState({ width: 0, height: 0, wide: false });
