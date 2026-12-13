@@ -154,9 +154,9 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
 
   const stats = (
     <View style={room.wide ? { gap: theme.spacing.md, alignSelf: 'stretch' } : { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
-      <Stat label={labels.you} value={state.stores[0]} align={room.wide ? 'left' : 'center'} icon="star" />
-      <Stat label={labels.moves} value={state.moves} align={room.wide ? 'left' : 'center'} />
-      <Stat label={labels.computer} value={state.stores[1]} align={room.wide ? 'left' : 'center'} />
+      <Stat label={labels.you} value={state.stores[0]} align={room.wide ? 'flex-start' : 'center'} icon="star" />
+      <Stat label={labels.moves} value={state.moves} align={room.wide ? 'flex-start' : 'center'} />
+      <Stat label={labels.computer} value={state.stores[1]} align={room.wide ? 'flex-start' : 'center'} />
     </View>
   );
   const statusEl = status ? (
