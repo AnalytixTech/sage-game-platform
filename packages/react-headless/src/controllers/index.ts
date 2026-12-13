@@ -15,6 +15,14 @@ type Dispatch = (type: string, payload?: unknown) => void;
 // ---------------------------------------------------------------- Quiz
 
 const FEEDBACK_MS = 1400;
+/**
+ * Taps on a question that appeared less than this long ago are ignored. The next question
+ * replaces the answered one in place, so a double tap (or a second tap a moment too soon)
+ * would otherwise answer it by accident. Only the view ignores the tap: the rules are unchanged.
+ */
+export const QUIZ_INPUT_GUARD_MS = 350;
+
+const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
 export function useQuiz(state: QuizState, elapsedMs: number, dispatch: Dispatch) {
   const total = state.questions.length;
@@ -28,41 +36,59 @@ export function useQuiz(state: QuizState, elapsedMs: number, dispatch: Dispatch)
     ? (() => {
         const q = state.questions[lastIndex];
         const chosen = state.answers[lastIndex];
-        return {
-          correct: chosen === q.correctIndex,
-          timedOut: chosen === null,
-          correctAnswer: q.options[q.correctIndex],
-        };
+        return { correct: chosen === q.correctIndex, timedOut: chosen === null, correctAnswer: q.options[q.correctIndex] };
       })()
     : null;
 
+  // When the current question appeared on screen (wall clock, not the game clock, which ticks coarsely).
+  const shown = useRef({ index: state.index, at: now() });
+  if (shown.current.index !== state.index) shown.current = { index: state.index, at: now() };
+
   const answer = useCallback(
-    (choice: number) => dispatch('ANSWER', { qIndex: state.index, choice }),
+    (choice: number) => {
+      if (shown.current.index === state.index && now() - shown.current.at < QUIZ_INPUT_GUARD_MS) return;
+      dispatch('ANSWER', { qIndex: state.index, choice });
+    },
     [dispatch, state.index]
   );
 
-  return {
-    current,
-    questionNumber: Math.min(state.index + 1, total),
-    total,
-    remainingMs,
-    remainingFraction: state.limitMs > 0 ? remainingMs / state.limitMs : 0,
-    feedback,
-    answer,
-  };
+  return { current, questionNumber: Math.min(state.index + 1, total), total, remainingMs, remainingFraction: state.limitMs > 0 ? remainingMs / state.limitMs : 0, feedback, answer };
 }
 
 // ---------------------------------------------------------------- Memory
 
 const MISMATCH_VISIBLE_MS = 900;
 
-export function gridColumns(count: number): number {
-  if (count <= 16) return 4;
-  if (count === 20) return 5;
-  return 6;
+/** Shape of a memory card (width / height), the same in both SDKs. */
+export const MEMORY_CARD_ASPECT = 5 / 6;
+
+/**
+ * Columns for a memory board of `count` cards. Picks the grid whose shape best matches the
+ * space it has (`aspect` = width / height; square when unknown), preferring full last rows.
+ */
+export function gridColumns(count: number, aspect = 1): number {
+  const target = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  let best = Math.min(4, Math.max(1, count));
+  let bestScore = Infinity;
+  for (let cols = 2; cols <= Math.min(8, count); cols++) {
+    const rows = Math.ceil(count / cols);
+    const shape = (cols / rows) * MEMORY_CARD_ASPECT;
+    const score = Math.abs(Math.log(shape / target)) + (count % cols ? 0.5 : 0);
+    if (score < bestScore - 1e-9) {
+      best = cols;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
-export function useMemoryBoard(state: MemoryMatchState, elapsedMs: number, dispatch: Dispatch) {
+export function useMemoryBoard(
+  state: MemoryMatchState,
+  elapsedMs: number,
+  dispatch: Dispatch,
+  /** aspect: width / height of the space the board may fill (helps pick a grid that fits). */
+  options: { aspect?: number } = {}
+) {
   // A mismatched pair stays in the state until the next flip; visually we turn it back after a moment.
   const [mismatchAt, setMismatchAt] = useState<number | null>(null);
   const lastMoves = useRef(state.moves);
@@ -75,16 +101,13 @@ export function useMemoryBoard(state: MemoryMatchState, elapsedMs: number, dispa
 
   const mismatchHidden = state.mismatch && mismatchAt !== null && elapsedMs - mismatchAt > MISMATCH_VISIBLE_MS;
 
-  const isFaceUp = (i: number) =>
-    state.cards[i].matched || (state.revealed.includes(i) && !mismatchHidden);
+  const isFaceUp = (i: number) => state.cards[i].matched || (state.revealed.includes(i) && !mismatchHidden);
   const isMismatch = (i: number) => state.mismatch && !mismatchHidden && state.revealed.includes(i);
 
-  return {
-    columns: gridColumns(state.cards.length),
-    isFaceUp,
-    isMismatch,
-    flip: (i: number) => dispatch('FLIP', { index: i }),
-  };
+  // Stable, so memoised card views don't redraw on every tick.
+  const flip = useCallback((i: number) => dispatch('FLIP', { index: i }), [dispatch]);
+
+  return { columns: gridColumns(state.cards.length, options.aspect), isFaceUp, isMismatch, flip };
 }
 
 // ---------------------------------------------------------------- Sudoku
@@ -200,11 +223,37 @@ export type SelectionEffect = { type: 'commit'; from: GridCell; to: GridCell } |
 export interface SelectionContext {
   /** Game over (or otherwise not accepting moves): only definition taps work. */
   readOnly: boolean;
+  /**
+   * Grid size. When given, a drag snaps to the nearest straight line (across, down or diagonal)
+   * from the first letter, so a wobbly finger still selects a line.
+   */
+  size?: number;
   /** The found word with a definition to show for a cell (most recently found wins), or null. */
   definedWordAt: (cell: GridCell) => number | null;
 }
 
 export const emptySelection: SelectionState = { anchor: null, hover: null, dragging: false, press: null };
+
+/**
+ * The cell on the nearest of the eight straight lines from `from` that best matches `to`,
+ * kept inside a `size` x `size` grid.
+ */
+export function snapToLine(size: number, from: GridCell, to: GridCell): GridCell {
+  const dr = to[0] - from[0];
+  const dc = to[1] - from[1];
+  if (dr === 0 && dc === 0) return to;
+  const octant = Math.round(Math.atan2(dr, dc) / (Math.PI / 4));
+  const ur = Math.round(Math.sin((octant * Math.PI) / 4));
+  const uc = Math.round(Math.cos((octant * Math.PI) / 4));
+  let len = Math.max(0, Math.round((dr * ur + dc * uc) / (ur * ur + uc * uc)));
+  const inside = (k: number) => {
+    const r = from[0] + ur * k;
+    const c = from[1] + uc * k;
+    return r >= 0 && c >= 0 && r < size && c < size;
+  };
+  while (len > 0 && !inside(len)) len--;
+  return [from[0] + ur * len, from[1] + uc * len];
+}
 
 /**
  * Pointer events → selection, commits and definition taps. The rule:
@@ -214,13 +263,13 @@ export const emptySelection: SelectionState = { anchor: null, hover: null, dragg
  * - with an anchor, a tap completes or cancels the selection exactly as before;
  * - drags are unchanged, including drags that start on a found word.
  */
-export function selectionStep(
-  s: SelectionState,
-  event: { type: 'down' | 'move' | 'up'; cell: GridCell | null } | { type: 'cancel' },
-  ctx: SelectionContext
-): [SelectionState, SelectionEffect] {
+export function selectionStep(s: SelectionState, event: { type: 'down' | 'move' | 'up'; cell: GridCell | null } | { type: 'cancel' }, ctx: SelectionContext): [SelectionState, SelectionEffect] {
   if (event.type === 'cancel') return [emptySelection, null];
-  const cell = event.cell;
+  const raw = event.cell;
+  // From an anchor (while dragging, or on the second of two taps), follow the nearest straight
+  // line instead of the exact cell.
+  const snap = !!raw && !!ctx.size && !!s.anchor && (event.type === 'down' ? !s.dragging : s.dragging);
+  const cell = snap ? snapToLine(ctx.size!, s.anchor!, raw!) : raw;
 
   if (event.type === 'down') {
     if (!cell) return [s, null];
@@ -244,6 +293,11 @@ export function selectionStep(
     if (word !== null) return [emptySelection, { type: 'define', word }];
   }
   if (ctx.readOnly) return [emptySelection, null];
+  if (!cell && s.dragging) {
+    // Released outside the grid: finish on the last cell the drag reached, or drop the selection.
+    if (s.anchor && s.hover && !same(s.anchor, s.hover)) return [emptySelection, { type: 'commit', from: s.anchor, to: s.hover }];
+    return [emptySelection, null];
+  }
   const next: SelectionState = { ...s, dragging: false, press: null };
   if (s.dragging && s.anchor && cell && !same(s.anchor, cell)) return [emptySelection, { type: 'commit', from: s.anchor, to: cell }];
   return [next, null]; // a plain tap leaves the anchor for tap-tap selection
@@ -294,10 +348,7 @@ export function useWordSearch(state: WordSearchState, dispatch: Dispatch, option
   );
 
   const step = (event: Parameters<typeof selectionStep>[1]) => {
-    const [next, effect] = selectionStep(sel.current, event, {
-      readOnly: !!options.readOnly,
-      definedWordAt: (cell) => definedWordAt(state, order.current, cell),
-    });
+    const [next, effect] = selectionStep(sel.current, event, { readOnly: !!options.readOnly, definedWordAt: (cell) => definedWordAt(state, order.current, cell), size: state.size });
     const changed = next.anchor !== sel.current.anchor || next.hover !== sel.current.hover;
     sel.current = next;
     if (effect?.type === 'commit') dispatch('SELECT', { from: effect.from, to: effect.to });
@@ -342,13 +393,68 @@ export function useWordSearch(state: WordSearchState, dispatch: Dispatch, option
 
 // ---------------------------------------------------------------- Word rush
 
+/**
+ * A path of touching tiles that spells `word` (upper case), or null. A "QU" tile matches "QU",
+ * or a trailing "Q" while the word is still being typed. Tries to keep `prefer` (the path so
+ * far) when it still fits, so typing extends the word on screen instead of jumping elsewhere.
+ */
+export function findWordPath(grid: readonly string[], size: number, word: string, prefer: readonly number[] = []): number[] | null {
+  const target = word.toUpperCase();
+  if (!target) return [];
+  const step = (path: number[], rest: string): number[] | null => {
+    if (!rest) return path;
+    const last = path[path.length - 1];
+    for (let i = 0; i < grid.length; i++) {
+      if (path.includes(i)) continue;
+      if (path.length && !areAdjacent(size, last, i)) continue;
+      const face = grid[i].toUpperCase();
+      if (rest.startsWith(face)) {
+        const found = step([...path, i], rest.slice(face.length));
+        if (found) return found;
+      } else if (face.startsWith(rest)) {
+        return [...path, i]; // partial last tile (typing "Q" of "QU")
+      }
+    }
+    return null;
+  };
+  // Keep the longest part of the current path that still spells the start of the word.
+  for (let keep = prefer.length; keep > 0; keep--) {
+    const kept = prefer.slice(0, keep);
+    const spelled = kept.map((i) => grid[i].toUpperCase()).join('');
+    if (target.startsWith(spelled)) {
+      const found = step(kept, target.slice(spelled.length));
+      if (found) return found;
+    }
+  }
+  return step([], target);
+}
+
 export function useWordRush(state: WordRushState, elapsedMs: number, dispatch: Dispatch) {
   const [path, setPathState] = useState<number[]>([]);
   // Kept in a ref too, so a drag that ends right after its last move submits the latest path.
   const pathRef = useRef<number[]>([]);
-  const setPath = (next: number[]) => {
+  // Letters typed on a keyboard (empty when the word was built by touch).
+  const typedRef = useRef('');
+  const setPath = (next: number[], typed = '') => {
     pathRef.current = next;
+    typedRef.current = typed;
     setPathState(next);
+  };
+
+  /** Keyboard: add a letter; the word follows touching tiles on the board. False when no path spells it. */
+  const typeLetter = (letter: string) => {
+    const base = typedRef.current || pathRef.current.map((i) => state.grid[i]).join('');
+    const next = (base + letter).toUpperCase();
+    const p = findWordPath(state.grid, state.size, next, pathRef.current);
+    if (!p) return false;
+    setPath(p, next);
+    return true;
+  };
+  /** Keyboard: remove the last letter typed. */
+  const backspace = () => {
+    const base = typedRef.current || pathRef.current.map((i) => state.grid[i]).join('');
+    const next = base.slice(0, -1).toUpperCase();
+    setPath(next ? (findWordPath(state.grid, state.size, next, pathRef.current) ?? []) : [], next);
   };
 
   /** Tap to build a word: adjacent tiles extend it, the last tile undoes, an earlier tile rewinds. */
@@ -388,6 +494,8 @@ export function useWordRush(state: WordRushState, elapsedMs: number, dispatch: D
     extendTo,
     clear: () => setPath([]),
     submit,
+    typeLetter,
+    backspace,
     remainingMs: Math.max(0, state.durationMs - elapsedMs),
   };
 }

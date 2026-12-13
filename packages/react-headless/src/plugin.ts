@@ -26,6 +26,17 @@ export interface GamePlugin {
   instructions: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   View: ComponentType<GameViewProps<any>>;
+  /**
+   * Warm-up work to do before play starts (for example decoding a word list), so it never
+   * pauses a timed round. The launchers call it once while the intro or countdown is showing.
+   */
+  prepare?: () => void;
+  /**
+   * 'drag' when the game is played by dragging across the board, so the launcher keeps the
+   * page from scrolling during play. Tap games ('tap', the default) leave scrolling on, so
+   * nothing is ever out of reach on a short screen.
+   */
+  input?: 'tap' | 'drag';
 }
 
 export function definePlugin<TState>(plugin: {
@@ -33,6 +44,24 @@ export function definePlugin<TState>(plugin: {
   title: string;
   instructions: string;
   View: ComponentType<GameViewProps<TState>>;
+  prepare?: () => void;
+  input?: 'tap' | 'drag';
 }): GamePlugin {
   return plugin as GamePlugin;
+}
+
+const prepared = new WeakSet<GamePlugin>();
+
+/** Run a plugin's `prepare` once, after the current frame (never throws). */
+export function preparePlugin(plugin: GamePlugin | undefined): void {
+  if (!plugin?.prepare || prepared.has(plugin)) return;
+  prepared.add(plugin);
+  const run = () => {
+    try {
+      plugin.prepare?.();
+    } catch {
+      prepared.delete(plugin);
+    }
+  };
+  setTimeout(run, 0);
 }
