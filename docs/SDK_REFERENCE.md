@@ -71,6 +71,7 @@ When a game ends (completed, time up or quit) the finished board stays on screen
 | `useGames({ category })` | The catalog |
 | `useLocalGame(rules, seed, config)` | A local runtime and its snapshot |
 | `useRuntimeSnapshot(runtime)` | Live state of a runtime |
+| `useRuntimeDispatch(runtime)` | A stable `dispatch` for a game view, so memoised board cells don't redraw on every clock tick |
 | `useGameEvents(state, detector)` | `{ events, seq }`: matches, misses, words found, rows completed… (also plays feedback) |
 | `useFeedback()` | `(kind) => void` through the provider's adapter |
 | `useMotionSettings(osReduced)` | `{ reduced, celebrations, ms, spring }` |
@@ -101,8 +102,12 @@ See the [design guide](DESIGN_GUIDE.md) for every token.
 | `FeedbackAdapter` | `{ haptic?(kind), sound?(kind) }` |
 | `expoHapticsFeedback(Haptics)` | Adapter for `expo-haptics` |
 | `webVibrationFeedback()` | Adapter for the browser vibration API |
+| `webSoundFeedback({ volume, enabled })` | Short tones made with Web Audio, no files to load. Off unless you pass it; `enabled()` is read on every sound, so a mute switch works at once |
+| `combineFeedback(...adapters)` | Use several adapters together, e.g. `combineFeedback(webVibrationFeedback(), webSoundFeedback())` |
 
 Kinds: `tap`, `success`, `warning`, `error`, `celebrate`.
+
+On React Native, play sounds from your own adapter's `sound(kind)` with any audio library (for example `expo-audio`), and pass it with `combineFeedback(expoHapticsFeedback(Haptics), yourSoundAdapter)`. Browsers only start audio after the player's first tap, so the very first web sound may be skipped.
 
 ## UI building blocks (`ui`)
 
@@ -110,7 +115,18 @@ For custom game views and slots: `ui.Button`, `ui.IconButton`, `ui.Surface`, `ui
 
 ## Game plugins
 
-`allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush`. A plugin is `{ rules, title, instructions, View }`; replace `View` to draw a game your own way (see the design guide).
+`allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush`. A plugin is `{ rules, title, instructions, View, input?, prepare? }`; replace `View` to draw a game your own way (see the design guide). `input: 'drag'` tells the React Native launchers to lock scrolling during play so a drag across the board doesn't move the screen; tap games leave scrolling on, so a short screen can still reach the buttons. `prepare()` runs once, while the intro or a battle's lobby is showing, for heavy set-up such as Word Rush's dictionary.
+
+### Every screen size and keyboard
+
+The built-in boards fit both the width and the height of the space they're given, so the controls stay on screen on phones in landscape and short split screens. On wide, short screens Sudoku, Word Search and Word Rush put their controls beside the board. On the web, the games also take a keyboard:
+
+- **Quiz:** `1`–`4` or `A`–`D` answer.
+- **Sudoku:** arrows move, digits enter, Backspace erases, `N` toggles notes.
+- **Word Search:** arrows move a cursor, Enter or Space picks the first and last letter, Escape cancels.
+- **Word Rush:** type a word along touching tiles, Backspace removes a letter, Enter submits, Escape clears.
+
+Keys are ignored while the player types in a field or a dialog is open. A tap on a new quiz question within 350ms of it appearing is ignored, so a double tap can't answer the next question by accident.
 
 ## Labels
 

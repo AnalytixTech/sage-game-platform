@@ -2,6 +2,30 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## Unreleased (SDK)
+
+Additive: nothing breaks, and the game rules and replays are unchanged.
+
+**Plays well on every screen**
+
+- Boards fit both the width and the height of the screen, so the buttons stay visible on phones in landscape and short split screens. Sudoku, Word Search and Word Rush move their controls beside the board on wide, short screens (web and React Native).
+- Memory Match picks its columns from the shape of the space, and quiz answers sit two by two on short screens.
+- Word Search snaps a wobbly drag to the nearest straight line, and the second tap of tap-tap selection snaps too.
+- A touch the system takes over (an edge swipe, a notification) no longer leaves a half-built Word Rush word behind.
+- React Native launchers keep scrolling on for tap games, so a short screen can still reach Sudoku's buttons; drag games still lock it.
+- Web: no double-tap zoom or tap highlight on boards, and hover effects only on devices with a mouse.
+
+**Faster**
+
+- Board cells redraw only when they change, not on every 250ms clock tick or battle update. New `useRuntimeDispatch(runtime)`.
+- Word Rush decodes its dictionary while the intro is showing, not on the first submit. New optional plugin fields `prepare()` and `input: 'drag'`.
+
+**Keyboard and sound**
+
+- Web: keyboard play for all five games (see the SDK reference).
+- Quiz ignores a tap within 350ms of a new question appearing, so a double tap can't answer the next one.
+- New `webSoundFeedback()` (Web Audio tones, off unless passed in) and `combineFeedback(...)`.
+
 ## Platform 3.0.0
 
 Self-host anywhere, on any SQL database, with no Supabase. **SDK 2.x apps work unchanged:** the HTTP API, the battle WebSocket protocol, webhooks and their signatures are the same. The SDK packages stay at 2.3.
