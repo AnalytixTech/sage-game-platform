@@ -1,16 +1,16 @@
 import React from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { QuizState } from '@sagegames/game-quiz-master';
 import { alpha, findEvent, gameAccent, GameViewProps, quizEvents, useGameEvents, useQuiz, useSage } from '@sagegames/react-headless';
 import { Chip, FadeSlide, FloatUp, Icon, ProgressBar, Pulse, Shake, Surface, typeStyle, usePressScale } from '../ui/primitives';
 
-function Option({ letter, text, onPress, index, accent, testID }: { letter: string; text: string; onPress: () => void; index: number; accent: string; testID: string }) {
+function Option({ letter, text, onPress, index, accent, testID, half }: { letter: string; text: string; onPress: () => void; index: number; accent: string; testID: string; half?: boolean }) {
   const { theme } = useSage();
   const press = usePressScale(0.97);
   const c = theme.colors;
   return (
-    <FadeSlide from="right" delay={60 * index}>
-      <Animated.View style={press.style}>
+    <FadeSlide from="right" delay={60 * index} style={half ? { width: '48.5%' } : undefined}>
+      <Animated.View style={[press.style, half ? { flex: 1 } : null]}>
         <Pressable
           testID={testID}
           accessibilityRole="button"
@@ -26,6 +26,7 @@ function Option({ letter, text, onPress, index, accent, testID }: { letter: stri
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
+            flex: half ? 1 : undefined,
           })}
         >
           <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: alpha(accent, 0.2), alignItems: 'center', justifyContent: 'center' }}>
@@ -46,6 +47,9 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
   const lowTime = quiz.remainingMs < 5000 && !!quiz.current;
   const correct = findEvent(events, 'correct');
   const wrong = findEvent(events, 'wrong') ?? findEvent(events, 'timeout');
+  // Phones in landscape and short split screens: answers two by two so none sit below the fold.
+  const window = useWindowDimensions();
+  const twoColumns = window.height < 560 && window.width >= 480;
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
@@ -87,9 +91,7 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
               >
                 <Icon name={quiz.feedback.correct ? 'check' : 'cross'} size={15} color={quiz.feedback.correct ? '#ffffff' : c.danger} />
                 <Text style={[typeStyle(theme, theme.typography.body), { color: quiz.feedback.correct ? '#ffffff' : c.text, fontSize: 14, fontWeight: '600', flex: 1 }]}>
-                  {quiz.feedback.correct
-                    ? labels.correct
-                    : `${quiz.feedback.timedOut ? `${labels.timeUp}. ` : ''}${labels.wrongAnswerWas}: ${quiz.feedback.correctAnswer}`}
+                  {quiz.feedback.correct ? labels.correct : `${quiz.feedback.timedOut ? `${labels.timeUp}. ` : ''}${labels.wrongAnswerWas}: ${quiz.feedback.correctAnswer}`}
                 </Text>
               </View>
             </FadeSlide>
@@ -104,7 +106,7 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
             <Surface elevation="sm" gradient={[alpha(accent, 0.22) as string, c.surface]} style={{ borderWidth: 1, borderColor: alpha(accent, 0.35) }}>
               <Text style={[typeStyle(theme, theme.typography.title), { color: c.text, fontSize: 21 }]}>{quiz.current.question}</Text>
             </Surface>
-            <View style={{ gap: theme.spacing.sm }}>
+            <View style={twoColumns ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: theme.spacing.sm } : { gap: theme.spacing.sm }}>
               {quiz.current.options.map((option, i) => (
                 <Option
                   key={`${state.index}-${i}`}
@@ -113,6 +115,7 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
                   text={option}
                   accent={accent}
                   testID={`quiz-option-${i}`}
+                  half={twoColumns}
                   onPress={() => quiz.answer(i)}
                 />
               ))}
