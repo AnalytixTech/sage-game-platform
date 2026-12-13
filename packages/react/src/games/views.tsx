@@ -1,4 +1,4 @@
-import React, { CSSProperties, PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { CSSProperties, PointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MemoryMatchState } from '@sagegames/game-memory-match';
 import type { QuizState } from '@sagegames/game-quiz-master';
 import type { SudokuState } from '@sagegames/game-sudoku';
@@ -12,6 +12,7 @@ import {
   GameEvent,
   GameViewProps,
   GridCell,
+  MEMORY_CARD_ASPECT,
   memoryEvents,
   quizEvents,
   sudokuEvents,
@@ -30,7 +31,96 @@ import {
 } from '@sagegames/react-headless';
 import { Body, Button, Chip, FadeSlide, FloatUp, font, gradientCss, Icon, Pop, ProgressBar, Pulse, row, shadowCss, Shake, stack, Stat, Surface, typeStyle, useMotion } from '../ui';
 
-const BOARD_MAX = 460;
+/** Largest board side on big screens (tablets, desktops); boards also shrink to fit the height. */
+const BOARD_MAX = 640;
+/** Below this a board stops shrinking to fit the height, and the page scrolls instead. */
+const BOARD_MIN = 240;
+/** Width of the side column (stats, pad, buttons) when the board and its controls sit side by side. */
+const SIDE_PANEL = 260;
+/** Word Rush tiles stay finger-sized without getting huge. */
+const WORD_RUSH_MAX = 520;
+
+/** True when a key press belongs to a text field or another widget, not to the game. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el || typeof el.closest !== 'function') return false;
+  return !!el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]');
+}
+
+/**
+ * Listen for game keys on the whole page while a game is on screen, so keys keep working after
+ * a click on a button. Keys typed into fields, or with Ctrl/Cmd/Alt held, are left alone.
+ */
+function useGameKeys(onKey: (e: KeyboardEvent) => boolean | void, active: boolean) {
+  const handler = useRef(onKey);
+  handler.current = onKey;
+  useEffect(() => {
+    if (!active || typeof document === 'undefined') return;
+    const listener = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (handler.current(e) === true) e.preventDefault();
+    };
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, [active]);
+}
+
+/**
+ * The room a board has on screen: `width` across (capped at `max`), and `height` that is left of
+ * the visible screen once everything else (launcher header, stats, controls) is drawn, so the
+ * whole game fits without scrolling. `wide` is true on wide, short screens (landscape phones,
+ * laptops), where views put their controls beside the board.
+ */
+function useBoardRoom<A extends HTMLElement, B extends HTMLElement>(max: number, sidePanel = false) {
+  const area = useRef<A>(null);
+  const board = useRef<B>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0, wide: false });
+
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el || typeof window === 'undefined') return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const a = area.current;
+      if (!a) return;
+      const areaBox = a.getBoundingClientRect();
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const wide = sidePanel && areaBox.width >= 560 && viewportHeight < areaBox.width * 0.8;
+      const width = Math.floor(Math.min(max, wide ? areaBox.width - SIDE_PANEL - 16 : areaBox.width));
+      const root = (a.closest('.sg-root') as HTMLElement | null) ?? a;
+      const boardHeight = board.current?.getBoundingClientRect().height ?? 0;
+      // Outside this view (launcher header, padding), plus, when stacked, the view's own stats and controls.
+      const other = root.getBoundingClientRect().height - areaBox.height + (wide ? 0 : areaBox.height - boardHeight);
+      const height = Math.floor(Math.max(0, viewportHeight - other - 12));
+      setRoom((prev) => (Math.abs(prev.width - width) < 2 && Math.abs(prev.height - height) < 2 && prev.wide === wide ? prev : { width, height, wide }));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    ro?.observe(el);
+    const root = el.closest('.sg-root');
+    if (root && root !== el) ro?.observe(root);
+    window.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('resize', schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      ro?.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('resize', schedule);
+    };
+  }, [max, sidePanel]);
+
+  return { area, board, ...room };
+}
+
+/** Side of a square board in the room: as wide as it can be, but never taller than the room (down to BOARD_MIN). */
+function squareSide(room: { width: number; height: number }): number {
+  if (!room.width) return 0;
+  return Math.max(0, Math.min(room.width, Math.max(BOARD_MIN, room.height)));
+}
 
 /** Grid cell under a pointer, from the element's bounding box. */
 function cellFromPointer(e: PointerEvent<HTMLElement>, n: number, gapPx = 0): { row: number; col: number; nearCenter: boolean } | null {
@@ -73,6 +163,25 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
   const lowTime = quiz.remainingMs < 5000 && !!quiz.current;
   const correct = findEvent(events, 'correct');
   const wrong = findEvent(events, 'wrong') ?? findEvent(events, 'timeout');
+  // Short screens (landscape phones): answers in two columns so all four fit.
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const check = () => setShort((window.visualViewport?.height ?? window.innerHeight) < 560 && window.innerWidth >= 480);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  // Keys 1-4 or A-D answer.
+  useGameKeys((e) => {
+    const options = quiz.current?.options.length ?? 0;
+    const k = e.key.toLowerCase();
+    const choice = /^[1-9]$/.test(k) ? Number(k) - 1 : /^[a-z]$/.test(k) ? k.charCodeAt(0) - 97 : -1;
+    if (choice < 0 || choice >= options) return;
+    quiz.answer(choice);
+    return true;
+  }, !!quiz.current && !paused);
 
   return (
     <div style={stack(theme.spacing.lg)}>
@@ -83,7 +192,9 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
             {state.streak >= 3 && <Chip label={`×${state.streak}`} tone="warning" icon={<Icon name="fire" size={12} />} />}
           </div>
           <Pulse active={lowTime}>
-            <span style={{ ...row(4, { alignItems: 'center' }), color: lowTime ? c.danger : c.textMuted, fontVariantNumeric: 'tabular-nums', ...typeStyle(theme, theme.typography.caption), fontSize: 14 }}>
+            <span
+              style={{ ...row(4, { alignItems: 'center' }), color: lowTime ? c.danger : c.textMuted, fontVariantNumeric: 'tabular-nums', ...typeStyle(theme, theme.typography.caption), fontSize: 14 }}
+            >
               <Icon name="clock" size={14} color={lowTime ? c.danger : c.textMuted} />
               {Math.ceil(quiz.remainingMs / 1000)}s
             </span>
@@ -110,9 +221,7 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
                 }}
               >
                 <Icon name={quiz.feedback.correct ? 'check' : 'cross'} size={16} color={quiz.feedback.correct ? '#fff' : c.danger} />
-                {quiz.feedback.correct
-                  ? labels.correct
-                  : `${quiz.feedback.timedOut ? `${labels.timeUp}. ` : ''}${labels.wrongAnswerWas}: ${quiz.feedback.correctAnswer}`}
+                {quiz.feedback.correct ? labels.correct : `${quiz.feedback.timedOut ? `${labels.timeUp}. ` : ''}${labels.wrongAnswerWas}: ${quiz.feedback.correctAnswer}`}
               </div>
             </FadeSlide>
           </Shake>
@@ -126,13 +235,14 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
             <Surface elevation="sm" gradient={[alpha(accent, 0.22), c.surface]} style={{ border: `1px solid ${alpha(accent, 0.35)}` }}>
               <div style={{ color: c.text, ...typeStyle(theme, theme.typography.title), fontSize: 21 }}>{quiz.current.question}</div>
             </Surface>
-            <div style={stack(theme.spacing.sm)}>
+            <div style={short ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.sm } : stack(theme.spacing.sm)}>
               {quiz.current.options.map((option, i) => (
                 <FadeSlide key={`${state.index}-${i}`} from="right" delay={60 * i}>
                   <button
                     type="button"
-                    className="sg-press"
+                    className="sg-press sg-option"
                     data-testid={`quiz-option-${i}`}
+                    aria-keyshortcuts={`${i + 1} ${String.fromCharCode(65 + i)}`}
                     onClick={() => quiz.answer(i)}
                     style={{
                       width: '100%',
@@ -147,14 +257,25 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
                       borderRadius: theme.radii.lg,
                       padding: '14px',
                       fontSize: 16,
+                      height: '100%',
+                      ['--sg-option-hover' as string]: accent,
                       ...font(theme, 'medium'),
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = accent)}
-                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = c.border)}
                   >
                     <span
                       aria-hidden
-                      style={{ width: 32, height: 32, borderRadius: 10, background: alpha(accent, 0.2), color: accent, display: 'inline-grid', placeItems: 'center', fontSize: 14, flex: 'none', ...font(theme, 'bold') }}
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 10,
+                        background: alpha(accent, 0.2),
+                        color: accent,
+                        display: 'inline-grid',
+                        placeItems: 'center',
+                        fontSize: 14,
+                        flex: 'none',
+                        ...font(theme, 'bold'),
+                      }}
                     >
                       {String.fromCharCode(65 + i)}
                     </span>
@@ -173,7 +294,14 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
 // ---------------------------------------------------------------- Memory
 
 export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, ended }: GameViewProps<MemoryMatchState>) {
-  const board = useMemoryBoard(state, elapsedMs, dispatch);
+  const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX);
+  const roomHeight = Math.max(BOARD_MIN, room.height);
+  const board = useMemoryBoard(state, elapsedMs, dispatch, { aspect: room.width && roomHeight ? room.width / roomHeight : undefined });
+  const gap = theme.spacing.sm;
+  const rows = Math.ceil(state.cards.length / board.columns);
+  // Card width that fits both across and down (cards are 5:6).
+  const cardWidth = room.width ? Math.max(0, Math.min((room.width - gap * (board.columns - 1)) / board.columns, ((roomHeight - gap * (rows - 1)) / rows) * MEMORY_CARD_ASPECT)) : 0;
+  const boardWidth = cardWidth ? Math.floor(cardWidth * board.columns + gap * (board.columns - 1)) : undefined;
   const { events, seq } = useGameEvents(state, memoryEvents);
   const motion = useMotion();
   const c = theme.colors;
@@ -183,84 +311,33 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
   const flipMs = motion.reduced ? 0 : Math.max(200, motion.ms('base') + 80);
 
   return (
-    <div style={stack(theme.spacing.lg, { alignItems: 'center' })}>
+    <div ref={room.area} style={stack(theme.spacing.lg, { alignItems: 'center' })}>
       <div style={row(0, { justifyContent: 'space-around', alignSelf: 'stretch' })}>
         <Stat label={labels.pairs} value={`${state.matchedPairs}/${state.pairCount}`} align="center" icon="star" />
         <Stat label={labels.moves} value={state.moves} align="center" />
       </div>
-      <div style={{ position: 'relative', width: '100%', maxWidth: BOARD_MAX }}>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${board.columns}, 1fr)`, gap: theme.spacing.sm }}>
+      <div ref={room.board} style={{ position: 'relative', width: boardWidth ?? '100%', maxWidth: BOARD_MAX }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${board.columns}, 1fr)`, gap }}>
           {state.cards.map((card, i) => {
             const up = board.isFaceUp(i) && !paused;
             const mismatch = board.isMismatch(i);
             return (
-              <Shake key={i} trigger={miss?.cells.includes(i) ? seq : null}>
-                <Pop trigger={match?.cells.includes(i) ? seq : null}>
-                  <button
-                    type="button"
-                    data-testid={`memory-card-${i}`}
-                    aria-label={up ? card.face : 'Hidden card'}
-                    disabled={paused || ended || up}
-                    onClick={() => board.flip(i)}
-                    className="sg-press"
-                    // An explicit colour: browsers grey out disabled buttons, and colour emoji inherit that alpha.
-                    style={{ display: 'block', width: '100%', aspectRatio: '5 / 6', padding: 0, border: 'none', background: 'none', color: c.text, perspective: 800, cursor: up ? 'default' : 'pointer' }}
-                  >
-                    <span
-                      style={{
-                        position: 'relative',
-                        display: 'block',
-                        width: '100%',
-                        height: '100%',
-                        transformStyle: 'preserve-3d',
-                        transition: `transform ${flipMs}ms cubic-bezier(.3,1.4,.5,1)`,
-                        transform: up ? 'rotateY(180deg)' : 'none',
-                      }}
-                    >
-                      {/* Back */}
-                      <span
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backfaceVisibility: 'hidden',
-                          borderRadius: theme.radii.md,
-                          background: gradientCss([accent, c.primaryAlt]),
-                          boxShadow: shadowCss(theme, 'md'),
-                          padding: 5,
-                          display: 'block',
-                        }}
-                      >
-                        <span style={{ display: 'grid', placeItems: 'center', height: '100%', borderRadius: Math.max(4, theme.radii.md - 4), border: '1.5px solid rgba(255,255,255,.28)', color: 'rgba(255,255,255,.85)', fontSize: 'clamp(16px, 6vw, 28px)' }}>
-                          ✦
-                        </span>
-                      </span>
-                      {/* Face */}
-                      <span
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backfaceVisibility: 'hidden',
-                          transform: 'rotateY(180deg)',
-                          borderRadius: theme.radii.md,
-                          display: 'grid',
-                          placeItems: 'center',
-                          border: `2px solid ${card.matched ? c.success : mismatch ? c.danger : c.border}`,
-                          background: card.matched ? alpha(c.success, 0.16) : mismatch ? c.cellConflict : c.surfaceRaised,
-                          boxShadow: shadowCss(theme, 'sm'),
-                          fontSize: 'clamp(26px, 10vw, 48px)',
-                        }}
-                      >
-                        {up ? card.face : ''}
-                        {card.matched && (
-                          <span style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, background: c.success, display: 'grid', placeItems: 'center' }}>
-                            <Icon name="check" size={11} color="#fff" />
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                </Pop>
-              </Shake>
+              <MemoryCard
+                key={i}
+                index={i}
+                face={card.face}
+                up={up}
+                matched={card.matched}
+                mismatch={mismatch}
+                disabled={paused || ended || up}
+                shake={miss?.cells.includes(i) ? seq : null}
+                pop={match?.cells.includes(i) ? seq : null}
+                flipMs={flipMs}
+                faceSize={cardWidth ? Math.round(cardWidth * 0.46) : undefined}
+                accent={accent}
+                theme={theme}
+                onFlip={board.flip}
+              />
             );
           })}
         </div>
@@ -269,6 +346,119 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
     </div>
   );
 }
+
+/** One memory card. Memoised: it redraws only when its own props change, not on every clock tick. */
+const MemoryCard = React.memo(function MemoryCard({
+  index: i,
+  face,
+  up,
+  matched,
+  mismatch,
+  disabled,
+  shake,
+  pop,
+  flipMs,
+  faceSize,
+  accent,
+  theme,
+  onFlip,
+}: {
+  index: number;
+  face: string;
+  up: boolean;
+  matched: boolean;
+  mismatch: boolean;
+  disabled: boolean;
+  shake: number | null;
+  pop: number | null;
+  flipMs: number;
+  faceSize?: number;
+  accent: string;
+  theme: GameViewProps['theme'];
+  onFlip: (i: number) => void;
+}) {
+  const c = theme.colors;
+  const card = { face, matched };
+  return (
+    <Shake trigger={shake}>
+      <Pop trigger={pop}>
+        <button
+          type="button"
+          data-testid={`memory-card-${i}`}
+          aria-label={up ? card.face : 'Hidden card'}
+          disabled={disabled}
+          onClick={() => onFlip(i)}
+          className="sg-press"
+          // An explicit colour: browsers grey out disabled buttons, and colour emoji inherit that alpha.
+          style={{ display: 'block', width: '100%', aspectRatio: '5 / 6', padding: 0, border: 'none', background: 'none', color: c.text, perspective: 800, cursor: up ? 'default' : 'pointer' }}
+        >
+          <span
+            style={{
+              position: 'relative',
+              display: 'block',
+              width: '100%',
+              height: '100%',
+              transformStyle: 'preserve-3d',
+              transition: `transform ${flipMs}ms cubic-bezier(.3,1.4,.5,1)`,
+              transform: up ? 'rotateY(180deg)' : 'none',
+            }}
+          >
+            {/* Back */}
+            <span
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backfaceVisibility: 'hidden',
+                borderRadius: theme.radii.md,
+                background: gradientCss([accent, c.primaryAlt]),
+                boxShadow: shadowCss(theme, 'md'),
+                padding: 5,
+                display: 'block',
+              }}
+            >
+              <span
+                style={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  height: '100%',
+                  borderRadius: Math.max(4, theme.radii.md - 4),
+                  border: '1.5px solid rgba(255,255,255,.28)',
+                  color: 'rgba(255,255,255,.85)',
+                  fontSize: faceSize ? Math.round(faceSize * 0.6) : 'clamp(16px, 6vw, 28px)',
+                }}
+              >
+                ✦
+              </span>
+            </span>
+            {/* Face */}
+            <span
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backfaceVisibility: 'hidden',
+                transform: 'rotateY(180deg)',
+                borderRadius: theme.radii.md,
+                display: 'grid',
+                placeItems: 'center',
+                border: `2px solid ${card.matched ? c.success : mismatch ? c.danger : c.border}`,
+                background: card.matched ? alpha(c.success, 0.16) : mismatch ? c.cellConflict : c.surfaceRaised,
+                boxShadow: shadowCss(theme, 'sm'),
+                fontSize: faceSize ?? 'clamp(26px, 10vw, 48px)',
+              }}
+            >
+              {up ? card.face : ''}
+              {card.matched && (
+                <span style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, background: c.success, display: 'grid', placeItems: 'center' }}>
+                  <Icon name="check" size={11} color="#fff" />
+                </span>
+              )}
+            </span>
+          </span>
+        </button>
+      </Pop>
+    </Shake>
+  );
+});
 
 // ---------------------------------------------------------------- Sudoku
 
@@ -281,6 +471,9 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   const noteColumns = Math.ceil(Math.sqrt(n));
   const gridRef = useRef<HTMLDivElement>(null);
   const regionLine = alpha(c.text, 0.4);
+  const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
+  const side = squareSide(room);
+  const cellPx = side ? (side - 4) / n : BOARD_MAX / n;
 
   const popped = new Set<number>();
   const shaken = new Set<number>();
@@ -291,120 +484,51 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
     if (e.kind === 'unitComplete') e.cells.forEach((cell, order) => sweep.set(cell, Math.min(sweep.get(cell) ?? Infinity, order)));
   });
 
-  // Keyboard: arrows move, digits enter, Backspace/Delete/0 erase, N toggles notes.
-  useEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (paused || ended) return;
-      const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-      if (arrows[e.key]) {
-        sudoku.move(...arrows[e.key]);
-        e.preventDefault();
-      } else if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) {
-        sudoku.input(Number(e.key));
-      } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
-        sudoku.erase();
-      } else if (e.key.toLowerCase() === 'n') {
-        sudoku.toggleNotes();
-      }
-    };
-    el.addEventListener('keydown', onKey);
-    return () => el.removeEventListener('keydown', onKey);
-  });
+  // Keyboard, anywhere on the page while the game runs: arrows move, digits enter,
+  // Backspace/Delete/0 erase, N toggles notes. Keys keep working after a click on the pad.
+  useGameKeys((e) => {
+    const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (arrows[e.key]) {
+      sudoku.move(...arrows[e.key]);
+      return true;
+    }
+    if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) {
+      sudoku.input(Number(e.key));
+      return true;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+      sudoku.erase();
+      return true;
+    }
+    if (e.key.toLowerCase() === 'n') {
+      sudoku.toggleNotes();
+      return true;
+    }
+  }, !paused && !ended);
 
-  const padColumns = n <= 6 ? n : Math.ceil(n / 2);
+  const selectCell = useCallback(
+    (cell: number) => {
+      sudoku.select(cell);
+      gridRef.current?.focus({ preventScroll: true });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sudoku.select]
+  );
 
-  return (
-    <div style={stack(theme.spacing.md, { alignItems: 'center' })}>
-      <div style={row(0, { justifyContent: 'space-around', alignSelf: 'stretch' })}>
-        <Stat label={labels.mistakes} value={state.mistakes} align="center" icon="cross" />
-        <Stat label={labels.hints} value={state.hintsUsed} align="center" icon="bulb" />
-      </div>
+  const padColumns = room.wide ? Math.min(n, 3) : n <= 6 ? n : Math.ceil(n / 2);
+  const padHeight = room.wide && n > 6 ? 48 : 56;
+  const controlsWidth = room.wide ? SIDE_PANEL : side || BOARD_MAX;
 
-      <div style={{ width: '100%', maxWidth: BOARD_MAX, padding: 2, borderRadius: theme.radii.md, background: regionLine, boxShadow: shadowCss(theme, 'md') }}>
-        <div
-          ref={gridRef}
-          tabIndex={0}
-          role="grid"
-          aria-label="Sudoku board"
-          style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, background: c.border, outline: 'none', borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}
-        >
-          {Array.from({ length: n * n }, (_, i) => {
-            const info = sudoku.cell(i);
-            const bg = info.selected ? c.cellSelected : info.wrong ? c.cellConflict : info.sameValue ? alpha(c.primary, 0.22) : info.peer ? c.cellPeer : c.surface;
-            const edge = (thick: boolean) => `${thick ? 2 : 0.5}px solid ${thick ? regionLine : c.border}`;
-            const swept = sweep.has(i);
-            return (
-              <Shake key={i} trigger={shaken.has(i) ? seq : null} style={{ position: 'relative' }}>
-                <div
-                  role="gridcell"
-                  data-testid={`sudoku-cell-${i}`}
-                  aria-label={`Row ${Math.floor(i / n) + 1} column ${(i % n) + 1}${info.value ? `, ${info.value}` : ', empty'}`}
-                  aria-selected={info.selected}
-                  onClick={() => {
-                    sudoku.select(i);
-                    gridRef.current?.focus();
-                  }}
-                  style={{
-                    position: 'relative',
-                    aspectRatio: '1',
-                    background: bg,
-                    borderTop: edge(info.borders.top),
-                    borderLeft: edge(info.borders.left),
-                    borderRight: edge(info.borders.right),
-                    borderBottom: edge(info.borders.bottom),
-                    boxShadow: info.selected ? `inset 0 0 0 2px ${c.primary}` : undefined,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    userSelect: 'none',
-                    transition: 'background-color 160ms',
-                  }}
-                >
-                  {swept && !motion.reduced && (
-                    <span
-                      key={seq}
-                      aria-hidden
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: alpha(c.success, 0.55),
-                        opacity: 0,
-                        animation: `sg-flash 640ms ease-out ${(sweep.get(i) ?? 0) * 45}ms both`,
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  )}
-                  {paused ? null : info.value !== 0 ? (
-                    <Pop trigger={popped.has(i) ? seq : null} inline>
-                      <span
-                        style={{
-                          fontSize: `clamp(14px, ${50 / n}vw, ${Math.round((BOARD_MAX / n) * 0.52)}px)`,
-                          color: info.wrong ? c.danger : info.given ? c.text : c.primary,
-                          fontVariantNumeric: 'tabular-nums',
-                          ...font(theme, info.given ? 'bold' : 'medium'),
-                        }}
-                      >
-                        {info.value}
-                      </span>
-                    </Pop>
-                  ) : info.notes.length > 0 ? (
-                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${noteColumns}, 1fr)`, width: '90%', fontSize: `clamp(8px, ${14 / n}vw, 12px)`, color: c.textMuted, textAlign: 'center', lineHeight: 1.1 }}>
-                      {Array.from({ length: n }, (_, d) => (
-                        <span key={d}>{info.notes.includes(d + 1) ? d + 1 : ' '}</span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </Shake>
-            );
-          })}
-        </div>
-      </div>
+  const stats = (
+    <div style={row(0, { justifyContent: 'space-around', alignSelf: 'stretch' })}>
+      <Stat label={labels.mistakes} value={state.mistakes} align="center" icon="cross" />
+      <Stat label={labels.hints} value={state.hintsUsed} align="center" icon="bulb" />
+    </div>
+  );
 
-      <div style={{ width: '100%', maxWidth: BOARD_MAX, display: 'grid', gridTemplateColumns: `repeat(${padColumns}, 1fr)`, gap: 8 }}>
+  const controls = (
+    <>
+      <div style={{ width: '100%', maxWidth: controlsWidth, display: 'grid', gridTemplateColumns: `repeat(${padColumns}, 1fr)`, gap: 8 }}>
         {Array.from({ length: n }, (_, d) => {
           const digit = d + 1;
           const left = Math.max(0, n - sudoku.digitCounts[digit]);
@@ -418,7 +542,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
               disabled={paused || ended || done}
               onClick={() => sudoku.input(digit)}
               style={{
-                height: 56,
+                height: padHeight,
                 borderRadius: theme.radii.md,
                 border: `1px solid ${c.border}`,
                 background: c.surfaceAlt,
@@ -440,7 +564,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
         })}
       </div>
 
-      <div style={row(theme.spacing.sm, { width: '100%', maxWidth: BOARD_MAX })}>
+      <div style={row(theme.spacing.sm, { width: '100%', maxWidth: controlsWidth })}>
         <Button
           compact
           icon="pencil"
@@ -453,9 +577,191 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
         <Button compact icon="erase" variant="ghost" label={labels.erase} onClick={sudoku.erase} disabled={paused || ended} style={{ flex: 1 }} />
         <Button compact icon="bulb" variant="ghost" label={labels.hint} onClick={sudoku.hint} disabled={paused || ended} style={{ flex: 1 }} />
       </div>
+    </>
+  );
+
+  const boardEl = (
+    <div ref={room.board} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none', padding: 2, borderRadius: theme.radii.md, background: regionLine, boxShadow: shadowCss(theme, 'md') }}>
+      <div
+        ref={gridRef}
+        tabIndex={0}
+        role="grid"
+        aria-label="Sudoku board"
+        style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, background: c.border, outline: 'none', borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}
+      >
+        {Array.from({ length: n * n }, (_, i) => {
+          const info = sudoku.cell(i);
+          return (
+            <SudokuCell
+              key={i}
+              index={i}
+              n={n}
+              value={info.value}
+              given={info.given}
+              wrong={info.wrong}
+              selected={info.selected}
+              peer={info.peer}
+              sameValue={info.sameValue}
+              notesKey={info.notes.join(',')}
+              borders={`${+info.borders.top}${+info.borders.right}${+info.borders.bottom}${+info.borders.left}`}
+              paused={paused}
+              shake={shaken.has(i) ? seq : null}
+              pop={popped.has(i) ? seq : null}
+              sweepOrder={sweep.has(i) && !motion.reduced ? sweep.get(i)! : null}
+              sweepKey={seq}
+              cellPx={cellPx}
+              noteColumns={noteColumns}
+              theme={theme}
+              regionLine={regionLine}
+              onSelect={selectCell}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  if (room.wide) {
+    return (
+      <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'flex-start', justifyContent: 'center' })}>
+        {boardEl}
+        <div style={stack(theme.spacing.md, { width: SIDE_PANEL, flex: 'none', alignItems: 'center' })}>
+          {stats}
+          {controls}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center' })}>
+      {stats}
+      {boardEl}
+      {controls}
     </div>
   );
 }
+
+/** One Sudoku cell. Memoised: it redraws only when its own props change, not on every clock tick. */
+const SudokuCell = React.memo(function SudokuCell({
+  index: i,
+  n,
+  value,
+  given,
+  wrong,
+  selected,
+  peer,
+  sameValue,
+  notesKey,
+  borders,
+  paused,
+  shake,
+  pop,
+  sweepOrder,
+  sweepKey,
+  cellPx,
+  noteColumns,
+  theme,
+  regionLine,
+  onSelect,
+}: {
+  index: number;
+  n: number;
+  value: number;
+  given: boolean;
+  wrong: boolean;
+  selected: boolean;
+  peer: boolean;
+  sameValue: boolean;
+  /** Notes as "1,4,7" (a string, so equal notes compare equal). */
+  notesKey: string;
+  /** Thick borders as four 0/1 flags: top, right, bottom, left. */
+  borders: string;
+  paused: boolean;
+  shake: number | null;
+  pop: number | null;
+  sweepOrder: number | null;
+  sweepKey: number;
+  cellPx: number;
+  noteColumns: number;
+  theme: GameViewProps['theme'];
+  regionLine: string;
+  onSelect: (i: number) => void;
+}) {
+  const c = theme.colors;
+  const notes = notesKey ? notesKey.split(',').map(Number) : [];
+  const [top, right, bottom, left] = borders.split('').map((b) => b === '1');
+  const bg = selected ? c.cellSelected : wrong ? c.cellConflict : sameValue ? alpha(c.primary, 0.22) : peer ? c.cellPeer : c.surface;
+  const edge = (thick: boolean) => `${thick ? 2 : 0.5}px solid ${thick ? regionLine : c.border}`;
+  // Latest handler without breaking memoisation.
+  const select = useRef(onSelect);
+  select.current = onSelect;
+  return (
+    <Shake trigger={shake} style={{ position: 'relative' }}>
+      <div
+        role="gridcell"
+        data-testid={`sudoku-cell-${i}`}
+        aria-label={`Row ${Math.floor(i / n) + 1} column ${(i % n) + 1}${value ? `, ${value}` : ', empty'}`}
+        aria-selected={selected}
+        onClick={() => select.current(i)}
+        style={{
+          position: 'relative',
+          aspectRatio: '1',
+          background: bg,
+          borderTop: edge(top),
+          borderLeft: edge(left),
+          borderRight: edge(right),
+          borderBottom: edge(bottom),
+          boxShadow: selected ? `inset 0 0 0 2px ${c.primary}` : undefined,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          userSelect: 'none',
+          transition: 'background-color 160ms',
+        }}
+      >
+        {sweepOrder !== null && (
+          <span
+            key={sweepKey}
+            aria-hidden
+            style={{ position: 'absolute', inset: 0, background: alpha(c.success, 0.55), opacity: 0, animation: `sg-flash 640ms ease-out ${sweepOrder * 45}ms both`, pointerEvents: 'none' }}
+          />
+        )}
+        {paused ? null : value !== 0 ? (
+          <Pop trigger={pop} inline>
+            <span
+              style={{
+                fontSize: Math.max(12, Math.round(cellPx * 0.56)),
+                color: wrong ? c.danger : given ? c.text : c.primary,
+                fontVariantNumeric: 'tabular-nums',
+                ...font(theme, given ? 'bold' : 'medium'),
+              }}
+            >
+              {value}
+            </span>
+          </Pop>
+        ) : notes.length > 0 ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${noteColumns}, 1fr)`,
+              width: '90%',
+              fontSize: Math.max(7, Math.round(cellPx / (noteColumns + 0.6))),
+              color: c.textMuted,
+              textAlign: 'center',
+              lineHeight: 1.1,
+            }}
+          >
+            {Array.from({ length: n }, (_, d) => (
+              <span key={d}>{notes.includes(d + 1) ? d + 1 : ' '}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Shake>
+  );
+});
 
 // ---------------------------------------------------------------- Word search
 
@@ -542,6 +848,33 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const disabled = paused;
   const found = findEvent(events, 'wordFound');
   const preview = [...ws.preview];
+  const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
+  const side = squareSide(room);
+  const cellPx = side ? (side - 14) / n : 480 / n;
+
+  // Keyboard play: arrows move a cursor, Enter or Space marks the first and then the last letter, Escape cancels.
+  const [cursor, setCursor] = useState<GridCell | null>(null);
+  useGameKeys((e) => {
+    const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (arrows[e.key]) {
+      const [dr, dc] = arrows[e.key];
+      setCursor((cur) => {
+        const [r, col] = cur ?? [0, 0];
+        return cur ? [Math.min(n - 1, Math.max(0, r + dr)), Math.min(n - 1, Math.max(0, col + dc))] : [0, 0];
+      });
+      return true;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && cursor) {
+      ws.pointerDown(cursor);
+      ws.pointerUp(cursor);
+      return true;
+    }
+    if (e.key === 'Escape' && ws.anchor) {
+      ws.cancel();
+      return true;
+    }
+  }, !disabled);
+  const cursorIndex = cursor ? cursor[0] * n + cursor[1] : -1;
   const toCell = (e: PointerEvent<HTMLDivElement>): GridCell | null => {
     const hit = cellFromPointer(e, n);
     return hit ? [hit.row, hit.col] : null;
@@ -558,66 +891,10 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
     );
   };
 
-  return (
-    <div style={stack(theme.spacing.md, { alignItems: 'center' })}>
-      <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
-      <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: '100%', maxWidth: 480 }}>
-        <div style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
-          <div
-            data-testid="word-search-grid"
-            aria-label={`${state.categoryName} word search grid`}
-            onPointerDown={(e) => {
-              if (disabled) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              const cell = toCell(e);
-              if (cell) ws.pointerDown(cell);
-            }}
-            onPointerMove={(e) => {
-              const cell = toCell(e);
-              if (cell) ws.pointerMove(cell);
-            }}
-            onPointerUp={(e) => ws.pointerUp(toCell(e))}
-            onPointerCancel={ws.cancel}
-            style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, touchAction: 'none', userSelect: 'none' }}
-          >
-            {!paused && (
-              <svg aria-hidden viewBox={`0 0 ${n} ${n}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
-                {state.words.map((w, i) =>
-                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
-                )}
-                {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
-              </svg>
-            )}
-            {state.grid.flatMap((letters, r) =>
-              letters.map((letter, col) => {
-                const i = r * n + col;
-                const inFound = ws.foundCells.has(i);
-                const selecting = ws.preview.has(i);
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      position: 'relative',
-                      aspectRatio: '1',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: inFound && !selecting ? '#1f2937' : c.text,
-                      fontSize: `clamp(12px, ${48 / n}vw, ${Math.round((480 / n) * 0.48)}px)`,
-                      ...font(theme, selecting || inFound ? 'bold' : 'medium'),
-                    }}
-                  >
-                    {paused ? '' : letter}
-                  </div>
-                );
-              })
-            )}
-          </div>
-          <FloatUp trigger={found ? seq : null} text={found ? `+${found.points}` : ''} style={{ top: '45%' }} />
-        </div>
-      </Shake>
+  const extras = (
+    <>
       <Body muted center style={{ fontSize: 13 }}>
-        {ended ? '' : 'Drag across a word, or click its first and last letters.'}
+        {ended ? '' : 'Drag across a word, or click its first and last letters. On a keyboard, use the arrows and Enter.'}
         {ws.hasDefinitions && !paused ? `${ended ? '' : ' '}${labels.definitionHint}.` : ''}
       </Body>
       <div style={row(8, { flexWrap: 'wrap', justifyContent: 'center', maxWidth: 480 })}>
@@ -666,9 +943,170 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
           {labels.skippedWords}: {state.skippedWords.join(', ')}
         </Body>
       )}
+    </>
+  );
+
+  if (room.wide) {
+    return (
+      <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'flex-start', justifyContent: 'center' })}>
+        <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
+          <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+            <div
+              data-testid="word-search-grid"
+              aria-label={`${state.categoryName} word search grid`}
+              onPointerDown={(e) => {
+                if (disabled) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                if (e.pointerType !== 'mouse' || cursor) setCursor(null);
+                const cell = toCell(e);
+                if (cell) ws.pointerDown(cell);
+              }}
+              onPointerMove={(e) => {
+                const cell = toCell(e);
+                if (cell) ws.pointerMove(cell);
+              }}
+              onPointerUp={(e) => ws.pointerUp(toCell(e))}
+              onPointerCancel={ws.cancel}
+              style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, touchAction: 'none', userSelect: 'none' }}
+            >
+              {!paused && (
+                <svg
+                  aria-hidden
+                  viewBox={`0 0 ${n} ${n}`}
+                  preserveAspectRatio="none"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
+                >
+                  {state.words.map((w, i) =>
+                    w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                  )}
+                  {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
+                </svg>
+              )}
+              {state.grid.flatMap((letters, r) =>
+                letters.map((letter, col) => {
+                  const i = r * n + col;
+                  return (
+                    <LetterCell
+                      key={i}
+                      letter={paused ? '' : letter}
+                      inFound={ws.foundCells.has(i)}
+                      selecting={ws.preview.has(i)}
+                      cursor={i === cursorIndex}
+                      fontPx={Math.max(11, Math.round(cellPx * 0.5))}
+                      theme={theme}
+                    />
+                  );
+                })
+              )}
+            </div>
+            <FloatUp trigger={found ? seq : null} text={found ? `+${found.points}` : ''} style={{ top: '45%' }} />
+          </div>
+        </Shake>
+        <div style={stack(theme.spacing.md, { width: SIDE_PANEL, flex: 'none', alignItems: 'center' })}>
+          <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
+          {extras}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center' })}>
+      <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
+      <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
+        <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+          <div
+            data-testid="word-search-grid"
+            aria-label={`${state.categoryName} word search grid`}
+            onPointerDown={(e) => {
+              if (disabled) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              if (e.pointerType !== 'mouse' || cursor) setCursor(null);
+              const cell = toCell(e);
+              if (cell) ws.pointerDown(cell);
+            }}
+            onPointerMove={(e) => {
+              const cell = toCell(e);
+              if (cell) ws.pointerMove(cell);
+            }}
+            onPointerUp={(e) => ws.pointerUp(toCell(e))}
+            onPointerCancel={ws.cancel}
+            style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, touchAction: 'none', userSelect: 'none' }}
+          >
+            {!paused && (
+              <svg
+                aria-hidden
+                viewBox={`0 0 ${n} ${n}`}
+                preserveAspectRatio="none"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
+              >
+                {state.words.map((w, i) =>
+                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                )}
+                {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
+              </svg>
+            )}
+            {state.grid.flatMap((letters, r) =>
+              letters.map((letter, col) => {
+                const i = r * n + col;
+                return (
+                  <LetterCell
+                    key={i}
+                    letter={paused ? '' : letter}
+                    inFound={ws.foundCells.has(i)}
+                    selecting={ws.preview.has(i)}
+                    cursor={i === cursorIndex}
+                    fontPx={Math.max(11, Math.round(cellPx * 0.5))}
+                    theme={theme}
+                  />
+                );
+              })
+            )}
+          </div>
+          <FloatUp trigger={found ? seq : null} text={found ? `+${found.points}` : ''} style={{ top: '45%' }} />
+        </div>
+      </Shake>
+      {extras}
     </div>
   );
 }
+
+/** One letter of the word search grid. Memoised: it redraws only when its own look changes. */
+const LetterCell = React.memo(function LetterCell({
+  letter,
+  inFound,
+  selecting,
+  cursor,
+  fontPx,
+  theme,
+}: {
+  letter: string;
+  inFound: boolean;
+  selecting: boolean;
+  cursor: boolean;
+  fontPx: number;
+  theme: GameViewProps['theme'];
+}) {
+  const c = theme.colors;
+  return (
+    <div
+      style={{
+        position: 'relative',
+        aspectRatio: '1',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: inFound && !selecting ? '#1f2937' : c.text,
+        fontSize: fontPx,
+        borderRadius: 6,
+        boxShadow: cursor ? `inset 0 0 0 2px ${c.focus}` : undefined,
+        ...font(theme, selecting || inFound ? 'bold' : 'medium'),
+      }}
+    >
+      {letter}
+    </div>
+  );
+});
 
 // ---------------------------------------------------------------- Word rush
 
@@ -681,63 +1119,88 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   const GAP = 8;
   const drag = useRef<{ start: number | null; dragging: boolean }>({ start: null, dragging: false });
   const [gridRef, gridWidth] = useWidth<HTMLDivElement>();
+  const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(WORD_RUSH_MAX, true);
+  const side = squareSide(room);
+  const [nudge, setNudge] = useState(0);
+
+  // Keyboard: type letters along touching tiles, Backspace removes one, Enter submits, Escape clears.
+  useGameKeys(
+    (e) => {
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        if (!rush.typeLetter(e.key)) setNudge((k) => k + 1);
+        return true;
+      }
+      if (e.key === 'Backspace') {
+        rush.backspace();
+        return true;
+      }
+      if (e.key === 'Enter') {
+        if (rush.canSubmit) rush.submit();
+        return true;
+      }
+      if (e.key === 'Escape') {
+        rush.clear();
+        return true;
+      }
+    },
+    !(paused || ended)
+  );
   const disabled = paused || ended;
   const lowTime = rush.remainingMs < 10_000 && !ended;
-  const reasons: Record<string, string> = {
-    not_adjacent: labels.notAdjacent,
-    too_short: labels.tooShort,
-    not_a_word: labels.notAWord,
-    already_found: labels.alreadyFound,
-  };
+  const reasons: Record<string, string> = { not_adjacent: labels.notAdjacent, too_short: labels.tooShort, not_a_word: labels.notAWord, already_found: labels.alreadyFound };
   const last = state.last;
   const scored = findEvent(events, 'wordScored');
   const rejected = findEvent(events, 'wordRejected');
   const tile = gridWidth ? (gridWidth - GAP * (n - 1)) / n : 0;
   const centre = (i: number) => ({ x: (i % n) * (tile + GAP) + tile / 2, y: Math.floor(i / n) * (tile + GAP) + tile / 2 });
 
-  return (
-    <div style={stack(theme.spacing.md, { alignItems: 'center' })}>
-      <div style={stack(theme.spacing.sm, { alignSelf: 'stretch' })}>
-        <div style={row(0, { justifyContent: 'space-between', alignItems: 'flex-end' })}>
-          <Stat label={labels.words} value={state.found.length} icon="star" />
-          <Pulse active={lowTime}>
-            <Stat label={labels.time} value={formatClock(rush.remainingMs)} align="right" icon="clock" />
-          </Pulse>
-        </div>
-        <ProgressBar fraction={rush.remainingMs / state.durationMs} color={lowTime ? c.danger : undefined} />
+  const statsEl = (
+    <div style={stack(theme.spacing.sm, { alignSelf: 'stretch' })}>
+      <div style={row(0, { justifyContent: 'space-between', alignItems: 'flex-end' })}>
+        <Stat label={labels.words} value={state.found.length} icon="star" />
+        <Pulse active={lowTime}>
+          <Stat label={labels.time} value={formatClock(rush.remainingMs)} align="right" icon="clock" />
+        </Pulse>
       </div>
+      <ProgressBar fraction={rush.remainingMs / state.durationMs} color={lowTime ? c.danger : undefined} />
+    </div>
+  );
 
-      <Shake trigger={rejected ? seq : null} style={{ alignSelf: 'stretch', position: 'relative' }}>
-        <div
-          role="status"
-          style={{
-            minHeight: 52,
-            borderRadius: theme.radii.lg,
-            background: rush.word ? alpha(accent, 0.16) : c.surfaceAlt,
-            border: `1px solid ${rush.word ? alpha(accent, 0.5) : c.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            padding: '0 12px',
-          }}
-        >
-          {rush.word ? (
-            <span style={{ color: c.text, fontSize: 26, letterSpacing: 4, ...font(theme, 'bold') }}>{rush.word}</span>
-          ) : last ? (
-            <>
-              <Icon name={last.rejected ? 'cross' : 'check'} size={15} color={last.rejected ? c.danger : c.success} />
-              <span style={{ color: last.rejected ? c.danger : c.success, fontSize: 15, ...font(theme, 'medium') }}>
-                {last.rejected ? `${last.word ? `${last.word.toUpperCase()}: ` : ''}${reasons[last.rejected]}` : `${last.word.toUpperCase()} +${last.points}`}
-              </span>
-            </>
-          ) : (
-            <span style={{ color: c.textMuted, fontSize: 14 }}>Drag through touching letters, or click them</span>
-          )}
-        </div>
-        <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} style={{ top: -12 }} />
-      </Shake>
+  const wordEl = (
+    <Shake trigger={rejected ? seq : nudge || null} style={{ alignSelf: 'stretch', position: 'relative' }}>
+      <div
+        role="status"
+        style={{
+          minHeight: 52,
+          borderRadius: theme.radii.lg,
+          background: rush.word ? alpha(accent, 0.16) : c.surfaceAlt,
+          border: `1px solid ${rush.word ? alpha(accent, 0.5) : c.border}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          padding: '0 12px',
+        }}
+      >
+        {rush.word ? (
+          <span style={{ color: c.text, fontSize: 26, letterSpacing: 4, ...font(theme, 'bold') }}>{rush.word}</span>
+        ) : last ? (
+          <>
+            <Icon name={last.rejected ? 'cross' : 'check'} size={15} color={last.rejected ? c.danger : c.success} />
+            <span style={{ color: last.rejected ? c.danger : c.success, fontSize: 15, ...font(theme, 'medium') }}>
+              {last.rejected ? `${last.word ? `${last.word.toUpperCase()}: ` : ''}${reasons[last.rejected]}` : `${last.word.toUpperCase()} +${last.points}`}
+            </span>
+          </>
+        ) : (
+          <span style={{ color: c.textMuted, fontSize: 14, textAlign: 'center' }}>Drag through touching letters, click them, or type</span>
+        )}
+      </div>
+      <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} style={{ top: -12 }} />
+    </Shake>
+  );
 
+  const boardEl = (
+    <div ref={room.board} style={{ width: side || '100%', maxWidth: WORD_RUSH_MAX, flex: 'none' }}>
       <div
         ref={gridRef}
         data-testid="word-rush-grid"
@@ -764,7 +1227,12 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
           if (drag.current.dragging) rush.submit();
           drag.current = { start: null, dragging: false };
         }}
-        style={{ position: 'relative', width: '100%', maxWidth: 400, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: GAP, touchAction: 'none', userSelect: 'none' }}
+        onPointerCancel={() => {
+          // The browser took the touch (an edge swipe, a call): drop the half-built word.
+          if (drag.current.dragging) rush.clear();
+          drag.current = { start: null, dragging: false };
+        }}
+        style={{ position: 'relative', width: '100%', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: GAP, touchAction: 'none', userSelect: 'none' }}
       >
         {state.grid.map((face, i) => {
           const inPath = rush.path.includes(i);
@@ -783,7 +1251,7 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: face.length > 1 ? 'clamp(16px, 7vw, 30px)' : 'clamp(20px, 9vw, 40px)',
+                  fontSize: tile ? Math.round(tile * (face.length > 1 ? 0.36 : 0.46)) : face.length > 1 ? 'clamp(16px, 7vw, 30px)' : 'clamp(20px, 9vw, 40px)',
                   cursor: 'pointer',
                   transition: 'background 120ms, transform 120ms',
                   ...font(theme, 'bold'),
@@ -807,36 +1275,62 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
           </svg>
         )}
       </div>
+    </div>
+  );
 
-      <div style={row(theme.spacing.sm, { width: '100%', maxWidth: 400 })}>
-        <Button variant="ghost" icon="erase" label={labels.clear} onClick={rush.clear} disabled={!rush.path.length} style={{ flex: 1 }} />
-        <Button label={labels.submitWord} icon="check" onClick={rush.submit} disabled={!rush.canSubmit || disabled} style={{ flex: 2 }} />
-      </div>
+  const actionsEl = (
+    <div style={row(theme.spacing.sm, { width: '100%', maxWidth: room.wide ? SIDE_PANEL : side || WORD_RUSH_MAX })}>
+      <Button variant="ghost" icon="erase" label={labels.clear} onClick={rush.clear} disabled={!rush.path.length} style={{ flex: 1 }} />
+      <Button label={labels.submitWord} icon="check" onClick={rush.submit} disabled={!rush.canSubmit || disabled} style={{ flex: 2 }} />
+    </div>
+  );
 
-      {state.found.length > 0 && (
-        <div style={row(6, { flexWrap: 'wrap', alignSelf: 'stretch' })}>
-          {state.found
-            .slice()
-            .reverse()
-            .map((w, k) => (
-              <span
-                key={w}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: theme.radii.pill,
-                  background: k === 0 ? alpha(c.success, 0.2) : c.surfaceAlt,
-                  border: `1px solid ${k === 0 ? alpha(c.success, 0.5) : c.border}`,
-                  color: c.text,
-                  fontSize: 13,
-                  animation: k === 0 ? 'sg-fade-from-left 260ms ease-out both' : undefined,
-                  ...font(theme, 'medium'),
-                }}
-              >
-                {w.toUpperCase()}
-              </span>
-            ))}
+  const foundEl = state.found.length > 0 && (
+    <div style={row(6, { flexWrap: 'wrap', alignSelf: 'stretch' })}>
+      {state.found
+        .slice()
+        .reverse()
+        .map((w, k) => (
+          <span
+            key={w}
+            style={{
+              padding: '5px 10px',
+              borderRadius: theme.radii.pill,
+              background: k === 0 ? alpha(c.success, 0.2) : c.surfaceAlt,
+              border: `1px solid ${k === 0 ? alpha(c.success, 0.5) : c.border}`,
+              color: c.text,
+              fontSize: 13,
+              animation: k === 0 ? 'sg-fade-from-left 260ms ease-out both' : undefined,
+              ...font(theme, 'medium'),
+            }}
+          >
+            {w.toUpperCase()}
+          </span>
+        ))}
+    </div>
+  );
+
+  if (room.wide) {
+    return (
+      <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'flex-start', justifyContent: 'center' })}>
+        {boardEl}
+        <div style={stack(theme.spacing.md, { width: SIDE_PANEL, flex: 'none' })}>
+          {statsEl}
+          {wordEl}
+          {actionsEl}
+          {foundEl}
         </div>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center' })}>
+      {statsEl}
+      {wordEl}
+      {boardEl}
+      {actionsEl}
+      {foundEl}
     </div>
   );
 }
