@@ -2,7 +2,7 @@ import { ayoRules } from '@sagegames/game-ayo';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
-import { wordRushRules } from '@sagegames/game-word-rush';
+import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './ayo';
@@ -34,6 +34,7 @@ export const wordSearch = definePlugin({
   title: 'Word Search',
   instructions: 'Find every word hidden in the grid. Drag across a word, or click its first and last letters.',
   View: WordSearchView,
+  input: 'drag',
 });
 
 export const wordRush = definePlugin({
@@ -41,6 +42,9 @@ export const wordRush = definePlugin({
   title: 'Word Rush',
   instructions: 'Make words of 3+ letters from touching tiles before time runs out. Longer words score more.',
   View: WordRushView,
+  input: 'drag',
+  // Decode the 115k-word list during the intro, not on the first submit mid-round.
+  prepare: preloadDictionary,
 });
 
 export const ayo = definePlugin({

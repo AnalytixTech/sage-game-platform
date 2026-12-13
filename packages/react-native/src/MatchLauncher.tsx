@@ -2,7 +2,7 @@ import React, { ReactNode, useEffect } from 'react';
 import { ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, formatDuration, gameAccent, gameGlyph, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, formatDuration, gameAccent, gameGlyph, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
 import {
   Avatar,
   Body,
@@ -147,7 +147,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
     <ScrollView
       style={[{ flex: 1, backgroundColor: c.background }, props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.md }}
-      scrollEnabled={m.view !== 'playing'}
+      scrollEnabled={m.view !== 'playing' || plugin?.input !== 'drag'}
     >
       {state.reconnecting && (
         <FadeSlide from="top">
@@ -265,11 +265,12 @@ function RaceView({
 }) {
   const { theme, labels } = useSage();
   const snap = useRuntimeSnapshot(runtime);
+  const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
     <GameView
       state={snap.state}
-      dispatch={(type, payload) => runtime.dispatch(type, payload)}
+      dispatch={dispatch}
       elapsedMs={snap.elapsedMs}
       paused={false}
       ended={snap.ended}

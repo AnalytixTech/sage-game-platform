@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import type { MemoryMatchState } from '@sagegames/game-memory-match';
-import { findEvent, gameAccent, GameViewProps, memoryEvents, SageTheme, useGameEvents, useMemoryBoard } from '@sagegames/react-headless';
+import { findEvent, gameAccent, GameViewProps, MEMORY_CARD_ASPECT, memoryEvents, SageTheme, useGameEvents, useMemoryBoard } from '@sagegames/react-headless';
 import { alpha } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, Icon, Pop, shadowStyle, Shake, Stat, useBoardWidth, useMotion } from '../ui/primitives';
+import { FloatUp, gradientStyle, Icon, Pop, shadowStyle, Shake, Stat, useBoardFit, useMotion } from '../ui/primitives';
 
-function Card({
+/** Memoised so the clock tick and battle updates only redraw the cards that changed. */
+const Card = React.memo(function Card({
   index,
   face,
   faceUp,
@@ -15,7 +16,7 @@ function Card({
   theme,
   popKey,
   shakeKey,
-  onPress,
+  onFlip,
   disabled,
 }: {
   index: number;
@@ -27,7 +28,7 @@ function Card({
   theme: SageTheme;
   popKey: number | null;
   shakeKey: number | null;
-  onPress: () => void;
+  onFlip: (index: number) => void;
   disabled: boolean;
 }) {
   const motion = useMotion();
@@ -53,7 +54,7 @@ function Card({
   const c = theme.colors;
   const accent = gameAccent(theme, 'game_memory_001');
   const rotateY = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
-  const height = size * 1.22;
+  const height = Math.round(size / MEMORY_CARD_ASPECT);
 
   const back = (
     <View style={[{ flex: 1, borderRadius: theme.radii.md, padding: 5 }, gradientStyle([accent, c.primaryAlt])]}>
@@ -89,44 +90,36 @@ function Card({
   return (
     <Shake trigger={shakeKey}>
       <Pop trigger={popKey} peak={1.12}>
-        <Pressable
-          testID={`memory-card-${index}`}
-          accessibilityRole="button"
-          accessibilityLabel={visibleFaceUp ? face : 'Hidden card'}
-          onPress={onPress}
-          disabled={disabled || faceUp}
-        >
-          <Animated.View
-            style={[
-              { width: size, height, borderRadius: theme.radii.md, transform: [{ perspective: 800 }, { rotateY }] },
-              shadowStyle(theme, visibleFaceUp ? 'sm' : 'md'),
-            ]}
-          >
+        <Pressable testID={`memory-card-${index}`} accessibilityRole="button" accessibilityLabel={visibleFaceUp ? face : 'Hidden card'} onPress={() => onFlip(index)} disabled={disabled || faceUp}>
+          <Animated.View style={[{ width: size, height, borderRadius: theme.radii.md, transform: [{ perspective: 800 }, { rotateY }] }, shadowStyle(theme, visibleFaceUp ? 'sm' : 'md')]}>
             {visibleFaceUp ? front : back}
           </Animated.View>
         </Pressable>
       </Pop>
     </Shake>
   );
-}
+});
 
 export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, ended }: GameViewProps<MemoryMatchState>) {
-  const board = useMemoryBoard(state, elapsedMs, dispatch);
+  const room = useBoardFit(560, theme.spacing.lg);
+  const board = useMemoryBoard(state, elapsedMs, dispatch, { aspect: room.width && room.height ? room.width / room.height : undefined });
   const { events, seq } = useGameEvents(state, memoryEvents);
-  const { width: boardWidth, onLayout } = useBoardWidth(460, theme.spacing.lg);
   const gap = theme.spacing.sm;
-  const cardSize = Math.floor((boardWidth - gap * (board.columns - 1)) / board.columns);
+  const rows = Math.ceil(state.cards.length / board.columns);
+  // Card width that fits both across and down, so the last row never ends up below the fold.
+  const cardSize = Math.max(0, Math.floor(Math.min((room.width - gap * (board.columns - 1)) / board.columns, ((room.height - gap * (rows - 1)) / rows) * MEMORY_CARD_ASPECT)));
+  const boardWidth = cardSize * board.columns + gap * (board.columns - 1);
 
   const match = findEvent(events, 'match');
   const miss = findEvent(events, 'miss');
 
   return (
-    <View onLayout={onLayout} style={{ gap: theme.spacing.lg, alignItems: 'center' }}>
+    <View onLayout={room.onLayout} style={{ gap: theme.spacing.lg, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
         <Stat label={labels.pairs} value={`${state.matchedPairs}/${state.pairCount}`} align="center" icon="star" />
         <Stat label={labels.moves} value={state.moves} align="center" />
       </View>
-      <View style={{ width: boardWidth }}>
+      <View style={{ width: boardWidth }} onLayout={room.onBoardLayout}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
           {state.cards.map((card, i) => (
             <Card
@@ -140,8 +133,8 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
               theme={theme}
               popKey={match?.cells.includes(i) ? seq : null}
               shakeKey={miss?.cells.includes(i) ? seq : null}
-              disabled={paused || ended}
-              onPress={() => board.flip(i)}
+              disabled={!!(paused || ended)}
+              onFlip={board.flip}
             />
           ))}
         </View>

@@ -6,6 +6,7 @@ import {
   findEvent,
   GameViewProps,
   GridCell,
+  SageTheme,
   useGameEvents,
   useSage,
   useSlot,
@@ -14,7 +15,7 @@ import {
   WordDefinitionSlotProps,
   wordSearchEvents,
 } from '@sagegames/react-headless';
-import { Body, Button, font, FloatUp, Pop, shadowStyle, Shake, Stat, Surface, typeStyle, useBoardWidth, useMotion } from '../ui/primitives';
+import { Body, Button, font, FloatUp, Pop, shadowStyle, Shake, Stat, Surface, SIDE_PANEL, squareFit, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
 /** The default definition popup: a themed card over a dimmed backdrop. */
 export function WordDefinitionPopup({ word, definition, note, color, onDismiss }: WordDefinitionSlotProps) {
@@ -92,7 +93,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const ws = useWordSearch(state, dispatch, { readOnly: ended });
   const CustomDefinition = useSlot('WordDefinition');
   const { events, seq } = useGameEvents(state, wordSearchEvents);
-  const { width: maxWidth, onLayout } = useBoardWidth(480, theme.spacing.lg);
+  const room = useBoardFit(560, theme.spacing.lg, { sidePanel: true });
+  const maxWidth = squareFit(room);
   const c = theme.colors;
   const palette = c.foundPalette.length ? c.foundPalette : ['#fde68a'];
   const BORDER = 1;
@@ -142,28 +144,21 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const found = findEvent(events, 'wordFound');
   const preview = [...ws.preview];
 
-  return (
-    <View onLayout={onLayout} style={{ gap: theme.spacing.md, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
-        <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
-      </View>
+  const stats = (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
+      <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
+    </View>
+  );
 
+  const board = (
+    <View onLayout={room.onBoardLayout} style={{ alignItems: 'center' }}>
       <Shake trigger={findEvent(events, 'noWord') ? seq : null}>
         <View
           {...responder.panHandlers}
           pointerEvents="box-only"
           accessibilityLabel={`${state.categoryName} word search grid`}
           style={[
-            {
-              width: boardWidth,
-              height: boardWidth,
-              padding: PAD,
-              backgroundColor: c.surface,
-              borderRadius: theme.radii.lg,
-              borderWidth: BORDER,
-              borderColor: c.border,
-              overflow: 'hidden',
-            },
+            { width: boardWidth, height: boardWidth, padding: PAD, backgroundColor: c.surface, borderRadius: theme.radii.lg, borderWidth: BORDER, borderColor: c.border, overflow: 'hidden' },
             shadowStyle(theme, 'md'),
           ]}
         >
@@ -183,26 +178,11 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                   />
                 ) : null
               )}
-            {preview.length > 0 && (
-              <Capsule from={preview[0]} to={preview[preview.length - 1]} cellSize={cellSize} size={state.size} color={alpha(c.primary, 0.35)} border={c.primary} />
-            )}
+            {preview.length > 0 && <Capsule from={preview[0]} to={preview[preview.length - 1]} cellSize={cellSize} size={state.size} color={alpha(c.primary, 0.35)} border={c.primary} />}
             {state.grid.flatMap((row, r) =>
               row.map((letter, col) => {
                 const i = r * state.size + col;
-                const inFound = ws.foundCells.has(i);
-                const selecting = ws.preview.has(i);
-                return (
-                  <View key={i} style={{ width: cellSize, height: cellSize, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text
-                      style={[
-                        { fontSize: cellSize * 0.48, color: inFound && !selecting ? '#1f2937' : c.text, opacity: inFound || selecting ? 1 : 0.9 },
-                        font(theme, selecting || inFound ? 'bold' : 'medium'),
-                      ]}
-                    >
-                      {paused ? '' : letter}
-                    </Text>
-                  </View>
-                );
+                return <LetterCell key={i} letter={letter} cellSize={cellSize} theme={theme} found={ws.foundCells.has(i)} selecting={ws.preview.has(i)} hidden={!!paused} />;
               })
             )}
           </View>
@@ -211,13 +191,17 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
       <View style={{ height: 0, width: boardWidth }}>
         <FloatUp trigger={found ? seq : null} text={found ? `+${found.points}` : ''} style={{ top: -boardWidth / 2 }} />
       </View>
+    </View>
+  );
 
+  const extras = (
+    <>
       <Body muted center style={{ fontSize: 13 }}>
         {ended ? '' : 'Drag across a word, or tap its first and last letters.'}
         {ws.hasDefinitions && !paused ? `${ended ? '' : ' '}${labels.definitionHint}.` : ''}
       </Body>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', width: boardWidth }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', width: room.wide ? SIDE_PANEL : boardWidth }}>
         {state.words.map((w, i) => (
           <Pop key={w.token} trigger={found?.word === i ? seq : null} peak={1.2}>
             <Pressable
@@ -235,14 +219,16 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                 borderColor: w.found ? 'transparent' : c.border,
               }}
             >
-              <Text style={[{ color: w.found ? '#1f2937' : c.text, fontSize: 14, textDecorationLine: w.found ? 'line-through' : 'none' }, font(theme, 'medium')]}>
-                {w.display}
-              </Text>
+              <Text style={[{ color: w.found ? '#1f2937' : c.text, fontSize: 14, textDecorationLine: w.found ? 'line-through' : 'none' }, font(theme, 'medium')]}>{w.display}</Text>
             </Pressable>
           </Pop>
         ))}
       </View>
+    </>
+  );
 
+  const overlays = (
+    <>
       {ws.definition &&
         (() => {
           const info: WordDefinitionSlotProps = {
@@ -260,6 +246,54 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
           {labels.skippedWords}: {state.skippedWords.join(', ')}
         </Body>
       )}
+    </>
+  );
+
+  if (room.wide) {
+    return (
+      <View onLayout={room.onLayout} style={{ flexDirection: 'row', gap: theme.spacing.lg, justifyContent: 'center', alignItems: 'flex-start' }}>
+        {board}
+        <View style={{ width: SIDE_PANEL, gap: theme.spacing.md, alignItems: 'center' }}>
+          {stats}
+          {extras}
+        </View>
+        {overlays}
+      </View>
+    );
+  }
+
+  return (
+    <View onLayout={room.onLayout} style={{ gap: theme.spacing.md, alignItems: 'center' }}>
+      {stats}
+      {board}
+      {extras}
+      {overlays}
     </View>
   );
 }
+
+/** One letter, memoised so a drag only redraws the letters whose state changed. */
+const LetterCell = React.memo(function LetterCell({
+  letter,
+  cellSize,
+  theme,
+  found,
+  selecting,
+  hidden,
+}: {
+  letter: string;
+  cellSize: number;
+  theme: SageTheme;
+  found: boolean;
+  selecting: boolean;
+  hidden: boolean;
+}) {
+  const c = theme.colors;
+  return (
+    <View style={{ width: cellSize, height: cellSize, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={[{ fontSize: cellSize * 0.48, color: found && !selecting ? '#1f2937' : c.text, opacity: found || selecting ? 1 : 0.9 }, font(theme, selecting || found ? 'bold' : 'medium')]}>
+        {hidden ? '' : letter}
+      </Text>
+    </View>
+  );
+});
