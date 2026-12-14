@@ -4,7 +4,7 @@ import { AccountPage, AuthPage, AuthMode, ResetPasswordPage, VerifyEmailPage } f
 import { AppsPage } from './pages/Apps';
 import { AppDetailPage, SECTIONS } from './pages/AppDetail';
 import { Link, useRoute } from './router';
-import { Icon, Skeleton, ToastProvider } from './ui';
+import { BrandMark, Icon, Skeleton, ToastProvider } from './ui';
 
 const DocsApp = lazy(() => import('./docs/DocsApp'));
 
@@ -123,7 +123,7 @@ function Shell({
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Portal">
         <Link to="/" className="brand">
-          <span className="brand-mark">◆</span>
+          <span className="brand-mark"><BrandMark /></span>
           <span>
             SageGames
             <small>Developers</small>
@@ -163,7 +163,7 @@ function Shell({
           <button className="icon-button" aria-label="Menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
-          <span className="brand-mark" style={{ width: 26, height: 26 }}>◆</span>
+          <span className="brand-mark" style={{ width: 26, height: 26 }}><BrandMark /></span>
           <strong>{app?.name ?? 'SageGames'}</strong>
         </div>
         <main className="content">{children}</main>
