@@ -6,7 +6,7 @@ out="$1"
 mkdir -p "$out"
 cp package.json "$out/"
 cp -R node_modules "$out/"
-for ws in packages/types packages/engine games/ayo games/memory-match games/quiz-master games/sudoku games/word-rush games/word-search services/api; do
+for ws in packages/types packages/engine games/ayo games/fanorona games/tsoro games/morabaraba games/dara games/tsoro-yematatu games/whot games/draughts games/memory-match games/quiz-master games/sudoku games/word-rush games/word-search services/api; do
   mkdir -p "$out/$ws"
   cp "$ws/package.json" "$out/$ws/"
   cp -R "$ws/dist" "$out/$ws/"

@@ -1,0 +1,158 @@
+import React, { memo } from 'react';
+import { Pressable, View } from 'react-native';
+import { alpha, mix, PointPickModel, pointSize, SageTheme } from '@sagegames/react-headless';
+import { gradientStyle } from '../ui/primitives';
+
+/**
+ * A board of points joined by lines, shared by Tsoro Yematatu, Dara, Morabaraba and Fanorona.
+ * Lines are thin rotated views, so no SVG library is needed.
+ */
+
+const PEARL = '#f7f6f8';
+
+export interface PointBoardProps {
+  testID: string;
+  layout: ReadonlyArray<readonly [number, number]>;
+  lines: ReadonlyArray<readonly [number, number]>;
+  cells: readonly number[];
+  pick: PointPickModel;
+  last?: ReadonlyMap<number, 'you' | 'cpu'>;
+  glow?: ReadonlySet<number>;
+  doomed?: ReadonlySet<number>;
+  width: number;
+  aspect: number;
+  accent: string;
+  theme: SageTheme;
+  disabled: boolean;
+  name: (point: number) => string;
+  onLayout?: (e: import('react-native').LayoutChangeEvent) => void;
+  children?: React.ReactNode;
+}
+
+interface PointProps {
+  point: number;
+  label: string;
+  cell: number;
+  x: number;
+  y: number;
+  size: number;
+  theme: SageTheme;
+  source: boolean;
+  picked: boolean;
+  target: boolean;
+  last: 'you' | 'cpu' | null;
+  glow: boolean;
+  doomed: boolean;
+  disabled: boolean;
+  testID: string;
+  onTap: (point: number) => void;
+}
+
+const Point = memo(function Point({ point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, disabled, testID, onTap }: PointProps) {
+  const c = theme.colors;
+  const piece = Math.round(size * 0.74);
+  const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.7) : alpha('#000000', cell > 0 ? 0.25 : 0.18);
+  const dot = target ? Math.max(12, size * 0.34) : Math.max(8, size * 0.2);
+  const who = cell === 0 ? 'empty' : cell > 0 ? 'your piece' : 'computer piece';
+  return (
+    <Pressable
+      testID={`${testID}-pt-${point}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${who}${target ? (cell ? ', take this piece' : ', move here') : ''}`}
+      accessibilityState={{ disabled, selected: picked }}
+      aria-selected={picked}
+      disabled={disabled}
+      onPress={() => onTap(point)}
+      style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {cell !== 0 ? (
+        <View
+          style={[
+            {
+              width: piece,
+              height: piece,
+              borderRadius: piece / 2,
+              borderWidth: picked || glow || doomed || source || (target && cell !== 0) ? 3 : 2,
+              borderColor: ring,
+              opacity: doomed ? 0.55 : 1,
+              transform: [{ translateY: picked ? -3 : 0 }, { scale: picked ? 1.06 : 1 }],
+            },
+            cell > 0 ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
+          ]}
+        />
+      ) : (
+        <View
+          style={{
+            width: dot,
+            height: dot,
+            borderRadius: dot,
+            backgroundColor: target ? alpha(c.primary, 0.8) : last ? mix(c.textMuted, last === 'cpu' ? c.text : c.primary, 0.5) : c.textMuted,
+          }}
+        />
+      )}
+    </Pressable>
+  );
+});
+
+export function PointBoard({ testID, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
+  const c = theme.colors;
+  const height = Math.round(width * aspect);
+  // Room around the edge so pieces on the outer points aren't clipped.
+  const size = pointSize(layout, width, height);
+  const pad = size / 2 + 4;
+  const innerW = width - pad * 2;
+  const innerH = height - pad * 2;
+  const px = (p: number) => pad + layout[p][0] * innerW;
+  const py = (p: number) => pad + layout[p][1] * innerH;
+  const stroke = mix(accent, c.text, 0.35);
+  return (
+    <View testID={`${testID}-board`} onLayout={onLayout} style={{ width, height, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.86) }}>
+      {lines.map(([a, b], i) => {
+        const x1 = px(a);
+        const y1 = py(a);
+        const x2 = px(b);
+        const y2 = py(b);
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        return (
+          <View
+            key={i}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: (x1 + x2) / 2 - length / 2,
+              top: (y1 + y2) / 2 - 1.5,
+              width: length,
+              height: 3,
+              borderRadius: 2,
+              backgroundColor: stroke,
+              transform: [{ rotate: `${angle}rad` }],
+            }}
+          />
+        );
+      })}
+      {layout.map((_, p) => (
+        <Point
+          key={p}
+          point={p}
+          label={name(p)}
+          cell={cells[p]}
+          x={px(p)}
+          y={py(p)}
+          size={size}
+          theme={theme}
+          source={pick.path.length === 0 && pick.sources.has(p) && cells[p] !== 0}
+          picked={pick.path[0] === p && pick.path.length > 0 && cells[p] !== 0}
+          target={pick.targets.has(p) && !(pick.path.length === 0 && cells[p] !== 0)}
+          last={last?.get(p) ?? null}
+          glow={!!glow?.has(p)}
+          doomed={!!doomed?.has(p)}
+          disabled={disabled}
+          testID={testID}
+          onTap={pick.tap}
+        />
+      ))}
+      {children}
+    </View>
+  );
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@sagegames/game-draughts",
+  "version": "2.3.0",
+  "description": "Draughts (African rule sets) Game Module for SageGame Platform",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnalytixTech/sage-game-platform.git",
+    "directory": "games/draughts"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sagegames/engine": "2.3.0",
+    "@sagegames/types": "2.3.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

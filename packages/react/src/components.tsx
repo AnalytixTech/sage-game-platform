@@ -3,10 +3,12 @@ import { CompletionResult, Game, GameCategory, SessionCredentials } from '@sageg
 import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
+  chosenOptions,
   formatClock,
   formatDuration,
   gameAccent,
   gameGlyph,
+  GameOption,
   GamePlugin,
   mix,
   RenderOverride,
@@ -56,6 +58,11 @@ export interface GameLauncherProps extends UseLauncherOptions {
   hideChrome?: boolean;
   /** 3-2-1 before timed games (Quiz, Word Rush). Default true. */
   showCountdown?: boolean;
+  /**
+   * Let the player pick the game's options (level, rule set) on the intro card. Needs `getSession`:
+   * a pick calls it again with `{ config }`, which your backend passes to the session API.
+   */
+  gameOptions?: boolean;
   /** Replace or wrap the intro card (receives the default element). */
   renderIntro?: RenderOverride<{ plugin: GamePlugin; play: () => void }>;
   /** Replace or wrap the result screen. */
@@ -111,7 +118,17 @@ export function GameLauncher(props: GameLauncherProps) {
           />
         );
       } else if (plugin) {
-        const intro = <IntroCard plugin={plugin} timed={timed} onPlay={play} />;
+        const choices = props.gameOptions && launcher.canPlayAgain && plugin.options?.length ? plugin.options : undefined;
+        const intro = (
+          <IntroCard
+            plugin={plugin}
+            timed={timed}
+            onPlay={play}
+            options={choices}
+            chosen={choices ? chosenOptions(choices, parsedConfig(plugin, state.play?.config)) : undefined}
+            onChoose={(key, value) => void launcher.choose({ [key]: value })}
+          />
+        );
         body = props.renderIntro ? props.renderIntro({ plugin, play }, intro) : intro;
       }
       break;
@@ -175,7 +192,71 @@ export function GameLauncher(props: GameLauncherProps) {
   );
 }
 
-function IntroCard({ plugin, timed, onPlay }: { plugin: GamePlugin; timed: boolean; onPlay: () => void }) {
+/** The session's config as the rules read it, defaults filled in (the raw config if it doesn't parse). */
+function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  try {
+    return plugin.rules.parseConfig(config ?? {}) as Record<string, unknown>;
+  } catch {
+    return config;
+  }
+}
+
+/** One option's choices as a row of toggles; picking another asks for a new session. */
+function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
+  const { theme } = useSage();
+  const c = theme.colors;
+  return (
+    <div style={stack(6)}>
+      <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
+        {option.label}
+      </span>
+      <div role="radiogroup" aria-labelledby={`sg-opt-${option.key}`} style={row(6, { flexWrap: 'wrap' })}>
+        {option.choices.map((ch) => {
+          const on = ch.value === value;
+          return (
+            <button
+              key={String(ch.value)}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-testid={`option-${option.key}-${ch.value}`}
+              onClick={() => !on && onChoose(option.key, ch.value)}
+              style={{
+                ...typeStyle(theme, theme.typography.caption),
+                minHeight: 36,
+                padding: '6px 12px',
+                borderRadius: theme.radii.pill,
+                border: `1.5px solid ${on ? accent : c.border}`,
+                background: on ? alpha(accent, 0.16) : 'transparent',
+                color: on ? c.text : c.textMuted,
+                fontWeight: on ? 700 : 500,
+                cursor: on ? 'default' : 'pointer',
+              }}
+            >
+              {ch.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function IntroCard({
+  plugin,
+  timed,
+  onPlay,
+  options,
+  chosen,
+  onChoose,
+}: {
+  plugin: GamePlugin;
+  timed: boolean;
+  onPlay: () => void;
+  options?: ReadonlyArray<GameOption>;
+  chosen?: Record<string, string | number>;
+  onChoose?: (key: string, value: string | number) => void;
+}) {
   const { theme, labels } = useSage();
   const Custom = useSlot('IntroCard');
   const slotStyle = useSlotStyle<CSSProperties>('intro');
@@ -196,6 +277,7 @@ function IntroCard({ plugin, timed, onPlay }: { plugin: GamePlugin; timed: boole
           <Chip label={timed ? labels.timed : labels.pauseAnytime} color={accent} icon={<Icon name="clock" size={12} color={accent} />} />
           <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
         </div>
+        {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
         <Button label={labels.play} icon="play" onClick={onPlay} style={{ marginTop: 4 }} />
       </div>
     </Surface>

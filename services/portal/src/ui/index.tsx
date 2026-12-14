@@ -24,6 +24,8 @@ const PATHS: Record<string, string> = {
   moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
   external: 'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3',
+  eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  eyeOff: 'M17.9 17.9A10 10 0 0112 20c-7 0-11-8-11-8a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M14.1 14.1a3 3 0 11-4.2-4.2M1 1l22 22',
 };
 
 export type IconName = keyof typeof PATHS;
@@ -32,6 +34,18 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
   return (
     <svg className={className} aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+/** The SageGames logo mark: four game tiles, one turned into a seed. Same as public/logo-mark.svg. */
+export function BrandMark() {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden focusable="false">
+      <rect x="2" y="2" width="28" height="28" rx="8" fill="#6d5efc" />
+      <circle cx="48" cy="16" r="14" fill="#22c3a6" />
+      <rect x="2" y="34" width="28" height="28" rx="8" fill="#f6b23c" />
+      <rect x="34" y="34" width="28" height="28" rx="8" fill="#ef5b7b" />
     </svg>
   );
 }

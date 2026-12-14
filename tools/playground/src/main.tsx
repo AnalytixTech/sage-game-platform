@@ -1,7 +1,8 @@
 /**
  * Visual playground for the React Native SDK (rendered with react-native-web).
  *
- *   ?view=memory|quiz|sudoku|wordsearch|wordrush|ayo   a game on its own (local play)
+ *   ?view=memory|quiz|sudoku|wordsearch|wordrush|ayo|draughts|whot|tsoro|dara|mora|tsoro4|fano   a game on its own (local play)
+ *   &rules=<rule set>                           draughts rule set (default african)
  *   &wide=1                                     web only: no 480 px column (desktop layouts)
  *   ?view=launcher&game=<gameId>                   the full launcher against a mock server
  *   &preset=arcade|darkNavy|light|minimal       a preset (default arcade; &theme=light still works)
@@ -18,6 +19,7 @@ import {
   arcadeTheme,
   ayo,
   createTheme,
+  draughts,
   PresetName,
   presets,
   GameLauncher,
@@ -29,6 +31,12 @@ import {
   sudoku,
   wordRush,
   wordSearch,
+  whot,
+  tsoroYematatu,
+  dara,
+  morabaraba,
+  tsoro,
+  fanorona,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 
@@ -43,7 +51,21 @@ const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
 const web = params.get('sdk') === 'web';
 
-const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo };
+const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo, draughts, whot, tsoro: tsoroYematatu, dara, mora: morabaraba, tsoro4: tsoro, fano: fanorona };
+
+/** Config for a game played on its own: ?variant=, ?rules= and ?level= pass straight through. */
+function localConfig(): Record<string, unknown> {
+  if (view === 'wordsearch') return JAPABUDZ_WORDS;
+  if (view === 'sudoku') return { variant: params.get('variant') ?? '9x9' };
+  const config: Record<string, unknown> = {};
+  for (const key of ['variant', 'rules', 'level']) {
+    const value = params.get(key);
+    if (value) config[key] = value;
+  }
+  const opponents = params.get('opponents');
+  if (opponents) config.opponents = Number(opponents);
+  return config;
+}
 
 const JAPABUDZ_WORDS = {
   categoryName: 'Custom Terms',
@@ -62,16 +84,24 @@ const JAPABUDZ_WORDS = {
 const configFor = (gameId: string) =>
   gameId === 'game_word_search_001' ? JAPABUDZ_WORDS : gameId === 'game_sudoku_001' ? { variant: '6x6' } : {};
 
+/** Game options picked on the launcher's intro card; the mock server's next session uses them. */
+let picked: Record<string, unknown> | undefined;
+const mockSession = async (request?: { config?: Record<string, unknown> }) => {
+  picked = request?.config;
+  return { sessionId: 'sess_demo', sessionToken: 'stk_demo' };
+};
+
 /** Stand-in for the platform API: /complete replays the log with the real engine, like the server. */
 function mockFetch(gameId: string): typeof fetch {
   const plugin = allGames.find((g) => g.rules.gameId === gameId)!;
-  const config = plugin.rules.parseConfig(configFor(gameId));
+  let config = plugin.rules.parseConfig(configFor(gameId));
   let lastScore = 0;
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
   return async (input, init) => {
     const url = String(input);
     if (url.endsWith('/play') || url.endsWith('/start')) {
+      if (url.endsWith('/play')) config = plugin.rules.parseConfig({ ...configFor(gameId), ...picked });
       const play: PlayInfo = {
         sessionId: 'sess_demo',
         gameId,
@@ -121,14 +151,15 @@ function mockFetch(gameId: string): typeof fetch {
 }
 
 function WebApp() {
-  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo };
+  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot, tsoro: Web.tsoroYematatu, dara: Web.dara, mora: Web.morabaraba, tsoro4: Web.tsoro, fano: Web.fanorona };
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
       <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
           <Web.GameLauncher
-            getSession={async () => ({ sessionId: 'sess_demo', sessionToken: 'stk_demo' })}
+            getSession={mockSession}
+            gameOptions
             onClose={() => undefined}
             reviewBeforeResult={params.get('review') !== '0'}
           />
@@ -137,7 +168,7 @@ function WebApp() {
     );
   }
   const plugin = plugins[view as keyof typeof plugins] ?? Web.memoryMatch;
-  const config = view === 'wordsearch' ? JAPABUDZ_WORDS : view === 'sudoku' ? { variant: params.get('variant') ?? '9x9' } : {};
+  const config = localConfig();
   return (
     <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
       <div style={{ maxWidth: params.get('wide') ? 'none' : 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
@@ -195,7 +226,8 @@ function App() {
       <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <View style={{ height: '100%' as unknown as number }}>
           <GameLauncher
-            getSession={async () => ({ sessionId: 'sess_demo', sessionToken: 'stk_demo' })}
+            getSession={mockSession}
+            gameOptions
             onClose={() => undefined}
             reviewBeforeResult={params.get('review') !== '0'}
           />
@@ -204,7 +236,7 @@ function App() {
     );
   }
   const plugin = previews[view as keyof typeof previews] ?? memoryMatch;
-  const config = view === 'wordsearch' ? JAPABUDZ_WORDS : view === 'sudoku' ? { variant: params.get('variant') ?? '9x9' } : {};
+  const config = localConfig();
   return (
     <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
       <View style={{ minHeight: '100%' as unknown as number, backgroundColor: theme.colors.background }}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PortalConfig } from '../api';
 import { Link, navigate } from '../router';
-import { Icon } from '../ui';
+import { BrandMark, Icon } from '../ui';
 import { ApiReference, apiOperations } from './ApiReference';
 import { DocPage, pageFor, PAGES, REPO } from './content';
 import { MarkdownPage, tableOfContents } from './markdown';
@@ -154,7 +154,7 @@ export default function DocsApp({ route, signedIn, config, themeMode: [mode, nex
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Documentation">
         <Link to="/docs" className="brand">
-          <span className="brand-mark">◆</span>
+          <span className="brand-mark"><BrandMark /></span>
           <span>
             SageGames
             <small>Documentation</small>
@@ -185,7 +185,7 @@ export default function DocsApp({ route, signedIn, config, themeMode: [mode, nex
           <button className="icon-button" aria-label="Menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
-          <span className="brand-mark" style={{ width: 26, height: 26 }}>◆</span>
+          <span className="brand-mark" style={{ width: 26, height: 26 }}><BrandMark /></span>
           <strong>{page?.title ?? 'Documentation'}</strong>
         </div>
         <div className="docs-body">

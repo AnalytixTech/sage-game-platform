@@ -1,10 +1,17 @@
 import { AnyGameRules, Game } from '@sagegames/types';
 import { ayoRules } from '@sagegames/game-ayo';
+import { draughtsRules } from '@sagegames/game-draughts';
+import { whotRules } from '@sagegames/game-whot';
+import { tsoroYematatuRules } from '@sagegames/game-tsoro-yematatu';
+import { daraRules } from '@sagegames/game-dara';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
 import { wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
+import { morabarabaRules } from '@sagegames/game-morabaraba';
+import { tsoroRules } from '@sagegames/game-tsoro';
+import { fanoronaRules } from '@sagegames/game-fanorona';
 import { Db, json, onConflictUpdate } from './db/db';
 
 export interface CatalogEntry {
@@ -92,6 +99,97 @@ export const CATALOG: CatalogEntry[] = [
       slug: 'ayo-olopon',
       name: 'Ayo Olopon',
       description: 'The Yoruba seed-sowing game (and its Oware rules) against a computer opponent at three levels.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: draughtsRules,
+    game: {
+      slug: 'draughts',
+      name: 'Draughts',
+      description: 'Draughts with the rule sets played across Africa (African 10x10, Ghanaian, Tanzanian, Kenyan, Mozambican and International) against a computer opponent at three levels.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: whotRules,
+    game: {
+      slug: 'whot',
+      name: 'Naija Whot',
+      description: 'The Nigerian shedding card game with Hold On, Pick Two, Pick Three, Suspension, General Market and the Whot card, against one to three computer players at three levels.',
+      version: '2.0.0',
+      category: 'card',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: tsoroYematatuRules,
+    game: {
+      slug: 'tsoro-yematatu',
+      name: 'Tsoro Yematatu',
+      description: 'The Zimbabwean three-in-a-row game on a triangle: place three pieces, then step or jump to make a line before the computer does.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: daraRules,
+    game: {
+      slug: 'dara',
+      name: 'Dara',
+      description: 'The three-in-a-row capture game of north-west Nigeria and Niger: place twelve pieces, then step them into rows of three to take the computer\'s pieces.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: morabarabaRules,
+    game: {
+      slug: 'morabaraba',
+      name: "Morabaraba",
+      description: "The South African mill game on three squares: place twelve cows, make mills of three to shoot the computer's pieces, and fly when you are down to three.",
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: tsoroRules,
+    game: {
+      slug: 'tsoro',
+      name: "Tsoro",
+      description: "Zimbabwe's four-row sowing game. Sow, relay and capture across the middle until the computer runs out of seeds.",
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: fanoronaRules,
+    game: {
+      slug: 'fanorona',
+      name: "Fanorona",
+      description: "Madagascar's capturing game. Take whole lines by approach or withdrawal and chain captures across the board.",
       version: '2.0.0',
       category: 'strategy',
       status: 'published',

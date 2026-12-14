@@ -2,13 +2,15 @@ import http from 'http';
 import { AddressInfo } from 'net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AnyGameRules, SessionCredentials } from '@sagegames/types';
-import { LauncherEvent, PendingStore, SageGameClient, SessionController } from '@sagegames/core';
+import { LauncherEvent, PendingStore, SageGameClient, SessionController, SessionRequest } from '@sagegames/core';
 import { memoryMatchRules, MemoryMatchState } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
+import { ayoRules } from '@sagegames/game-ayo';
 import { createApp } from '../src/app';
 import { createTestEnv, TestEnv } from './support/setup';
 
 const RULES: Record<string, AnyGameRules> = {
+  [ayoRules.gameId]: ayoRules,
   [memoryMatchRules.gameId]: memoryMatchRules,
   [quizMasterRules.gameId]: quizMasterRules,
 };
@@ -106,6 +108,45 @@ describe('SDK SessionController against the real API', () => {
     await controller.playAgain();
     expect(controller.getSnapshot().phase).toBe('ready');
     expect(controller.getSnapshot().play!.sessionId).not.toBe(result!.sessionId);
+  });
+
+  it('a pick on the intro card asks the host for a new session with that config, and Play again keeps it', async () => {
+    const requests: (SessionRequest | undefined)[] = [];
+    const controller = new SessionController({
+      client: new SageGameClient({ baseUrl }),
+      resolveRules: (id) => RULES[id],
+      getSession: async (request?: SessionRequest) => {
+        requests.push(request);
+        const res = await fetch(`${baseUrl}/v2/sessions`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gameId: ayoRules.gameId, externalUserId: 'user_1', config: request?.config }),
+        });
+        return res.json();
+      },
+      now: env.clock.ms,
+    });
+    await controller.load();
+    expect(requests).toEqual([undefined]);
+    const first = controller.getSnapshot().play!.sessionId;
+
+    await controller.choose({ level: 'hard' });
+    expect(controller.getSnapshot().phase).toBe('ready');
+    expect(controller.getSnapshot().play!.sessionId).not.toBe(first);
+    expect(controller.getSnapshot().play!.config).toMatchObject({ level: 'hard' });
+
+    await controller.choose({ variant: 'oware' });
+    expect(requests[2]).toEqual({ config: { level: 'hard', variant: 'oware' } });
+    expect(controller.getSnapshot().play!.config).toMatchObject({ level: 'hard', variant: 'oware' });
+
+    // Once play has started a pick is ignored.
+    await controller.begin();
+    await controller.choose({ level: 'easy' });
+    expect(requests).toHaveLength(3);
+    controller.getSnapshot().runtime!.finish('quit');
+    await waitFor(() => controller.getSnapshot().phase === 'result');
+    await controller.playAgain();
+    expect(requests[3]).toEqual({ config: { level: 'hard', variant: 'oware' } });
   });
 
   it('keeps an unsent result across an app restart and submits it on the next load', async () => {

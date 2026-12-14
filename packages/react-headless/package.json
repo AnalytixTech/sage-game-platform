@@ -24,6 +24,13 @@
     "@sagegames/game-sudoku": "2.3.0",
     "@sagegames/game-word-rush": "2.3.0",
     "@sagegames/game-word-search": "2.3.0",
+    "@sagegames/game-draughts": "2.3.0",
+    "@sagegames/game-whot": "2.3.0",
+    "@sagegames/game-tsoro-yematatu": "2.3.0",
+    "@sagegames/game-dara": "2.3.0",
+    "@sagegames/game-morabaraba": "2.3.0",
+    "@sagegames/game-tsoro": "2.3.0",
+    "@sagegames/game-fanorona": "2.3.0",
     "@sagegames/game-ayo": "2.3.0"
   },
   "peerDependencies": {

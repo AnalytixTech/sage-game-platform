@@ -88,7 +88,18 @@ try {
   await page.goto(`${BASE}/portal/`);
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  // exact: the eye buttons are labelled "Show password", and sign-up also has "Confirm password".
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm password', { exact: true }).fill(`${password}x`);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByText("Passwords don't match.").waitFor();
+  check(true, 'sign up refuses a confirmation that does not match');
+  await page.getByRole('button', { name: 'Show password' }).first().click();
+  check((await page.getByLabel('Password', { exact: true }).getAttribute('type')) === 'text', 'the eye button shows the password');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  check((await page.getByLabel('Password', { exact: true }).getAttribute('type')) === 'password', 'and hides it again');
+  await page.getByLabel('Confirm password', { exact: true }).fill(password);
+  await page.getByText('Passwords match').waitFor();
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByText('We sent a confirmation link').waitFor();
   check(true, 'sign up shows "check your inbox"');
@@ -104,7 +115,7 @@ try {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Sign in' }).waitFor();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByText('Your apps').first().waitFor();
   check(true, 'sign out, then sign in again');

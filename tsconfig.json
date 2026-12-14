@@ -37,6 +37,27 @@
       "@sagegames/game-memory-match": [
         "games/memory-match/src/index.ts"
       ],
+      "@sagegames/game-draughts": [
+        "games/draughts/src/index.ts"
+      ],
+      "@sagegames/game-whot": [
+        "games/whot/src/index.ts"
+      ],
+      "@sagegames/game-tsoro-yematatu": [
+        "games/tsoro-yematatu/src/index.ts"
+      ],
+      "@sagegames/game-dara": [
+        "games/dara/src/index.ts"
+      ],
+      "@sagegames/game-morabaraba": [
+        "games/morabaraba/src/index.ts"
+      ],
+      "@sagegames/game-tsoro": [
+        "games/tsoro/src/index.ts"
+      ],
+      "@sagegames/game-fanorona": [
+        "games/fanorona/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -73,6 +94,27 @@
     },
     {
       "path": "./games/memory-match"
+    },
+    {
+      "path": "./games/draughts"
+    },
+    {
+      "path": "./games/whot"
+    },
+    {
+      "path": "./games/tsoro-yematatu"
+    },
+    {
+      "path": "./games/dara"
+    },
+    {
+      "path": "./games/morabaraba"
+    },
+    {
+      "path": "./games/tsoro"
+    },
+    {
+      "path": "./games/fanorona"
     },
     {
       "path": "./games/ayo"

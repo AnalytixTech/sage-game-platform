@@ -38,6 +38,27 @@
       "@sagegames/game-word-rush": [
         "games/word-rush/src/index.ts"
       ],
+      "@sagegames/game-draughts": [
+        "games/draughts/src/index.ts"
+      ],
+      "@sagegames/game-whot": [
+        "games/whot/src/index.ts"
+      ],
+      "@sagegames/game-tsoro-yematatu": [
+        "games/tsoro-yematatu/src/index.ts"
+      ],
+      "@sagegames/game-dara": [
+        "games/dara/src/index.ts"
+      ],
+      "@sagegames/game-morabaraba": [
+        "games/morabaraba/src/index.ts"
+      ],
+      "@sagegames/game-tsoro": [
+        "games/tsoro/src/index.ts"
+      ],
+      "@sagegames/game-fanorona": [
+        "games/fanorona/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],

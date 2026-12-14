@@ -97,6 +97,19 @@ import { allGames, GameLauncher, lightTheme, SageGameProvider } from '@sagegames
 </SageGameProvider>
 ```
 
+### Letting players pick the level or rules
+
+Games with choices (the level in the African games, Ayo or Oware rules, the Draughts rule set, the number of Whot players) list them as the plugin's `options`. Pass `gameOptions` to `GameLauncher` and the intro card shows them. A pick asks your `getSession` for a new session with `{ config }`; send that `config` to `POST /v2/sessions`. Play again keeps the pick.
+
+```tsx
+<GameLauncher
+  gameOptions
+  getSession={(request) => api.post('/api/games/session', { gameId, config: request?.config }).then((r) => r.data)}
+/>
+```
+
+Your backend decides what to allow: it can pass the config through, check it, or ignore it. The server rejects a config the game can't read with `400 invalid_config`.
+
 The web views use the DOM, not react-native-web. Grids use CSS grid, drags use pointer events, and Sudoku can be played with the keyboard (arrow keys, digits, Backspace, and N for notes).
 
 ## Components and hooks
@@ -106,7 +119,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 | Export | What it does |
 | --- | --- |
 | `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `fetch`, `onWordDefinition`. |
-| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `renderHeader`, `renderReview`, `hideChrome`. |
+| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `renderHeader`, `renderReview`, `hideChrome`. |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
 | `GamePreview` | Plays a game locally with no session, for demos and tutorials. Scores aren't submitted. |
 | `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). |

@@ -45,6 +45,15 @@ export interface PendingStore {
   removeItem(key: string): Promise<void> | void;
 }
 
+/** What the launcher asks the host for when it needs a new session. */
+export interface SessionRequest {
+  /**
+   * Game options the player picked on the intro card (for example `{ level: 'hard' }`). Pass them
+   * to the session API as `config`. Only sent when the launcher shows game options.
+   */
+  config?: Record<string, unknown>;
+}
+
 export interface SessionControllerOptions {
   client: SageGameClient;
   /** Rules for the games this app can render. */
@@ -52,7 +61,7 @@ export interface SessionControllerOptions {
   /** Credentials already obtained from the host backend… */
   session?: SessionCredentials;
   /** …or a function that asks the host backend for a new session (enables playAgain). */
-  getSession?: () => Promise<SessionCredentials>;
+  getSession?: (request?: SessionRequest) => Promise<SessionCredentials>;
   pendingStore?: PendingStore;
   onEvent?: (event: LauncherEvent) => void;
   now?: () => number;
@@ -94,6 +103,8 @@ export class SessionController {
   private unsubscribeRuntime: (() => void) | null = null;
   private disposed = false;
   private loadStarted = false;
+  /** The options the player picked, kept for Play again. */
+  private request: SessionRequest | undefined;
 
   constructor(private readonly options: SessionControllerOptions) {
     if (!options.session && !options.getSession) {
@@ -118,7 +129,7 @@ export class SessionController {
 
     try {
       if (!this.credentials) {
-        this.credentials = this.options.session ?? (await this.options.getSession!());
+        this.credentials = this.options.session ?? (await (this.request ? this.options.getSession!(this.request) : this.options.getSession!()));
       }
       const creds = this.credentials;
       this.set({ session: creds });
@@ -215,6 +226,16 @@ export class SessionController {
   /** Whether playAgain() can fetch a fresh session from the host. */
   public get canPlayAgain(): boolean {
     return !!this.options.getSession;
+  }
+
+  /**
+   * Start over with a new session that uses these game options (needs getSession). Only allowed
+   * before play starts; Play again keeps the choice.
+   */
+  public async choose(config: Record<string, unknown>): Promise<void> {
+    if (!this.options.getSession || (this.state.phase !== 'ready' && this.state.phase !== 'error')) return;
+    this.request = { config: { ...(this.request?.config ?? this.state.play?.config ?? {}), ...config } };
+    return this.playAgain();
   }
 
   /** Ask the host for a new session and load it (needs getSession). */

@@ -12,6 +12,13 @@ const { sudokuRules } = require('../../games/sudoku/dist/index.js');
 const { wordSearchRules } = require('../../games/word-search/dist/index.js');
 const { wordRushRules, isDictionaryWord, areAdjacent } = require('../../games/word-rush/dist/index.js');
 const { ayoRules, ayoPlayablePits } = require('../../games/ayo/dist/index.js');
+const { draughtsRules, draughtsPlayerMoves } = require('../../games/draughts/dist/index.js');
+const { whotRules, whotPlayableCards, WHOT_DECK } = require('../../games/whot/dist/index.js');
+const { tsoroYematatuRules } = require('../../games/tsoro-yematatu/dist/index.js');
+const { daraRules, daraPlayerMoves } = require('../../games/dara/dist/index.js');
+const { morabarabaRules, moraPlayerMoves } = require('../../games/morabaraba/dist/index.js');
+const { tsoroRules, tsoro4PlayableHoles } = require('../../games/tsoro/dist/index.js');
+const { fanoronaRules, fanoronaPlayerMoves } = require('../../games/fanorona/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -287,6 +294,324 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     await page.waitForTimeout(150);
     check(/MOVES\s*3\b/i.test(await text()), 'ayo: a number key sows that pit');
   }
+}
+
+// ---- Draughts: the 10x10 board fits phone, landscape phone and laptop screens; tap a piece then
+// its square; a quick second move while the reply shows is ignored; keys on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=draughts&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('draughts-board').boundingBox();
+    const square = await page.getByTestId('draughts-sq-61').boundingBox();
+    await page.screenshot({ path: `${out}/draughts_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `draughts: the board fits a ${w}x${h} screen`);
+    check(square && square.width >= 30, `draughts: squares are at least 30 px at ${w}x${h} (got ${square && Math.round(square.width)})`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=draughts`, { waitUntil: 'networkidle' });
+  const tapSquare = async (sq) => {
+    const b = await page.getByTestId(`draughts-sq-${sq}`).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  // 61 is the square in row 6, column 1; it steps to 52.
+  await page.getByTestId('draughts-sq-61').click();
+  await page.waitForTimeout(80);
+  await shot('draughts_0_selected');
+  // The web build marks the picked piece with aria-pressed; the React Native build with aria-selected.
+  const picked = async (id) => {
+    const el = page.getByTestId(id);
+    return (await el.getAttribute('aria-pressed')) === 'true' || (await el.getAttribute('aria-selected')) === 'true';
+  };
+  check(await picked('draughts-sq-61'), 'draughts: tapping a piece picks it up');
+  await page.getByTestId('draughts-sq-52').click();
+  let state = draughtsRules.reduce(draughtsRules.init(SEED, draughtsRules.parseConfig({})), { type: 'MOVE', payload: { from: 61, path: [52] } }, 0);
+  // Straight away, a second move: it lands while the computer's reply is showing and is ignored.
+  const quick = draughtsPlayerMoves(state).find((m) => m.path.length === 1);
+  await tapSquare(quick.from);
+  await tapSquare(quick.path[0]);
+  await page.waitForTimeout(150);
+  await shot('draughts_1_after_move');
+  check(/MOVES\s*1\b/i.test(await text()), 'draughts: a quick second move does not play');
+  await page.waitForTimeout(600);
+  const next = draughtsPlayerMoves(state)[0];
+  for (const sq of [next.from, ...next.path]) {
+    await page.getByTestId(`draughts-sq-${sq}`).click();
+    await page.waitForTimeout(60);
+    if (!/MOVES\s*1\b/i.test(await text())) break; // a single route plays as soon as it is clear
+  }
+  await page.waitForTimeout(150);
+  await shot('draughts_2_second_move');
+  check(/MOVES\s*2\b/i.test(await text()), 'draughts: tapping a piece and its square after the reply plays the move');
+  state = draughtsRules.reduce(state, { type: 'MOVE', payload: { from: next.from, path: next.path } }, 0);
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    const m = draughtsPlayerMoves(state)[0];
+    // The cursor sits on the last square tapped; walk it with the arrow keys.
+    let cursor = next.path[next.path.length - 1];
+    const walkTo = async (sq) => {
+      const dr = Math.floor(sq / 10) - Math.floor(cursor / 10);
+      const dc = (sq % 10) - (cursor % 10);
+      for (let i = 0; i < Math.abs(dr); i++) await page.keyboard.press(dr > 0 ? 'ArrowDown' : 'ArrowUp');
+      for (let i = 0; i < Math.abs(dc); i++) await page.keyboard.press(dc > 0 ? 'ArrowRight' : 'ArrowLeft');
+      cursor = sq;
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(60);
+    };
+    await walkTo(m.from);
+    for (const sq of m.path) {
+      if (!/MOVES\s*2\b/i.test(await text())) break;
+      await walkTo(sq);
+    }
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'draughts: arrows and Enter play a move');
+  }
+}
+
+// ---- Naija Whot: the table fits phone, landscape phone and laptop screens with tappable cards;
+// tap a card to play it; a quick second tap is ignored; the market draws; keys on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=whot&wide=1`, { waitUntil: 'networkidle' });
+    const table = await page.getByTestId('whot-table').boundingBox();
+    const card = await page.getByTestId('whot-hand').locator('[data-testid^="whot-card-"]').first().boundingBox();
+    await page.screenshot({ path: `${out}/whot_${w}x${h}.png` });
+    check(table && table.x >= 0 && table.x + table.width <= w + 1, `whot: the table fits across a ${w}x${h} screen`);
+    check(card && card.width >= 44, `whot: cards are at least 44 px wide at ${w}x${h} (got ${card && Math.round(card.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=whot`, { waitUntil: 'networkidle' });
+  let state = whotRules.init(SEED, whotRules.parseConfig({}));
+  const plain = (s) => whotPlayableCards(s).filter((id) => WHOT_DECK[id].shape !== 'whot');
+  const first = plain(state)[0];
+  if (first !== undefined) {
+    await page.getByTestId(`whot-card-${first}`).click();
+    state = whotRules.reduce(state, { type: 'PLAY', payload: { card: first } }, 0);
+  } else {
+    await page.getByTestId('whot-market').click();
+    state = whotRules.reduce(state, { type: 'DRAW', payload: {} }, 0);
+  }
+  // A second tap straight away lands inside the input lock and is ignored.
+  const quick = plain(state)[0];
+  if (quick !== undefined) await page.getByTestId(`whot-card-${quick}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('whot_0_after_play');
+  check(/MOVES\s*1\b/i.test(await text()), 'whot: tapping a card plays it, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  if (!state.over) {
+    await page.getByTestId('whot-market').click();
+    await page.waitForTimeout(150);
+    await shot('whot_1_market');
+    state = whotRules.reduce(state, { type: 'DRAW', payload: {} }, 0);
+    check(/MOVES\s*2\b/i.test(await text()), 'whot: tapping the market draws');
+  }
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    await page.keyboard.press('m');
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'whot: M goes to market from the keyboard');
+  }
+}
+
+// ---- Tsoro Yematatu: the triangle fits phone, landscape phone and laptop screens with tappable points;
+// tap an empty point to place; a quick second tap is ignored; the next tap places again
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('tsoro-board').boundingBox();
+    const point = await page.getByTestId('tsoro-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/tsoro_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `tsoro: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `tsoro: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro`, { waitUntil: 'networkidle' });
+  let state = tsoroYematatuRules.init(SEED, tsoroYematatuRules.parseConfig({}));
+  const empty = (s) => s.board.findIndex((c) => c === 0);
+  await page.getByTestId('tsoro-pt-0').click();
+  state = tsoroYematatuRules.reduce(state, { type: 'MOVE', payload: { path: [0] } }, 0);
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`tsoro-pt-${empty(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('tsoro_0_after_place');
+  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a point places a piece, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  if (!state.over) {
+    await page.getByTestId(`tsoro-pt-${empty(state)}`).click();
+    await page.waitForTimeout(150);
+    await shot('tsoro_1_second_place');
+    check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap places another piece');
+  }
+}
+
+// ---- Dara: the board fits phone, landscape phone and laptop screens with tappable points;
+// tap a point to place; a quick second tap is ignored; the next tap places again
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=dara&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('dara-board').boundingBox();
+    const point = await page.getByTestId('dara-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/dara_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `dara: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `dara: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=dara`, { waitUntil: 'networkidle' });
+  let state = daraRules.init(SEED, daraRules.parseConfig({}));
+  const place = (s) => daraPlayerMoves(s)[0][0];
+  const first = place(state);
+  await page.getByTestId(`dara-pt-${first}`).click();
+  state = daraRules.reduce(state, { type: 'MOVE', payload: { path: [first] } }, 0);
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`dara-pt-${place(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('dara_0_after_place');
+  check(/MOVES\s*1\b/i.test(await text()), 'dara: tapping a point places a piece, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  await page.getByTestId(`dara-pt-${place(state)}`).click();
+  await page.waitForTimeout(150);
+  await shot('dara_1_second_place');
+  check(/MOVES\s*2\b/i.test(await text()), 'dara: the next tap places another piece');
+}
+
+// ---- Morabaraba: the board fits phone, landscape phone and laptop screens with tappable points;
+// tap a point to place; a quick second tap is ignored; the next tap places again
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=mora&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('mora-board').boundingBox();
+    const point = await page.getByTestId('mora-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/mora_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `morabaraba: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `morabaraba: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=mora`, { waitUntil: 'networkidle' });
+  let state = morabarabaRules.init(SEED, morabarabaRules.parseConfig({}));
+  const place = (s) => moraPlayerMoves(s).find((m) => m.length === 1)[0];
+  const first = place(state);
+  await page.getByTestId(`mora-pt-${first}`).click();
+  state = morabarabaRules.reduce(state, { type: 'MOVE', payload: { path: [first] } }, 0);
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`mora-pt-${place(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('mora_0_after_place');
+  check(/MOVES\s*1\b/i.test(await text()), 'morabaraba: tapping a point places a piece, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  await page.getByTestId(`mora-pt-${place(state)}`).click();
+  await page.waitForTimeout(150);
+  await shot('mora_1_second_place');
+  check(/MOVES\s*2\b/i.test(await text()), 'morabaraba: the next tap places another piece');
+}
+
+// ---- Tsoro: the four rows fit phone, landscape phone and laptop screens; tap a hole to sow;
+// a quick second tap is ignored; the next tap sows again; Enter sows on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro4&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('tsoro4-board').boundingBox();
+    const pit = await page.getByTestId('tsoro4-pit-0').boundingBox();
+    await page.screenshot({ path: `${out}/tsoro4_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `tsoro: the board fits a ${w}x${h} screen`);
+    check(pit && pit.width >= 34, `tsoro: holes are at least 34 px at ${w}x${h} (got ${pit && Math.round(pit.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro4`, { waitUntil: 'networkidle' });
+  let state = tsoroRules.init(SEED, tsoroRules.parseConfig({}));
+  const first = tsoro4PlayableHoles(state)[0];
+  await page.getByTestId(`tsoro4-pit-${first}`).click();
+  state = tsoroRules.reduce(state, { type: 'SOW', payload: { hole: first } }, 0);
+  const next = tsoro4PlayableHoles(state)[0];
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`tsoro4-pit-${next}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('tsoro4_0_after_sow');
+  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a hole sows it, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  await page.getByTestId(`tsoro4-pit-${next}`).click();
+  await page.waitForTimeout(150);
+  await shot('tsoro4_1_second_sow');
+  check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap sows again');
+  state = tsoroRules.reduce(state, { type: 'SOW', payload: { hole: next } }, 0);
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'tsoro: Enter sows the hole under the cursor');
+  }
+}
+
+// ---- Fanorona: the board fits phone, landscape phone and laptop screens with tappable points;
+// tap a piece then where it goes; a quick second tap is ignored; the next move plays
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=fano&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('fano-board').boundingBox();
+    const point = await page.getByTestId('fano-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/fano_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `fanorona: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `fanorona: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=fano`, { waitUntil: 'networkidle' });
+  let state = fanoronaRules.init(SEED, fanoronaRules.parseConfig({}));
+  const plain = (s) => fanoronaPlayerMoves(s).find((m) => m.length === 2);
+  const first = plain(state);
+  // A piece with only one way to go moves on the first tap, so the second tap is only needed
+  // when the move is still open (a later tap would wait out the input lock and pick a piece up).
+  await page.getByTestId(`fano-pt-${first[0]}`).click();
+  if (/MOVES\s*0\b/i.test(await text())) await page.getByTestId(`fano-pt-${first[1]}`).click();
+  state = fanoronaRules.reduce(state, { type: 'MOVE', payload: { path: first } }, 0);
+  // A tap straight away lands inside the input lock and is ignored.
+  const next = plain(state);
+  if (next) await page.getByTestId(`fano-pt-${next[0]}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('fano_0_after_move');
+  check(/MOVES\s*1\b/i.test(await text()), 'fanorona: tapping a piece and its landing plays one move, and a quick tap after it does not');
+  if (next && !state.over && !state.chain) {
+    await page.waitForTimeout(600);
+    // Tap the piece, wait until it shows as picked up, then tap where it goes.
+    const from = page.getByTestId(`fano-pt-${next[0]}`);
+    await from.click();
+    let up = false;
+    for (let i = 0; i < 20 && !up; i++) {
+      up = (await from.getAttribute('aria-pressed')) === 'true' || (await from.getAttribute('aria-selected')) === 'true';
+      if (!up) await page.waitForTimeout(50);
+    }
+    await shot('fano_1_picked');
+    await page.getByTestId(`fano-pt-${next[1]}`).click();
+    await page.waitForTimeout(150);
+    await shot('fano_1_second_move');
+    const after = (await text()).match(/MOVES\s*(\d+)/i);
+    check(after && after[1] === '2', `fanorona: the next move plays (${next.join('-')}, picked ${up}, moves ${after && after[1]})`);
+  }
+}
+
+// ---- Game options: the intro card offers the level and rules; a pick starts a new session with them
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=launcher&game=game_ayo_001`, { waitUntil: 'networkidle' });
+  const medium = page.getByTestId('option-level-medium');
+  check((await medium.getAttribute('aria-checked')) === 'true', 'options: the intro card shows the level the session has (medium)');
+  await page.getByTestId('option-variant-oware').click();
+  await page.getByTestId('option-variant-oware').waitFor({ timeout: 5000 });
+  await page.waitForTimeout(300);
+  await shot('options_0_oware');
+  const oware = await page.getByTestId('option-variant-oware').getAttribute('aria-checked');
+  check(oware === 'true', `options: picking Oware starts a session with Oware rules (aria-checked ${oware})`);
+  await page.getByText('Play', { exact: true }).click();
+  await page.getByTestId('ayo-board').waitFor({ timeout: 5000 });
+  check(true, 'options: Play starts the game after a pick');
 }
 
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
