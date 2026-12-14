@@ -6,7 +6,9 @@ import {
   GameCategory,
   Leaderboard,
   LeaderboardPeriod,
+  MatchPlayerToken,
   PlayInfo,
+  TurnMatchView,
 } from '@sagegames/types';
 
 export const DEFAULT_BASE_URL = 'https://sage-game-platform.onrender.com';
@@ -145,5 +147,24 @@ export class SessionClient {
       {},
       this.token
     );
+  }
+
+  /** Play a friend: the game as this seat sees it. */
+  turn(sessionId: string): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn'), {}, this.token);
+  }
+
+  /** Play a friend: play a move. `seq` is the view's seq. */
+  move(sessionId: string, seq: number, action: [string, unknown?]): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn/moves'), { method: 'POST', body: JSON.stringify({ seq, action }) }, this.token);
+  }
+
+  resign(sessionId: string): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn/resign'), { method: 'POST', body: '{}' }, this.token);
+  }
+
+  /** Play the same friend again: returns your seat in the rematch (created or already there). */
+  rematch(sessionId: string): Promise<MatchPlayerToken & { created: boolean }> {
+    return request<MatchPlayerToken & { created: boolean }>(this.fetchImpl, this.url(sessionId, '/turn/rematch'), { method: 'POST', body: '{}' }, this.token);
   }
 }

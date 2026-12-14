@@ -146,6 +146,25 @@ export const defaultLabels = {
   matchCancelled: 'Not enough players were ready, so this battle was cancelled.',
   needMorePlayers: 'Needs at least {n} players',
   playersJoinedOf: '{n} of {max} players',
+  // Play a friend
+  playFriend: 'Play a friend',
+  turnYours: 'Your move',
+  turnTheirs: "{name}'s move",
+  turnWaiting: 'Waiting for {name}…',
+  turnDeadline: 'Move within {time}',
+  turnYouWon: 'You won!',
+  turnYouLost: '{name} won',
+  turnDraw: "It's a draw",
+  turnResigned: '{name} resigned',
+  turnTimedOut: '{name} ran out of time',
+  resign: 'Resign',
+  resignConfirm: 'Give up this game? {name} will win.',
+  rematch: 'Rematch',
+  rematchWaiting: '{name} wants a rematch',
+  watchingLabel: 'Watching',
+  watchersCount: '{n, plural, one {# watching} other {# watching}}',
+  moveRefused: "That move isn't allowed",
+  opponent: 'Opponent',
   // Choices on the intro card: names by option key, and choice names by "key.value".
   // A key or choice with no entry here keeps the game's own wording.
   optionNames: {
@@ -270,4 +289,32 @@ export function optionName(labels: SageLabels, option: { key: string; label: str
 
 export function choiceName(labels: SageLabels, key: string, choice: { value: string | number; label: string }): string {
   return labels.choiceNames?.[`${key}.${choice.value}`] ?? choice.label;
+}
+
+const COMPUTER_KEYS = [
+  'computer',
+  'computerCaptured',
+  'computerPlayed',
+  'computerTook',
+  'pickCapture',
+  'a11yComputerPit',
+  'a11yComputerPiece',
+  'a11yComputerKing',
+  'a11yTsoroComputerPit',
+] as const;
+
+/**
+ * Labels for Play a friend: the game views speak of "the computer" for the other side, so these
+ * name the other player instead (their display name, or "Opponent").
+ */
+export function friendLabels(labels: SageLabels, name: string | null | undefined): SageLabels {
+  const who = name?.trim() || labels.opponent;
+  const next = { ...labels } as Record<string, unknown>;
+  const computer = labels.computer;
+  for (const key of COMPUTER_KEYS) {
+    const value = next[key];
+    if (typeof value !== 'string') continue;
+    next[key] = key === 'computer' ? who : value.split(computer).join(who).split(computer.toLowerCase()).join(who);
+  }
+  return next as SageLabels;
 }

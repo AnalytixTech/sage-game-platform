@@ -11,8 +11,10 @@ import {
   RuntimeSnapshot,
   SessionController,
   SessionRequest,
+  TurnController,
   WebSocketLike,
 } from '@sagegames/core';
+import type { TurnMatchView } from '@sagegames/types';
 import { useSage } from '../provider';
 import { preparePlugin } from '../plugin';
 import { EndReason, initialReview, launcherView, reviewReducer } from '../review';
@@ -312,6 +314,82 @@ export function useMatch(options: UseMatchOptions) {
       forfeited.current = true;
       controller.forfeit();
     },
+    retry: () => controller.retry(),
+  };
+}
+
+export interface UseTurnGameOptions {
+  /** Your seat (from your backend)… */
+  seat?: MatchSeat;
+  getSeat?: () => Promise<MatchSeat>;
+  /** …or a watch token, to follow someone else's game. */
+  watchToken?: string;
+  onFinished?: (match: TurnMatchView) => void;
+  createSocket?: (url: string) => WebSocketLike;
+}
+
+/** Drives one Play a friend game: the board turned to face you, your moves, rematch and reactions. */
+export function useTurnGame(options: UseTurnGameOptions) {
+  const { client, plugins, loadAllPlugins } = useSage();
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const callbacks = useRef(options);
+  callbacks.current = options;
+  const key = options.seat ? `${options.seat.matchId}:${options.seat.playerToken}` : options.watchToken ?? 'getSeat';
+
+  const controller = useMemo(
+    () =>
+      new TurnController({
+        baseUrl: client.baseUrl,
+        resolveRules: (gameId) => pluginsRef.current.get(gameId)?.rules,
+        seat: options.seat,
+        getSeat: options.getSeat ? () => callbacks.current.getSeat!() : undefined,
+        watchToken: options.watchToken,
+        createSocket: options.createSocket,
+        onFinished: (m) => callbacks.current.onFinished?.(m),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [client, key]
+  );
+
+  useEffect(() => {
+    let live = true;
+    loadAllPlugins()
+      .catch(() => undefined)
+      .then(() => {
+        if (live) void controller.connect();
+      });
+    return () => {
+      live = false;
+      controller.dispose();
+    };
+  }, [controller, loadAllPlugins]);
+
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const match = state.match;
+  const plugin = match ? plugins.get(match.gameId) : undefined;
+  useEffect(() => {
+    preparePlugin(plugin);
+  }, [plugin]);
+  // Tick once a second for the move clock.
+  const [, setTick] = useState(0);
+  useInterval(() => setTick((n) => n + 1), 1000, !!match?.turnDeadline);
+
+  const mySeat = match?.seat ?? null;
+  const opponent = match && mySeat !== null ? match.players[1 - mySeat] : null;
+  return {
+    state,
+    plugin,
+    /** You, and the other player (null when watching). */
+    me: match && mySeat !== null ? match.players[mySeat] : null,
+    opponent,
+    /** Seconds left for the move in progress, when the game has a clock. */
+    secondsLeft: match?.turnDeadline ? Math.max(0, Math.ceil((Date.parse(match.turnDeadline) - Date.now()) / 1000)) : null,
+    /** 'won' | 'lost' | 'draw' once over (seen from your seat; watchers get 'over'). */
+    outcome: !match || match.winner === null ? null : match.winner === 'draw' ? 'draw' : mySeat === null ? 'over' : match.winner === mySeat ? 'won' : 'lost',
+    resign: () => controller.resign(),
+    react: (emoji: Parameters<TurnController['react']>[0]) => controller.react(emoji),
+    rematch: () => controller.rematch(),
     retry: () => controller.retry(),
   };
 }

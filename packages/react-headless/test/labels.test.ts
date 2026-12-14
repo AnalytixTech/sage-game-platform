@@ -30,3 +30,15 @@ describe('label formatting', () => {
     expect(tsoroHoleName(0, 0, 3, labels)).toMatch(/^Mon trou \d \(extérieur\), 3$/);
   });
 });
+
+describe('friendLabels', () => {
+  it('names the other player where the games say "computer"', async () => {
+    const { defaultLabels, friendLabels } = await import('../src/labels');
+    const l = friendLabels(defaultLabels, 'Bayo');
+    expect(l.computer).toBe('Bayo');
+    expect(l.computerPlayed).toBe('Bayo moved. Your turn.');
+    expect(l.a11yComputerPiece).toBe('Bayo piece');
+    expect(friendLabels(defaultLabels, null).computer).toBe('Opponent');
+    expect(l.youWon).toBe(defaultLabels.youWon);
+  });
+});
