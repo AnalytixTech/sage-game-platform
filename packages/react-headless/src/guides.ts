@@ -68,6 +68,7 @@ const AFRICAN_GUIDES: Record<string, GameGuide> = {
       kenyan: { title: 'Kenyan 8×8', text: 'Men capture forwards only, and a capturing king must land on the square just past the piece it takes.' },
       mozambican: { title: 'Mozambican 8×8', text: 'Men capture backwards too. You must take the capture worth most, a king counting as two. With only kings against a lone king, the stronger side must win within 13 moves.' },
       international: { title: 'International 10×10', text: 'Men capture backwards too, and you must take the capture that takes the most pieces. A man passing the far row during a capture only becomes a king if it ends its move there.' },
+      english: { title: 'English Checkers 8×8', text: 'Twelve pieces each on a small board. Men move and capture forwards only, and you may choose any capture sequence. A king moves and jumps one square at a time, forwards or backwards, so the Flying kings switch changes nothing here. A man that reaches the far row during a capture is crowned and its move ends.' },
     },
   },
   game_whot_001: {
