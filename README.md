@@ -30,4 +30,4 @@ npm run playground   # the real game screens in a browser: http://localhost:5199
 | `@sagegames/react-headless` | Shared provider, launcher and game hooks |
 | `@sagegames/core` | API client and game runtime |
 | `@sagegames/engine` | Deterministic engine and server-side replay |
-| `@sagegames/game-*` | The five games' rules |
+| `@sagegames/game-*` | The six games' rules |
