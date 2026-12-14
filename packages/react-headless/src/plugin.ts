@@ -15,6 +15,14 @@ export interface GameViewProps<TState = unknown> {
   labels: SageLabels;
 }
 
+/** One choice the player can make on the intro card before playing, such as the level. */
+export interface GameOption {
+  /** The config key the choice sets, as the game's rules read it (for example `level`). */
+  key: string;
+  label: string;
+  choices: ReadonlyArray<{ value: string | number; label: string }>;
+}
+
 /**
  * A game the SDK can render: its deterministic rules (shared with the server) plus a view.
  * The web and React Native packages each ship plugins with their own views for the same rules.
@@ -37,6 +45,35 @@ export interface GamePlugin {
    * nothing is ever out of reach on a short screen.
    */
   input?: 'tap' | 'drag';
+  /**
+   * Choices shown on the intro card when the launcher is given `gameOptions`, such as the level
+   * or the rule set. A pick asks the host for a new session with that `config`.
+   */
+  options?: ReadonlyArray<GameOption>;
+}
+
+/** The usual easy, medium and hard choice. */
+export const LEVEL_OPTION: GameOption = {
+  key: 'level',
+  label: 'Level',
+  choices: [
+    { value: 'easy', label: 'Easy' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'hard', label: 'Hard' },
+  ],
+};
+
+/**
+ * The value of each option in a parsed config, or the first choice where the config holds none of them.
+ */
+export function chosenOptions(options: ReadonlyArray<GameOption>, config: Record<string, unknown> | undefined): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const o of options) {
+    const v = config?.[o.key];
+    const match = o.choices.find((ch) => ch.value === v);
+    out[o.key] = match ? match.value : o.choices[0].value;
+  }
+  return out;
 }
 
 export function definePlugin<TState>(plugin: {
@@ -46,6 +83,7 @@ export function definePlugin<TState>(plugin: {
   View: ComponentType<GameViewProps<TState>>;
   prepare?: () => void;
   input?: 'tap' | 'drag';
+  options?: ReadonlyArray<GameOption>;
 }): GamePlugin {
   return plugin as GamePlugin;
 }

@@ -8,6 +8,7 @@ export * from './slots';
 export * from './review';
 export * from './labels';
 export * from './plugin';
+export * from './gameOptions';
 export * from './provider';
 export * from './hooks';
 export * from './controllers';

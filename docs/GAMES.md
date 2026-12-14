@@ -1,6 +1,6 @@
 # Games
 
-Six games, the same on React Native and the web. Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
+Thirteen games, the same on React Native and the web. Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
 
 | Game | `gameId` | Pause | Battle winner |
 | --- | --- | --- | --- |

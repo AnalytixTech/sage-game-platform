@@ -27,7 +27,7 @@
 
 | Component | Props |
 | --- | --- |
-| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions`, `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
 | `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
 | `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `stat`, `status`, `verifying`, `onContinue`, `render` |
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
@@ -115,7 +115,7 @@ For custom game views and slots: `ui.Button`, `ui.IconButton`, `ui.Surface`, `ui
 
 ## Game plugins
 
-`allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush`. A plugin is `{ rules, title, instructions, View, input?, prepare? }`; replace `View` to draw a game your own way (see the design guide). `input: 'drag'` tells the React Native launchers to lock scrolling during play so a drag across the board doesn't move the screen; tap games leave scrolling on, so a short screen can still reach the buttons. `prepare()` runs once, while the intro or a battle's lobby is showing, for heavy set-up such as Word Rush's dictionary.
+`allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush`, `ayo`, `draughts`, `whot`, `tsoroYematatu`, `dara`, `morabaraba`, `tsoro`, `fanorona`. A plugin is `{ rules, title, instructions, View, input?, prepare?, options? }`; `options` lists the choices `GameLauncher` shows on the intro card when given `gameOptions`; replace `View` to draw a game your own way (see the design guide). `input: 'drag'` tells the React Native launchers to lock scrolling during play so a drag across the board doesn't move the screen; tap games leave scrolling on, so a short screen can still reach the buttons. `prepare()` runs once, while the intro or a battle's lobby is showing, for heavy set-up such as Word Rush's dictionary.
 
 ### Every screen size and keyboard
 
@@ -125,6 +125,11 @@ The built-in boards fit both the width and the height of the space they're given
 - **Sudoku:** arrows move, digits enter, Backspace erases, `N` toggles notes.
 - **Word Search:** arrows move a cursor, Enter or Space picks the first and last letter, Escape cancels.
 - **Word Rush:** type a word along touching tiles, Backspace removes a letter, Enter submits, Escape clears.
+- **Ayo:** `1`–`6` sow that pit, or arrows and Enter.
+- **Draughts, Tsoro Yematatu, Dara, Morabaraba:** arrows move between squares or points, Enter picks and places, Escape cancels.
+- **Fanorona:** as above, and `S` stops a capture run.
+- **Tsoro:** arrows move between your holes, Enter sows.
+- **Naija Whot:** arrows choose a card, Enter plays it, `M` goes to market, `1`–`5` call a shape.
 
 Keys are ignored while the player types in a field or a dialog is open. A tap on a new quiz question within 350ms of it appearing is ignored, so a double tap can't answer the next question by accident.
 

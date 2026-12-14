@@ -10,6 +10,7 @@ import {
   PlayableRuntime,
   RuntimeSnapshot,
   SessionController,
+  SessionRequest,
   WebSocketLike,
 } from '@sagegames/core';
 import { useSage } from '../provider';
@@ -48,7 +49,7 @@ export interface UseLauncherOptions {
   /** Session credentials from your backend… */
   session?: SessionCredentials;
   /** …or a function that asks your backend for one (enables "Play again"). */
-  getSession?: () => Promise<SessionCredentials>;
+  getSession?: (request?: SessionRequest) => Promise<SessionCredentials>;
   /** Called once with the server-verified result. */
   onComplete?: (result: CompletionResult) => void;
   onError?: (error: NonNullable<LauncherState['error']>) => void;
@@ -84,7 +85,7 @@ export function useLauncher(options: UseLauncherOptions) {
         client,
         resolveRules: (gameId) => plugins.get(gameId)?.rules,
         session: options.session,
-        getSession: options.getSession ? () => callbacks.current.getSession!() : undefined,
+        getSession: options.getSession ? (request?: SessionRequest) => (request ? callbacks.current.getSession!(request) : callbacks.current.getSession!()) : undefined,
         pendingStore,
         onEvent: (event) => {
           callbacks.current.onEvent?.(event);
@@ -138,6 +139,8 @@ export function useLauncher(options: UseLauncherOptions) {
     plugin: state.play ? plugins.get(state.play.gameId) : undefined,
     controller,
     begin: () => controller.begin(),
+    /** Start over with a new session using these game options (needs getSession). */
+    choose: (config: Record<string, unknown>) => controller.choose(config),
     retry: () => controller.retry(),
     quit: () => controller.quit(),
     pause: () => controller.pause(),

@@ -2,7 +2,7 @@
 
 # SageGames
 
-Casual games for your app (Quiz Master, Memory Match, Sudoku Arena, Word Search and Word Rush), with scores the server verifies, live battles, per-chat leaderboards, webhooks and a theme that matches your app. Works in React Native / Expo and on the web.
+Casual games for your app (Quiz Master, Memory Match, Sudoku Arena, Word Search and Word Rush, plus eight African classics: Ayo Olopon, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro and Fanorona), with scores the server verifies, live battles, per-chat leaderboards, webhooks and a theme that matches your app. Works in React Native / Expo and on the web.
 
 The same docs are built into the developer portal at `/portal/docs`, with search and an API reference.
 
@@ -33,4 +33,4 @@ npm run playground   # the real game screens in a browser: http://localhost:5199
 | `@sagegames/react-headless` | Shared provider, launcher and game hooks |
 | `@sagegames/core` | API client and game runtime |
 | `@sagegames/engine` | Deterministic engine and server-side replay |
-| `@sagegames/game-*` | The six games' rules |
+| `@sagegames/game-*` | The 13 games' rules |

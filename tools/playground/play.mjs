@@ -581,6 +581,23 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   }
 }
 
+// ---- Game options: the intro card offers the level and rules; a pick starts a new session with them
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=launcher&game=game_ayo_001`, { waitUntil: 'networkidle' });
+  const medium = page.getByTestId('option-level-medium');
+  check((await medium.getAttribute('aria-checked')) === 'true', 'options: the intro card shows the level the session has (medium)');
+  await page.getByTestId('option-variant-oware').click();
+  await page.getByTestId('option-variant-oware').waitFor({ timeout: 5000 });
+  await page.waitForTimeout(300);
+  await shot('options_0_oware');
+  const oware = await page.getByTestId('option-variant-oware').getAttribute('aria-checked');
+  check(oware === 'true', `options: picking Oware starts a session with Oware rules (aria-checked ${oware})`);
+  await page.getByText('Play', { exact: true }).click();
+  await page.getByTestId('ayo-board').waitFor({ timeout: 5000 });
+  check(true, 'options: Play starts the game after a pick');
+}
+
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();
 process.exit(failures.length ? 1 : 0);
