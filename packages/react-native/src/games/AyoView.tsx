@@ -1,8 +1,8 @@
 import React, { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
-import { Bump, FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, ayoFrames, usePlayback } from '@sagegames/react-headless';
+import { Bump, FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
 const AYO_ID = 'game_ayo_001';
 const BOARD_MAX = 760;
@@ -19,15 +19,17 @@ interface PitProps {
   mine: boolean;
   playable: boolean;
   lastBy: 'you' | 'cpu' | null;
+  /** Seeds about to be captured from this pit. */
+  doomed?: boolean;
   focused: boolean;
   disabled: boolean;
   onSow: (pit: number) => void;
 }
 
 /** One pit. Memoised so a move only redraws the pits whose seeds or highlight changed. */
-const Pit = memo(function Pit({ labels = defaultLabels, sowDelay = 0, pit, seeds, size, theme, mine, playable, lastBy, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels = defaultLabels, sowDelay = 0, pit, seeds, size, theme, mine, playable, lastBy, doomed = false, focused, disabled, onSow }: PitProps) {
   const c = theme.colors;
-  const ring = lastBy === 'cpu' ? c.text : lastBy === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
+  const ring = doomed ? c.danger : lastBy === 'cpu' ? c.text : lastBy === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
   const dots = Math.min(seeds, 8);
   return (
     <Pressable
@@ -54,7 +56,7 @@ const Pit = memo(function Pit({ labels = defaultLabels, sowDelay = 0, pit, seeds
         }}
       >
         <Bump value={seeds} delay={sowDelay}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: size * 0.56, justifyContent: 'center', gap: 2 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: size * 0.56, justifyContent: 'center', gap: 2, opacity: doomed ? 0.45 : 1 }}>
             {Array.from({ length: dots }, (_, i) => (
               <View
                 key={i}
@@ -97,10 +99,13 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
   );
 }
 
-export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
-  const board = useAyo(state, dispatch, { paused, ended });
+export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
+  const motion = useMotion();
+  // Your sowing and the computer's reply, played back seed by seed.
+  const pb = usePlayback(real, ayoFrames, motion.reduced);
+  const state = pb.state;
+  const board = useAyo(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, ayoEvents, 'sow');
-  const sowFrom = (board.lastCpu ?? board.lastYou)?.pit ?? null;
   // Room for the board (shared with the other games): the free width, and the height left for it
   // once the launcher header, stats and status line are drawn. `wide` puts the stats beside the
   // board on wide, short screens such as a phone in landscape.
@@ -125,7 +130,9 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
   const cpuGain = findEvent(events, 'seedsLost');
   const status = state.over
     ? null
-    : board.lastCpu
+    : pb.busy
+      ? labels.computerMoving
+      : board.lastCpu
       ? board.lastCpu.captured > 0
         ? labels.computerCaptured.replace('{n}', String(board.lastCpu.captured))
         : labels.computerPlayed
@@ -141,7 +148,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
           return (
             <Pit
               labels={labels}
-              sowDelay={sowFrom === null ? 0 : ((p - sowFrom + 12) % 12) * 55}
+              doomed={pb.doomed.has(p)}
               key={p}
               pit={p}
               seeds={state.pits[p]}
@@ -151,7 +158,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
               playable={mine && board.playable.has(p)}
               lastBy={lastBy}
               focused={false}
-              disabled={paused || ended || board.locked}
+              disabled={paused || ended || board.locked || pb.busy}
               onSow={board.sow}
             />
           );

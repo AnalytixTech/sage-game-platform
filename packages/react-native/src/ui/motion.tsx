@@ -242,11 +242,15 @@ function ConfettiPiece({ piece, fall }: { piece: { x: number; drift: number; spi
 /**
  * A piece or card landing: when `present` turns true the child drops in and settles. `from` is
  * where it comes from: 'above' (the computer's side), 'below' (yours) or 'none' (just grows in).
+ *
+ * `slide` moves the piece in from another square instead: (dx, dy) is where it starts, in points
+ * from where it ends, and each new `key` plays the slide once (a move played back step by step).
  */
 export function Land({
   present,
   from = 'none',
   delay = 0,
+  slide,
   children,
   style,
 }: {
@@ -254,15 +258,27 @@ export function Land({
   present: boolean | string | number;
   from?: 'above' | 'below' | 'none';
   delay?: number;
+  slide?: { dx: number; dy: number; key: number } | null;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const motion = useMotion();
   const t = useRef(new Animated.Value(1)).current;
+  const move = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const was = useRef(present);
+  const slid = useRef<number | null>(null);
+  const slideKey = slide?.key ?? null;
   useEffect(() => {
     const arrived = typeof present === 'boolean' ? present && !was.current : present !== was.current;
     was.current = present;
+    if (slide && slide.key !== slid.current) {
+      slid.current = slide.key;
+      if (motion.reduced) return;
+      t.setValue(1);
+      move.setValue({ x: slide.dx, y: slide.dy });
+      Animated.timing(move, { toValue: { x: 0, y: 0 }, duration: motion.ms('slow'), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      return;
+    }
     if (!arrived || motion.reduced) return;
     t.setValue(0);
     Animated.sequence([
@@ -270,7 +286,7 @@ export function Land({
       Animated.spring(t, { toValue: 1, tension: motion.spring.tension, friction: motion.spring.friction, useNativeDriver: true }),
     ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [present]);
+  }, [present, slideKey]);
   const dy = from === 'above' ? -14 : from === 'below' ? 14 : 0;
   return (
     <Animated.View
@@ -278,7 +294,11 @@ export function Land({
         style,
         {
           opacity: t.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-          transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }],
+          transform: [
+            { translateX: move.x },
+            { translateY: Animated.add(move.y, t.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] })) },
+            { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) },
+          ],
         },
       ]}
     >

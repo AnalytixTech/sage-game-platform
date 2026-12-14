@@ -10,7 +10,7 @@ type Dispatch = (type: string, payload?: unknown) => void;
 
 /** Captures made since the previous state, the player's first. */
 export const ayoEvents: EventDetector<AyoState> = (prev, next) => {
-  if (next.plies === prev.plies && next.over === prev.over) return [];
+  if (next.plies === prev.plies && next.over === prev.over && next.stores[0] === prev.stores[0] && next.stores[1] === prev.stores[1]) return [];
   const events: GameEvent[] = [];
   const gained = next.stores[0] - prev.stores[0];
   const lost = next.stores[1] - prev.stores[1];

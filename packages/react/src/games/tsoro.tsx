@@ -10,12 +10,14 @@ import {
   TSORO_ROWS,
   tsoroEvents,
   tsoroHoleName,
+  tsoroFrames,
   tsoroStatus,
   useGameEvents,
+  usePlayback,
   usePointPick,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle, useBump } from '../ui';
+import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle, useBump, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const TSORO_ID = 'game_tsoro_001';
@@ -95,16 +97,17 @@ const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, t
   );
 });
 
-export function TsoroView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<Tsoro4State>) {
-  const off = !!paused || !!ended || state.over;
+export function TsoroView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<Tsoro4State>) {
+  const motion = useMotion();
+  // Your sowing and the computer's reply, played back seed by seed.
+  const pb = usePlayback(real, tsoroFrames, motion.reduced);
+  const state = pb.state;
+  const off = !!paused || !!ended || state.over || pb.busy;
   const moves = useMemo(() => (off ? [] : tsoro4PlayableHoles(state).map((h) => [h])), [state, off]);
   const play = useCallback((path: number[]) => dispatch('SOW', { hole: path[0] }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, TSORO_KEY_LAYOUT);
   const sow = useCallback((hole: number) => pick.tap(hole), [pick]);
   const { events, seq } = useGameEvents(state, tsoroEvents, 'sow');
-  const lastSow = state.lastMoves[state.lastMoves.length - 1];
-  const sowDelay = (side: 0 | 1, hole: number) =>
-    lastSow && (lastSow.by === 'you' ? 0 : 1) === side ? ((hole - lastSow.hole + TSORO4_LOOP) % TSORO4_LOOP) * 55 : 0;
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
@@ -124,10 +127,12 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
 
   const youGain = findEvent(events, 'seedsCaptured');
   const cpuGain = findEvent(events, 'seedsLost');
-  const status = tsoroStatus(state, labels);
+  const status = pb.busy ? labels.computerMoving : tsoroStatus(state, labels);
   const disabled = off || pick.locked;
   const last = state.lastMoves.slice(-2);
   const mark = (s: 0 | 1, hole: number): PitProps['mark'] => {
+    // Holes about to be emptied by a capture being played back.
+    if (pb.doomed.has(s * TSORO4_LOOP + hole)) return 'taken';
     for (const m of last) {
       const mover = m.by === 'you' ? 0 : 1;
       if (m.captured && mover !== s && m.from.includes(hole)) return 'taken';
@@ -172,7 +177,6 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
               side={s}
               hole={hole}
               seeds={state.holes[s][hole]}
-              sowDelay={sowDelay(s, hole)}
               size={pit}
               theme={theme}
               playable={s === 0 && pick.targets.has(hole)}

@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { PlayableRuntime } from '@sagegames/core';
 import { CompletionResult, SessionChallenge } from '@sagegames/types';
@@ -28,6 +28,9 @@ import {
   shareMessage,
   ShareOptions,
   useSessionChallenge,
+  createPlaybackTracker,
+  PlaybackTrackerContext,
+  useFinishHold,
 } from '@sagegames/react-headless';
 import { PracticeToggle } from './ui/ProgressViews';
 import { BoardDirection, directionStyle,
@@ -106,6 +109,11 @@ export function GameLauncher(props: GameLauncherProps) {
   const c = theme.colors;
   const [counting, setCounting] = useState(false);
   const [guiding, setGuiding] = useState(false);
+  // When a game ends on a move that is still playing back, keep the board up until it has
+  // played (plus a short pause), then show the review or the result.
+  const tracker = useMemo(createPlaybackTracker, []);
+  const hold = useFinishHold(state.phase, state.runtime, tracker, useMotion().reduced);
+  const view = hold ? 'playing' : launcher.view;
 
   // Pause when the app goes to the background (games that allow pausing).
   useEffect(() => {
@@ -117,11 +125,11 @@ export function GameLauncher(props: GameLauncherProps) {
   }, [launcher.pause]);
 
   const timed = !!plugin && !plugin.rules.limits.allowPause;
-  const challenge = useSessionChallenge(state.session, state.play?.challengeId, launcher.view === 'result');
+  const challenge = useSessionChallenge(state.session, state.play?.challengeId, view === 'result');
   const play = () => (timed && props.showCountdown !== false ? setCounting(true) : launcher.begin());
 
   let body: ReactNode;
-  switch (launcher.view) {
+  switch (view) {
     case 'loading':
       body = <Loading label={labels.loading} />;
       break;
@@ -217,11 +225,13 @@ export function GameLauncher(props: GameLauncherProps) {
       style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.lg }}
       keyboardShouldPersistTaps="handled"
-      scrollEnabled={launcher.view !== 'playing' || plugin?.input !== 'drag'}
+      scrollEnabled={view !== 'playing' || plugin?.input !== 'drag'}
     >
-      <FadeSlide trigger={`${launcher.view}${counting}`} from={launcher.view === 'result' || launcher.view === 'review' ? 'bottom' : 'none'}>
-        {body}
-      </FadeSlide>
+      <PlaybackTrackerContext.Provider value={tracker}>
+        <FadeSlide trigger={`${view}${counting}`} from={view === 'result' || view === 'review' ? 'bottom' : 'none'}>
+          {body}
+        </FadeSlide>
+      </PlaybackTrackerContext.Provider>
     </ScrollView>
   );
 }

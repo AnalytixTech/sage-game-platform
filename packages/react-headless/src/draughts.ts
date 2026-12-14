@@ -11,7 +11,8 @@ type Dispatch = (type: string, payload?: unknown) => void;
 
 /** Pieces taken by each side since the previous state, a man crowned, and the end of the game. */
 export const draughtsEvents: EventDetector<DraughtsState> = (prev, next) => {
-  if (next.plies === prev.plies && next.over === prev.over) return [];
+  // Captures count too: a move played back step by step takes pieces before it lands.
+  if (next.plies === prev.plies && next.over === prev.over && next.captured[0] === prev.captured[0] && next.captured[1] === prev.captured[1]) return [];
   const events: GameEvent[] = [];
   const gained = next.captured[0] - prev.captured[0];
   const lost = next.captured[1] - prev.captured[1];

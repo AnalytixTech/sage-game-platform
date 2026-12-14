@@ -21,6 +21,8 @@ export interface PointBoardProps {
   last?: ReadonlyMap<number, 'you' | 'cpu'>;
   glow?: ReadonlySet<number>;
   doomed?: ReadonlySet<number>;
+  /** A piece sliding from one point to another (a move being played back); `key` changes per step. */
+  slide?: { from: number; to: number; key: number } | null;
   width: number;
   aspect: number;
   accent: string;
@@ -46,12 +48,14 @@ interface PointProps {
   last: 'you' | 'cpu' | null;
   glow: boolean;
   doomed: boolean;
+  /** Where this point's piece slides in from, in points, while a move plays back. */
+  slide: { dx: number; dy: number; key: number } | null;
   disabled: boolean;
   testID: string;
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, disabled, testID, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, slide, disabled, testID, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.74);
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.7) : alpha('#000000', cell > 0 ? 0.25 : 0.18);
@@ -66,9 +70,9 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
       aria-selected={picked}
       disabled={disabled}
       onPress={() => onTap(point)}
-      style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+      style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center', zIndex: slide ? 2 : 0 }}
     >
-      <Land present={cell !== 0} from={cell > 0 ? 'below' : 'above'}>
+      <Land present={cell !== 0} from={cell > 0 ? 'below' : 'above'} slide={slide}>
       {cell !== 0 ? (
         <View
           style={[
@@ -99,7 +103,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
   );
 });
 
-export function PointBoard({ labels = defaultLabels, testID, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testID, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
   const c = theme.colors;
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
@@ -153,6 +157,7 @@ export function PointBoard({ labels = defaultLabels, testID, layout, lines, cell
           last={last?.get(p) ?? null}
           glow={!!glow?.has(p)}
           doomed={!!doomed?.has(p)}
+          slide={slide && slide.to === p ? { dx: px(slide.from) - px(p), dy: py(slide.from) - py(p), key: slide.key } : null}
           disabled={disabled}
           testID={testID}
           onTap={pick.tap}

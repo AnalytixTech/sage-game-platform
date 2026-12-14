@@ -65,6 +65,14 @@ When a game ends (completed, time up or quit) the finished board stays on screen
 
 `renderReview` receives `{ board, score, elapsedMs, reason: 'completed' | 'quit' | 'timeout', verifying, continue }` and the default element.
 
+### Moves played step by step (2.5)
+
+In the board and card games (Ayo, Tsoro, Draughts, Dara, Morabaraba, Tsoro Yematatu, Fanorona and Naija Whot), your move and the computer's reply are played back one step at a time: seeds are sown pit by pit, pieces slide from square to square, each piece taken fades before it goes, and in Whot each player's card or draw lands in turn. While a move plays, the board takes no taps and the status reads "Computer is moving…" (`labels.computerMoving`). When the last move ends the game, `GameLauncher` keeps the board up until that move has played, plus a short pause, before the review or the result.
+
+With animations off (the player's switch, `reduceMotion`, or the device's reduce-motion setting) moves show at once, as before. The game rules, the moves sent and the scores are unchanged; playback only changes what is drawn.
+
+For your own game views: `usePlayback(state, frames, reduced)` returns `{ state, busy, by, slide, doomed, key }`. Draw `state`, ignore taps while `busy`, slide the piece at `slide.to` in from `slide.from`, and dim the `doomed` squares. The frame builders are `ayoFrames`, `tsoroFrames`, `draughtsFrames`, `daraFrames`, `morabarabaFrames`, `tsoroYematatuFrames`, `fanoronaFrames` and `whotFrames`; each returns `null` when it can't replay a change, and the view then shows the new state at once. A custom launcher can wait for the last move with `createPlaybackTracker()`, `PlaybackTrackerContext` and `useFinishHold(phase, runtime, tracker, reduced)`. The `useLand` hook (web) and `Land` (React Native) take a `slide` option for the sliding piece.
+
 ## Hooks
 
 | Hook | Returns |

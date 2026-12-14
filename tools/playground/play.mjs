@@ -38,6 +38,32 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = (name) => page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
 const text = () => page.locator('body').innerText();
+/**
+ * True once the move count shows n (a move plays back step by step, so the count can take a
+ * moment). On a miss, the message names the count on screen, to help read a failure.
+ */
+async function movesAt(n, ms = 15000) {
+  const ok = await page
+    .waitForFunction((want) => new RegExp(`MOVES\\s*${want}\\b`, 'i').test(document.body.innerText), n, { timeout: ms })
+    .then(() => true, () => false);
+  if (!ok) {
+    const now = (await text()).match(/MOVES\s*(\d+)/i);
+    console.log(`  (moves on screen: ${now ? now[1] : 'none'}, wanted ${n})`);
+  }
+  return ok;
+}
+/** The count reached n and stays there (a tap that should have been ignored didn't play). */
+async function movesStayAt(n) {
+  if (!(await movesAt(n))) return false;
+  await settle();
+  return new RegExp(`MOVES\\s*${n}\\b`, 'i').test(await text());
+}
+/** Wait until a board game has finished playing the last moves back (your move, then the reply). */
+async function settle() {
+  await page.waitForTimeout(80);
+  await page.waitForFunction(() => !document.body.innerText.includes('Computer is moving'), null, { timeout: 15000 }).catch(() => undefined);
+  await page.waitForTimeout(150);
+}
 
 /** Centre of cell (row, col) in an n x n grid element, in page coordinates. */
 async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
@@ -280,19 +306,19 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   // Two quick taps: the second lands while the computer's reply is showing and is ignored.
   await page.getByTestId('ayo-pit-2').click();
   await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
-  await page.waitForTimeout(150);
+  await settle();
   await shot('ayo_1_after_move');
-  check(/MOVES\s*1\b/i.test(await text()), 'ayo: a quick second tap does not play a second move');
+  check(await movesStayAt(1), 'ayo: a quick second tap does not play a second move');
   await page.waitForTimeout(600);
   await page.getByTestId(`ayo-pit-${second}`).click();
-  await page.waitForTimeout(150);
-  check(/MOVES\s*2\b/i.test(await text()), 'ayo: a tap after the reply plays the next move');
+  await settle();
+  check(await movesAt(2), 'ayo: a tap after the reply plays the next move');
   state = ayoRules.reduce(state, { type: 'SOW', payload: { pit: second } }, 0);
   if (web && !state.over) {
     await page.waitForTimeout(600);
     await page.keyboard.press(String(ayoPlayablePits(state)[0] + 1));
-    await page.waitForTimeout(150);
-    check(/MOVES\s*3\b/i.test(await text()), 'ayo: a number key sows that pit');
+    await settle();
+    check(await movesAt(3), 'ayo: a number key sows that pit');
   }
 }
 
@@ -332,19 +358,20 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   const quick = draughtsPlayerMoves(state).find((m) => m.path.length === 1);
   await tapSquare(quick.from);
   await tapSquare(quick.path[0]);
-  await page.waitForTimeout(150);
+  await settle();
   await shot('draughts_1_after_move');
-  check(/MOVES\s*1\b/i.test(await text()), 'draughts: a quick second move does not play');
+  check(await movesStayAt(1), 'draughts: a quick second move does not play');
   await page.waitForTimeout(600);
   const next = draughtsPlayerMoves(state)[0];
   for (const sq of [next.from, ...next.path]) {
     await page.getByTestId(`draughts-sq-${sq}`).click();
     await page.waitForTimeout(60);
-    if (!/MOVES\s*1\b/i.test(await text())) break; // a single route plays as soon as it is clear
+    const now = await text();
+    if (!/MOVES\s*1\b/i.test(now) || now.includes('Computer is moving')) break; // a single route plays as soon as it is clear
   }
-  await page.waitForTimeout(150);
+  await settle();
   await shot('draughts_2_second_move');
-  check(/MOVES\s*2\b/i.test(await text()), 'draughts: tapping a piece and its square after the reply plays the move');
+  check(await movesAt(2), 'draughts: tapping a piece and its square after the reply plays the move');
   state = draughtsRules.reduce(state, { type: 'MOVE', payload: { from: next.from, path: next.path } }, 0);
   if (web && !state.over) {
     await page.waitForTimeout(600);
@@ -365,8 +392,8 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
       if (!/MOVES\s*2\b/i.test(await text())) break;
       await walkTo(sq);
     }
-    await page.waitForTimeout(150);
-    check(/MOVES\s*3\b/i.test(await text()), 'draughts: arrows and Enter play a move');
+    await settle();
+    check(await movesAt(3), 'draughts: arrows and Enter play a move');
   }
 }
 
@@ -398,22 +425,22 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   // A second tap straight away lands inside the input lock and is ignored.
   const quick = plain(state)[0];
   if (quick !== undefined) await page.getByTestId(`whot-card-${quick}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('whot_0_after_play');
-  check(/MOVES\s*1\b/i.test(await text()), 'whot: tapping a card plays it, and a quick second tap does not');
+  check(await movesStayAt(1), 'whot: tapping a card plays it, and a quick second tap does not');
   await page.waitForTimeout(600);
   if (!state.over) {
     await page.getByTestId('whot-market').click();
     await page.waitForTimeout(150);
     await shot('whot_1_market');
     state = whotRules.reduce(state, { type: 'DRAW', payload: {} }, 0);
-    check(/MOVES\s*2\b/i.test(await text()), 'whot: tapping the market draws');
+    check(await movesAt(2), 'whot: tapping the market draws');
   }
   if (web && !state.over) {
     await page.waitForTimeout(600);
     await page.keyboard.press('m');
-    await page.waitForTimeout(150);
-    check(/MOVES\s*3\b/i.test(await text()), 'whot: M goes to market from the keyboard');
+    await settle();
+    check(await movesAt(3), 'whot: M goes to market from the keyboard');
   }
 }
 
@@ -437,15 +464,15 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   state = tsoroYematatuRules.reduce(state, { type: 'MOVE', payload: { path: [0] } }, 0);
   // A second tap straight away lands inside the input lock and is ignored.
   await page.getByTestId(`tsoro-pt-${empty(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('tsoro_0_after_place');
-  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a point places a piece, and a quick second tap does not');
+  check(await movesStayAt(1), 'tsoro: tapping a point places a piece, and a quick second tap does not');
   await page.waitForTimeout(600);
   if (!state.over) {
     await page.getByTestId(`tsoro-pt-${empty(state)}`).click();
-    await page.waitForTimeout(150);
+    await settle();
     await shot('tsoro_1_second_place');
-    check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap places another piece');
+    check(await movesAt(2), 'tsoro: the next tap places another piece');
   }
 }
 
@@ -470,14 +497,14 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   state = daraRules.reduce(state, { type: 'MOVE', payload: { path: [first] } }, 0);
   // A second tap straight away lands inside the input lock and is ignored.
   await page.getByTestId(`dara-pt-${place(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('dara_0_after_place');
-  check(/MOVES\s*1\b/i.test(await text()), 'dara: tapping a point places a piece, and a quick second tap does not');
+  check(await movesStayAt(1), 'dara: tapping a point places a piece, and a quick second tap does not');
   await page.waitForTimeout(600);
   await page.getByTestId(`dara-pt-${place(state)}`).click();
-  await page.waitForTimeout(150);
+  await settle();
   await shot('dara_1_second_place');
-  check(/MOVES\s*2\b/i.test(await text()), 'dara: the next tap places another piece');
+  check(await movesAt(2), 'dara: the next tap places another piece');
 }
 
 // ---- Morabaraba: the board fits phone, landscape phone and laptop screens with tappable points;
@@ -501,14 +528,14 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   state = morabarabaRules.reduce(state, { type: 'MOVE', payload: { path: [first] } }, 0);
   // A second tap straight away lands inside the input lock and is ignored.
   await page.getByTestId(`mora-pt-${place(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('mora_0_after_place');
-  check(/MOVES\s*1\b/i.test(await text()), 'morabaraba: tapping a point places a piece, and a quick second tap does not');
+  check(await movesStayAt(1), 'morabaraba: tapping a point places a piece, and a quick second tap does not');
   await page.waitForTimeout(600);
   await page.getByTestId(`mora-pt-${place(state)}`).click();
-  await page.waitForTimeout(150);
+  await settle();
   await shot('mora_1_second_place');
-  check(/MOVES\s*2\b/i.test(await text()), 'morabaraba: the next tap places another piece');
+  check(await movesAt(2), 'morabaraba: the next tap places another piece');
 }
 
 // ---- Tsoro: the four rows fit phone, landscape phone and laptop screens; tap a hole to sow;
@@ -533,20 +560,20 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   const next = tsoro4PlayableHoles(state)[0];
   // A second tap straight away lands inside the input lock and is ignored.
   await page.getByTestId(`tsoro4-pit-${next}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('tsoro4_0_after_sow');
-  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a hole sows it, and a quick second tap does not');
+  check(await movesStayAt(1), 'tsoro: tapping a hole sows it, and a quick second tap does not');
   await page.waitForTimeout(600);
   await page.getByTestId(`tsoro4-pit-${next}`).click();
-  await page.waitForTimeout(150);
+  await settle();
   await shot('tsoro4_1_second_sow');
-  check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap sows again');
+  check(await movesAt(2), 'tsoro: the next tap sows again');
   state = tsoroRules.reduce(state, { type: 'SOW', payload: { hole: next } }, 0);
   if (web && !state.over) {
     await page.waitForTimeout(600);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(150);
-    check(/MOVES\s*3\b/i.test(await text()), 'tsoro: Enter sows the hole under the cursor');
+    await settle();
+    check(await movesAt(3), 'tsoro: Enter sows the hole under the cursor');
   }
 }
 
@@ -570,14 +597,15 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   // A piece with only one way to go moves on the first tap, so the second tap is only needed
   // when the move is still open (a later tap would wait out the input lock and pick a piece up).
   await page.getByTestId(`fano-pt-${first[0]}`).click();
-  if (/MOVES\s*0\b/i.test(await text())) await page.getByTestId(`fano-pt-${first[1]}`).click();
+  const picked = await text();
+  if (/MOVES\s*0\b/i.test(picked) && !picked.includes('Computer is moving')) await page.getByTestId(`fano-pt-${first[1]}`).click();
   state = fanoronaRules.reduce(state, { type: 'MOVE', payload: { path: first } }, 0);
   // A tap straight away lands inside the input lock and is ignored.
   const next = plain(state);
   if (next) await page.getByTestId(`fano-pt-${next[0]}`).click({ force: true, timeout: 500 }).catch(() => undefined);
-  await page.waitForTimeout(80);
+  await settle();
   await shot('fano_0_after_move');
-  check(/MOVES\s*1\b/i.test(await text()), 'fanorona: tapping a piece and its landing plays one move, and a quick tap after it does not');
+  check(await movesStayAt(1), 'fanorona: tapping a piece and its landing plays one move, and a quick tap after it does not');
   if (next && !state.over && !state.chain) {
     await page.waitForTimeout(600);
     // Tap the piece, wait until it shows as picked up, then tap where it goes.
@@ -590,7 +618,7 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     }
     await shot('fano_1_picked');
     await page.getByTestId(`fano-pt-${next[1]}`).click();
-    await page.waitForTimeout(150);
+    await settle();
     await shot('fano_1_second_move');
     const after = (await text()).match(/MOVES\s*(\d+)/i);
     check(after && after[1] === '2', `fanorona: the next move plays (${next.join('-')}, picked ${up}, moves ${after && after[1]})`);
