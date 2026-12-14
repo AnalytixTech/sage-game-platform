@@ -11,12 +11,14 @@ import {
   mix,
   SageTheme,
   useDraughts,
+  draughtsFrames,
   useGameEvents,
+  usePlayback,
   defaultLabels,
   fmt,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useLand } from '../ui';
+import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useLand, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const DRAUGHTS_ID = 'game_draughts_001';
@@ -48,6 +50,8 @@ interface SquareProps {
   selected: boolean;
   target: boolean;
   jumped: boolean;
+  /** Where this square's piece slides in from, in pixels, while a move plays back. */
+  slide?: { dx: number; dy: number; key: number } | null;
   last: 'you' | 'cpu' | null;
   cursor: boolean;
   disabled: boolean;
@@ -55,7 +59,7 @@ interface SquareProps {
 }
 
 /** One dark square and its piece. Memoised so a move only redraws the squares that changed. */
-const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, cursor, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, slide = null, last, cursor, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const mine = piece > 0;
   const king = piece === 2 || piece === -2;
@@ -72,8 +76,10 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
     placeItems: 'center',
     cursor: !disabled && (movable || target || selected) ? 'pointer' : 'default',
     position: 'relative',
+    // A sliding piece passes over the squares between, so draw it above them.
+    zIndex: slide ? 2 : undefined,
   };
-  const pieceRef = useLand<HTMLSpanElement>(piece !== 0, { from: mine ? 'below' : 'above' });
+  const pieceRef = useLand<HTMLSpanElement>(piece !== 0, { from: mine ? 'below' : 'above', slide });
   const crownRef = useLand<HTMLSpanElement>(king);
   const who =
     piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
@@ -121,8 +127,12 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
   );
 });
 
-export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
-  const board = useDraughts(state, dispatch, { paused, ended });
+export function DraughtsView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
+  const motion = useMotion();
+  // Your move and the computer's reply, played back square by square.
+  const pb = usePlayback(real, draughtsFrames, motion.reduced);
+  const state = pb.state;
+  const board = useDraughts(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, draughtsEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
@@ -143,8 +153,8 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
 
   const youGain = findEvent(events, 'piecesCaptured');
   const crowned = findEvent(events, 'crowned');
-  const status = draughtsStatus(state, board, labels);
-  const disabled = paused || ended || board.locked || state.over;
+  const status = pb.busy ? labels.computerMoving : draughtsStatus(state, board, labels);
+  const disabled = paused || ended || board.locked || state.over || pb.busy;
   const lastSquares = new Map<number, 'you' | 'cpu'>();
   for (const m of [board.lastYou, board.lastCpu]) if (m) [m.from, ...m.path].forEach((sq) => lastSquares.set(sq, m.by));
 
@@ -178,7 +188,12 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
         movable={board.selected === null && board.movable.has(sq)}
         selected={board.selected === sq}
         target={board.targets.has(sq)}
-        jumped={board.jumped.has(sq)}
+        jumped={board.jumped.has(sq) || pb.doomed.has(sq)}
+        slide={
+          pb.slide && pb.slide.to === sq
+            ? { dx: ((pb.slide.from % n) - col) * cell, dy: (Math.floor(pb.slide.from / n) - r) * cell, key: pb.slide.key }
+            : null
+        }
         last={lastSquares.get(sq) ?? null}
         cursor={!disabled && board.cursor === sq}
         disabled={disabled}

@@ -221,15 +221,37 @@ export function Confetti({ fire, count = 42, colors }: { fire: unknown; count?: 
  * A piece or card landing: when `present` turns true (a piece arrives on a square), or changes
  * when it isn't a boolean (the card on the pile), the element drops in and settles. Attach the returned ref to the piece. `from` is where it
  * comes from: 'above' (the computer's side), 'below' (yours) or 'none' (just grows in).
+ *
+ * `slide` moves the piece in from another square instead: (dx, dy) is where it starts, in pixels
+ * from where it ends, and each new `key` plays the slide once (a move played back step by step).
  */
-export function useLand<T extends HTMLElement>(present: boolean | string | number, opts: { from?: 'above' | 'below' | 'none'; delay?: number } = {}): React.RefObject<T> {
+export function useLand<T extends HTMLElement>(
+  present: boolean | string | number,
+  opts: { from?: 'above' | 'below' | 'none'; delay?: number; slide?: { dx: number; dy: number; key: number } | null } = {}
+): React.RefObject<T> {
   const motion = useMotion();
   const ref = useRef<T>(null);
   const was = useRef(present);
+  const slid = useRef<number | null>(null);
+  const slideKey = opts.slide?.key ?? null;
   useEffect(() => {
     // A boolean lands when it turns true; any other value (a card id) lands whenever it changes.
     const arrived = typeof present === 'boolean' ? present && !was.current : present !== was.current;
     was.current = present;
+    const slide = opts.slide;
+    if (slide && slide.key !== slid.current) {
+      slid.current = slide.key;
+      if (motion.reduced) return;
+      ref.current?.animate?.(
+        [
+          { transform: `translate(${slide.dx}px, ${slide.dy}px) scale(1.08)`, offset: 0 },
+          { transform: `translate(${slide.dx * 0.15}px, ${slide.dy * 0.15}px) scale(1.06)`, offset: 0.8 },
+          { transform: 'translate(0, 0) scale(1)' },
+        ],
+        { duration: Math.max(1, motion.ms('slow')), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }
+      );
+      return;
+    }
     if (!arrived || motion.reduced) return;
     const dy = opts.from === 'above' ? -14 : opts.from === 'below' ? 14 : 0;
     ref.current?.animate?.(
@@ -241,7 +263,7 @@ export function useLand<T extends HTMLElement>(present: boolean | string | numbe
       { duration: Math.max(1, motion.ms('base')), delay: opts.delay ?? 0, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'backwards' }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [present]);
+  }, [present, slideKey]);
   return ref;
 }
 

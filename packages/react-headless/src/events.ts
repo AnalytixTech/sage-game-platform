@@ -207,9 +207,15 @@ export function useGameEvents<S>(state: S, detect: EventDetector<S>, moveSound?:
   return out;
 }
 
+/**
+ * A count that goes up with every move on the board: plies (both sides' moves) where the game
+ * keeps them, the log of plays and draws for Whot, else the player's moves. Each move played back
+ * step by step then gets its own sound.
+ */
 function movesOf(state: unknown): number {
-  const moves = (state as { moves?: unknown } | null)?.moves;
-  return typeof moves === 'number' ? moves : 0;
+  const s = state as { plies?: unknown; logCount?: unknown; moves?: unknown } | null;
+  for (const v of [s?.plies, s?.logCount, s?.moves]) if (typeof v === 'number') return v;
+  return 0;
 }
 
 /** The event of a kind in the latest batch, if any. */

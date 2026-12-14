@@ -5,7 +5,7 @@ import { defaultLabels, fmt, type SageLabels } from './labels';
 
 /** Seeds captured by each side since the previous state, and the end of the game. */
 export const tsoroEvents: EventDetector<Tsoro4State> = (prev, next) => {
-  if (next.plies === prev.plies && next.over === prev.over) return [];
+  if (next.plies === prev.plies && next.over === prev.over && next.captured[0] === prev.captured[0] && next.captured[1] === prev.captured[1]) return [];
   const events: GameEvent[] = [];
   const gained = next.captured[0] - prev.captured[0];
   const lost = next.captured[1] - prev.captured[1];

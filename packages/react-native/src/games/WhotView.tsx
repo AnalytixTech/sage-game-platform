@@ -9,7 +9,9 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  usePlayback,
   useWhot,
+  whotFrames,
   whotCardName,
   whotEntryText,
   whotEvents,
@@ -18,7 +20,7 @@ import {
   defaultLabels,
   fmt,
 } from '@sagegames/react-headless';
-import { FloatUp, Land, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, Land, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
 const WHOT_ID = 'game_whot_001';
 const TABLE_MAX = 640;
@@ -150,8 +152,12 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
   );
 }
 
-export function WhotView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
-  const table = useWhot(state, dispatch, { paused, ended });
+export function WhotView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
+  const motion = useMotion();
+  // Your card and each computer turn after it, played back one at a time.
+  const pb = usePlayback(real, whotFrames, motion.reduced);
+  const state = pb.state;
+  const table = useWhot(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, whotEvents, 'card');
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
@@ -166,8 +172,8 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
   const backW = Math.max(14, Math.round(cardW * 0.32));
 
   const top = state.pile[state.pile.length - 1];
-  const disabled = paused || ended || table.locked || state.over || state.turn !== 0;
-  const status = whotStatus(state, table, labels);
+  const disabled = paused || ended || table.locked || state.over || state.turn !== 0 || pb.busy;
+  const status = pb.busy ? labels.computerMoving : whotStatus(state, table, labels);
   const picked = findEvent(events, 'cardsPicked');
   const lastCard = findEvent(events, 'lastCard');
   const marketLabel = state.pending ? labels.whotPickCards.replace('{n}', String(state.pending.count)) : labels.whotGoToMarket;

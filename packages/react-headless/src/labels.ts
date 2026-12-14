@@ -106,6 +106,7 @@ export const defaultLabels = {
   youCaptured: 'You captured {n}',
   computerCaptured: 'Computer captured {n}. Your turn.',
   computerPlayed: 'Computer moved. Your turn.',
+  computerMoving: 'Computer is moving…',
   ayoKeysHint: 'Keys 1 to 6, or arrows and Enter',
   // Board games with pieces
   pieces: 'Pieces',
@@ -328,6 +329,7 @@ const COMPUTER_KEYS = [
   'computer',
   'computerCaptured',
   'computerPlayed',
+  'computerMoving',
   'computerTook',
   'pickCapture',
   'a11yComputerPit',

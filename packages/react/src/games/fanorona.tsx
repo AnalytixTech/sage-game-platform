@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { FANO_LAYOUT, FANO_LINES, fanoronaPlayerMoves, FanoronaState } from '@sagegames/game-fanorona';
-import { fanoronaEvents, fanoronaPointName, fanoronaPreview, fanoronaStatus, gameAccent, GameViewProps, useGameEvents, usePointPick } from '@sagegames/react-headless';
-import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle } from '../ui';
+import { fanoronaEvents, fanoronaPointName, fanoronaPreview, fanoronaStatus, gameAccent, GameViewProps, useGameEvents, usePointPick, fanoronaFrames, usePlayback } from '@sagegames/react-headless';
+import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { PointBoard } from './pointBoard';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
@@ -10,8 +10,12 @@ const BOARD_MAX = 720;
 /** Nine points across and five down. */
 const ASPECT = 0.5;
 
-export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<FanoronaState>) {
-  const off = !!paused || !!ended || state.over;
+export function FanoronaView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<FanoronaState>) {
+  const motion = useMotion();
+  // Your move and the computer's reply, played back step by step.
+  const pb = usePlayback(real, fanoronaFrames, motion.reduced);
+  const state = pb.state;
+  const off = !!paused || !!ended || state.over || pb.busy;
   const moves = useMemo(() => (off ? [] : fanoronaPlayerMoves(state)), [state, off]);
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.plies, FANO_LAYOUT);
@@ -31,7 +35,7 @@ export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: 
 
   const width = room.width ? Math.min(room.width, Math.max(BOARD_MIN, room.height) / ASPECT) : 0;
   const disabled = off || pick.locked;
-  const status = fanoronaStatus(state, pick, labels);
+  const status = pb.busy ? labels.computerMoving : fanoronaStatus(state, pick, labels);
   const cells = useMemo(() => fanoronaPreview(state.board, pick.path), [state.board, pick.path]);
   const last = new Map<number, 'you' | 'cpu'>();
   const lastTurn = state.lastMoves[state.lastMoves.length - 1];
@@ -76,6 +80,8 @@ export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: 
       pick={pick}
       last={last}
       glow={glow}
+      doomed={pb.doomed}
+      slide={pb.slide}
       width={Math.round(width)}
       aspect={ASPECT}
       accent={accent}

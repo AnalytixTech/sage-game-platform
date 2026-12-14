@@ -33,6 +33,8 @@ export interface PointBoardProps {
   glow?: ReadonlySet<number>;
   /** Points whose piece is about to be taken. */
   doomed?: ReadonlySet<number>;
+  /** A piece sliding from one point to another (a move being played back); `key` changes per step. */
+  slide?: { from: number; to: number; key: number } | null;
   width: number;
   /** Height as a share of width. */
   aspect: number;
@@ -60,13 +62,15 @@ interface PointProps {
   last: 'you' | 'cpu' | null;
   glow: boolean;
   doomed: boolean;
+  /** Where this point's piece slides in from, in pixels, while a move plays back. */
+  slide: { dx: number; dy: number; key: number } | null;
   cursor: boolean;
   disabled: boolean;
   testId: string;
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, cursor, disabled, testId, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, slide, cursor, disabled, testId, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.74);
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.6) : 'transparent';
@@ -84,8 +88,10 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
     display: 'grid',
     placeItems: 'center',
     cursor: !disabled && (source || target || picked) ? 'pointer' : 'default',
+    // A sliding piece passes over the points between, so draw it above them.
+    zIndex: slide ? 2 : undefined,
   };
-  const pieceRef = useLand<HTMLSpanElement>(cell !== 0, { from: cell > 0 ? 'below' : 'above' });
+  const pieceRef = useLand<HTMLSpanElement>(cell !== 0, { from: cell > 0 ? 'below' : 'above', slide });
   const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   return (
     <button
@@ -113,6 +119,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
             boxShadow: `0 0 0 ${ring === 'transparent' ? 0 : 3}px ${ring}, 0 3px 0 ${alpha('#000000', 0.35)}`,
             transform: picked ? 'translateY(-3px) scale(1.06)' : 'none',
             opacity: doomed ? 0.55 : 1,
+            transition: 'opacity 240ms',
           }}
         />
       ) : (
@@ -131,7 +138,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
   );
 });
 
-export function PointBoard({ labels = defaultLabels, testId, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testId, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
   const c = theme.colors;
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
@@ -171,6 +178,7 @@ export function PointBoard({ labels = defaultLabels, testId, layout, lines, cell
           last={last?.get(p) ?? null}
           glow={!!glow?.has(p)}
           doomed={!!doomed?.has(p)}
+          slide={slide && slide.to === p ? { dx: px(slide.from) - px(p), dy: py(slide.from) - py(p), key: slide.key } : null}
           cursor={!disabled && pick.cursor === p}
           disabled={disabled}
           testId={testId}

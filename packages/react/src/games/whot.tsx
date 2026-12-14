@@ -10,14 +10,16 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  usePlayback,
   useWhot,
+  whotFrames,
   whotCardName,
   whotEntryText,
   whotEvents,
   whotPlayerName,
   whotStatus,
 } from '@sagegames/react-headless';
-import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useLand } from '../ui';
+import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
 
 const WHOT_ID = 'game_whot_001';
@@ -159,8 +161,12 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
   );
 }
 
-export function WhotView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
-  const table = useWhot(state, dispatch, { paused, ended });
+export function WhotView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
+  const motion = useMotion();
+  // Your card and each computer turn after it, played back one at a time.
+  const pb = usePlayback(real, whotFrames, motion.reduced);
+  const state = pb.state;
+  const table = useWhot(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, whotEvents, 'card');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const c = theme.colors;
@@ -179,8 +185,8 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
 
   const top = state.pile[state.pile.length - 1];
   const pileRef = useLand<HTMLDivElement>(state.pile.length);
-  const disabled = paused || ended || table.locked || state.over || state.turn !== 0;
-  const status = whotStatus(state, table, labels);
+  const disabled = paused || ended || table.locked || state.over || state.turn !== 0 || pb.busy;
+  const status = pb.busy ? labels.computerMoving : whotStatus(state, table, labels);
   const picked = findEvent(events, 'cardsPicked');
   const lastCard = findEvent(events, 'lastCard');
   const marketLabel = state.pending ? fmt(labels, labels.whotPickCards, { n: state.pending.count }) : labels.whotGoToMarket;

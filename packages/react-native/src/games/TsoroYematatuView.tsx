@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { TSORO_LAYOUT, TSORO_LINES, TSORO_PIECES, tsoroPlayerMoves, TsoroState } from '@sagegames/game-tsoro-yematatu';
-import { gameAccent, GameViewProps, tsoroYematatuEvents, tsoroYematatuStatus, useGameEvents, usePointPick } from '@sagegames/react-headless';
-import { Pop, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { gameAccent, GameViewProps, tsoroYematatuEvents, tsoroYematatuStatus, useGameEvents, usePointPick, tsoroYematatuFrames, usePlayback } from '@sagegames/react-headless';
+import { Pop, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { PointBoard } from './PointBoard';
 
 const TSORO_ID = 'game_tsoro_yematatu_001';
@@ -11,8 +11,12 @@ const ASPECT = 0.86;
 const SEGMENTS = TSORO_LINES.map(([a, , c]) => [a, c] as const);
 const NAMES = ['top', 'middle left', 'centre', 'middle right', 'bottom left', 'bottom middle', 'bottom right'];
 
-export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<TsoroState>) {
-  const off = !!paused || !!ended || state.over;
+export function TsoroYematatuView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<TsoroState>) {
+  const motion = useMotion();
+  // Your move and the computer's reply, played back step by step.
+  const pb = usePlayback(real, tsoroYematatuFrames, motion.reduced);
+  const state = pb.state;
+  const off = !!paused || !!ended || state.over || pb.busy;
   const moves = useMemo(() => (off ? [] : tsoroPlayerMoves(state)), [state, off]);
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, TSORO_LAYOUT);
@@ -23,7 +27,7 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
 
   const width = Math.round(Math.min(room.width, room.height / ASPECT));
   const disabled = off || pick.locked;
-  const status = tsoroYematatuStatus(state, pick, labels);
+  const status = pb.busy ? labels.computerMoving : tsoroYematatuStatus(state, pick, labels);
   const last = new Map<number, 'you' | 'cpu'>();
   for (const m of state.lastMoves.slice(-2)) m.path.forEach((p) => last.set(p, m.by));
   const glow = new Set(state.line ?? []);
@@ -59,6 +63,8 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
       pick={pick}
       last={last}
       glow={glow}
+      doomed={pb.doomed}
+      slide={pb.slide}
       width={width}
       aspect={ASPECT}
       accent={accent}

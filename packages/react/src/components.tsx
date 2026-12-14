@@ -1,4 +1,4 @@
-import React, { CSSProperties, ReactNode, useEffect, useState } from 'react';
+import React, { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { CompletionResult, Game, GameCategory, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { PlayableRuntime } from '@sagegames/core';
 import {
@@ -34,6 +34,9 @@ import {
   shareMessage,
   ShareOptions,
   useSessionChallenge,
+  createPlaybackTracker,
+  PlaybackTrackerContext,
+  useFinishHold,
 } from '@sagegames/react-headless';
 import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
 import { BoardDirection,
@@ -115,6 +118,11 @@ export function GameLauncher(props: GameLauncherProps) {
   const c = theme.colors;
   const [counting, setCounting] = useState(false);
   const [guiding, setGuiding] = useState(false);
+  // When a game ends on a move that is still playing back, keep the board up until it has
+  // played (plus a short pause), then show the review or the result.
+  const tracker = useMemo(createPlaybackTracker, []);
+  const hold = useFinishHold(state.phase, state.runtime, tracker, useMotion().reduced);
+  const view = hold ? 'playing' : launcher.view;
 
   // Pause when the tab is hidden (games that allow pausing).
   useEffect(() => {
@@ -125,11 +133,11 @@ export function GameLauncher(props: GameLauncherProps) {
   }, [launcher.pause]);
 
   const timed = !!plugin && !plugin.rules.limits.allowPause;
-  const challenge = useSessionChallenge(state.session, state.play?.challengeId, launcher.view === 'result');
+  const challenge = useSessionChallenge(state.session, state.play?.challengeId, view === 'result');
   const play = () => (timed && props.showCountdown !== false ? setCounting(true) : launcher.begin());
 
   let body: ReactNode = null;
-  switch (launcher.view) {
+  switch (view) {
     case 'loading':
       body = <Loading label={labels.loading} />;
       break;
@@ -225,9 +233,11 @@ export function GameLauncher(props: GameLauncherProps) {
       style={{ background: c.background, padding: theme.spacing.lg, color: c.text, ...stack(theme.spacing.lg), ...props.style }}
     >
       <SageStyles />
-      <FadeSlide trigger={`${launcher.view}${counting}`} from={launcher.view === 'result' || launcher.view === 'review' ? 'bottom' : 'none'}>
-        {body}
-      </FadeSlide>
+      <PlaybackTrackerContext.Provider value={tracker}>
+        <FadeSlide trigger={`${view}${counting}`} from={view === 'result' || view === 'review' ? 'bottom' : 'none'}>
+          {body}
+        </FadeSlide>
+      </PlaybackTrackerContext.Provider>
     </div>
   );
 }
