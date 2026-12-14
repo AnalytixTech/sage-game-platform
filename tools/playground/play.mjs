@@ -18,6 +18,7 @@ const { tsoroYematatuRules } = require('../../games/tsoro-yematatu/dist/index.js
 const { daraRules, daraPlayerMoves } = require('../../games/dara/dist/index.js');
 const { morabarabaRules, moraPlayerMoves } = require('../../games/morabaraba/dist/index.js');
 const { tsoroRules, tsoro4PlayableHoles } = require('../../games/tsoro/dist/index.js');
+const { fanoronaRules, fanoronaPlayerMoves } = require('../../games/fanorona/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -541,6 +542,42 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);
     check(/MOVES\s*3\b/i.test(await text()), 'tsoro: Enter sows the hole under the cursor');
+  }
+}
+
+// ---- Fanorona: the board fits phone, landscape phone and laptop screens with tappable points;
+// tap a piece then where it goes; a quick second tap is ignored; the next move plays
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=fano&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('fano-board').boundingBox();
+    const point = await page.getByTestId('fano-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/fano_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `fanorona: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `fanorona: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=fano`, { waitUntil: 'networkidle' });
+  let state = fanoronaRules.init(SEED, fanoronaRules.parseConfig({}));
+  const plain = (s) => fanoronaPlayerMoves(s).find((m) => m.length === 2);
+  const first = plain(state);
+  await page.getByTestId(`fano-pt-${first[0]}`).click();
+  await page.getByTestId(`fano-pt-${first[1]}`).click();
+  state = fanoronaRules.reduce(state, { type: 'MOVE', payload: { path: first } }, 0);
+  // A tap straight away lands inside the input lock and is ignored.
+  const next = plain(state);
+  if (next) await page.getByTestId(`fano-pt-${next[0]}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('fano_0_after_move');
+  check(/MOVES\s*1\b/i.test(await text()), 'fanorona: tapping a piece and its landing plays one move, and a quick tap after it does not');
+  if (next && !state.over && !state.chain) {
+    await page.waitForTimeout(600);
+    await page.getByTestId(`fano-pt-${next[0]}`).click();
+    await page.getByTestId(`fano-pt-${next[1]}`).click();
+    await page.waitForTimeout(150);
+    await shot('fano_1_second_move');
+    check(/MOVES\s*2\b/i.test(await text()), 'fanorona: the next move plays');
   }
 }
 

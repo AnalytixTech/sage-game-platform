@@ -10,6 +10,7 @@ import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { morabarabaRules } from '@sagegames/game-morabaraba';
 import { tsoroRules } from '@sagegames/game-tsoro';
+import { fanoronaRules } from '@sagegames/game-fanorona';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './ayo';
 import { DraughtsView } from './draughts';
@@ -19,6 +20,7 @@ import { DaraView } from './dara';
 import { MemoryView, QuizView, SudokuView, WordRushView, WordSearchView } from './views';
 import { MorabarabaView } from './morabaraba';
 import { TsoroView } from './tsoro';
+import { FanoronaView } from './fanorona';
 
 export const quizMaster = definePlugin({
   rules: quizMasterRules,
@@ -108,7 +110,14 @@ export const tsoro = definePlugin({
   View: TsoroView,
 });
 
-/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara, morabaraba, tsoro];
+export const fanorona = definePlugin({
+  rules: fanoronaRules,
+  title: "Fanorona",
+  instructions: "Move a piece along a line to take by approach (landing next to a computer line) or withdrawal (moving away from one). Captures are compulsory, and a piece that captures may keep capturing in a new direction. Take every computer piece to win.",
+  View: FanoronaView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView, MorabarabaView, TsoroView };
+/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara, morabaraba, tsoro, fanorona];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView, MorabarabaView, TsoroView, FanoronaView };

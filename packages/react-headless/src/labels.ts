@@ -81,6 +81,10 @@ export const defaultLabels = {
   pickCapture: 'Three in a row! Tap a computer piece to take',
   flyAnywhere: 'Down to three: tap any empty point',
   tsoroKeysHint: 'Arrows to move between your holes, Enter to sow',
+  fanoChoose: 'It takes both ways: tap the piece to start the line you take',
+  fanoContinue: 'Keep taking with the same piece, or stop here',
+  fanoStop: 'Stop here',
+  fanoKeysHint: 'Arrows to move, Enter to tap, S to stop a capture run',
   // Whot
   cards: 'Cards',
   whotShapes: { circle: 'Circle', triangle: 'Triangle', cross: 'Cross', square: 'Square', star: 'Star', whot: 'Whot' },

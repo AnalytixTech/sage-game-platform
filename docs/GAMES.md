@@ -16,6 +16,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Dara](#dara) | `game_dara_001` | Yes | Highest score, then fastest |
 | [Morabaraba](#morabaraba) | `game_morabaraba_001` | Yes | Highest score, then fastest |
 | [Tsoro](#tsoro) | `game_tsoro_001` | Yes | Highest score, then fastest |
+| [Fanorona](#fanorona) | `game_fanorona_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -273,3 +274,27 @@ The computer answers inside the same move, so the server's replay reproduces it.
 `result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
 
 Tap one of your holes to sow from it. Your two rows are at the bottom. On the web, the arrow keys move between your holes and Enter sows.
+
+## Fanorona
+
+<!-- preview:game_fanorona_001 -->
+
+The capturing game of Madagascar, played against the computer. The board is 9 points across and 5 down, joined along every row and column and along the diagonals through every other point. Each side has 22 pieces: the computer fills the top two rows, you fill the bottom two, and the middle row alternates with the centre left empty. You go first. Each turn moves one piece along a line to the next empty point.
+
+A move captures in one of two ways. By approach: the point just beyond where the piece lands, in the same direction, holds a computer piece, so that piece is taken along with every computer piece straight behind it until a gap. By withdrawal: the point just behind where the piece started holds a computer piece, so that line is taken. When one move could do both, you choose which line to take. Capturing is compulsory: a move that takes nothing is only allowed when no move takes anything.
+
+After a capture the same piece may capture again, and again, as long as each step changes direction and never lands on a point it has already visited that turn. You may stop at any point. On the first turn of the game only one capture is allowed. A side with no pieces, or none that can move, loses. The game is a draw after 40 of your moves with nothing taken by either side, or after 120 of your moves.
+
+The computer plays its whole turn, every capture in its run, inside the same action, so the server's replay reproduces it. It looks 1, 2 or 3 turns ahead on easy, medium and hard, and on easy and medium it sometimes plays a random move. Checking a whole hard game on the server takes about a fifth of a second.
+
+**Scoring.** A win scores 800, plus up to 400 for a quick win (5 less for each of your moves), plus 10 for each of your pieces left. A draw scores 250 plus 5 for each piece you took. A loss scores 5 for each piece you took. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+Actions: `MOVE` with `path` `[from, to]`, or `[from, to, first]` when the step could take by approach or by withdrawal and `first` is the nearest piece of the line you take; `STOP` ends a capture run early.
+
+`result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
+
+Tap one of your pieces and then where it goes. When a move could take two ways, tap the computer piece that starts the line you want. During a capture run your piece stays picked up: tap its next landing point, or press Stop here. On the web, the arrow keys move between points, Enter taps, Esc puts a picked piece back and S stops a run.

@@ -36,6 +36,7 @@ import {
   dara,
   morabaraba,
   tsoro,
+  fanorona,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 
@@ -50,7 +51,7 @@ const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
 const web = params.get('sdk') === 'web';
 
-const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo, draughts, whot, tsoro: tsoroYematatu, dara, mora: morabaraba, tsoro4: tsoro };
+const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo, draughts, whot, tsoro: tsoroYematatu, dara, mora: morabaraba, tsoro4: tsoro, fano: fanorona };
 
 /** Config for a game played on its own: ?variant=, ?rules= and ?level= pass straight through. */
 function localConfig(): Record<string, unknown> {
@@ -142,7 +143,7 @@ function mockFetch(gameId: string): typeof fetch {
 }
 
 function WebApp() {
-  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot, tsoro: Web.tsoroYematatu, dara: Web.dara, mora: Web.morabaraba, tsoro4: Web.tsoro };
+  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot, tsoro: Web.tsoroYematatu, dara: Web.dara, mora: Web.morabaraba, tsoro4: Web.tsoro, fano: Web.fanorona };
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (

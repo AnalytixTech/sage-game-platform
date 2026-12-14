@@ -11,6 +11,7 @@ import { wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { morabarabaRules } from '@sagegames/game-morabaraba';
 import { tsoroRules } from '@sagegames/game-tsoro';
+import { fanoronaRules } from '@sagegames/game-fanorona';
 import { Db, json, onConflictUpdate } from './db/db';
 
 export interface CatalogEntry {
@@ -176,6 +177,19 @@ export const CATALOG: CatalogEntry[] = [
       slug: 'tsoro',
       name: "Tsoro",
       description: "Zimbabwe's four-row sowing game. Sow, relay and capture across the middle until the computer runs out of seeds.",
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: fanoronaRules,
+    game: {
+      slug: 'fanorona',
+      name: "Fanorona",
+      description: "Madagascar's capturing game. Take whole lines by approach or withdrawal and chain captures across the board.",
       version: '2.0.0',
       category: 'strategy',
       status: 'published',

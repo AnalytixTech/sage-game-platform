@@ -19,3 +19,4 @@ export * from './tsoroYematatu';
 export * from './dara';
 export * from './morabaraba';
 export * from './tsoro';
+export * from './fanorona';

@@ -19,6 +19,7 @@
       "@sagegames/game-dara": ["games/dara/src/index.ts"],
       "@sagegames/game-morabaraba": ["games/morabaraba/src/index.ts"],
       "@sagegames/game-tsoro": ["games/tsoro/src/index.ts"],
+      "@sagegames/game-fanorona": ["games/fanorona/src/index.ts"],
       "@sagegames/game-ayo": ["games/ayo/src/index.ts"],
       "@sagegames/game-memory-match": ["games/memory-match/src/index.ts"],
       "@sagegames/game-word-search": ["games/word-search/src/index.ts"],
