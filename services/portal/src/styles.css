@@ -350,3 +350,19 @@ details summary { cursor: pointer; font-weight: 650; }
 .api-path { font-size: 14px; background: none; border: none; padding: 0; }
 .method { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 6px; color: #fff; }
 .method.get { background: #2563eb; } .method.post { background: #059669; } .method.put { background: #d97706; } .method.patch { background: #7c3aed; } .method.delete { background: #dc2626; }
+
+/* ---------------------------------------------------------------- password fields */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.password-field { position: relative; display: flex; }
+.password-field input { padding-right: 48px; }
+/* Hide the browsers' own reveal buttons (Edge, old IE) so there is one eye, ours. */
+.password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }
+.password-toggle {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 44px; min-height: 40px; padding: 0;
+  background: transparent; border: none; border-radius: 0 10px 10px 0; color: var(--muted);
+}
+.password-toggle:hover:not(:disabled) { color: var(--text); filter: none; }
+.password-toggle:active:not(:disabled) { transform: none; }
+.password-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; color: var(--text); }
+.field-error { font-size: 13px; font-weight: 500; color: var(--danger); }
+.field-ok { font-size: 13px; font-weight: 500; color: var(--success); display: inline-flex; align-items: center; gap: 6px; }
