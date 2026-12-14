@@ -34,6 +34,10 @@ export type GameEvent =
   // Ayo
   | { kind: 'seedsCaptured'; seeds: number }
   | { kind: 'seedsLost'; seeds: number }
+  // Board games where pieces are taken (Draughts, Dara, Morabaraba, Fanorona, Tsoro Yematatu)
+  | { kind: 'piecesCaptured'; pieces: number }
+  | { kind: 'piecesLost'; pieces: number }
+  | { kind: 'crowned' }
   // Any game
   | { kind: 'complete' };
 
@@ -147,6 +151,9 @@ export const FEEDBACK_FOR: Record<GameEvent['kind'], FeedbackKind> = {
   wordRejected: 'error',
   seedsCaptured: 'success',
   seedsLost: 'warning',
+  piecesCaptured: 'success',
+  piecesLost: 'warning',
+  crowned: 'success',
   complete: 'celebrate',
 };
 

@@ -37,6 +37,9 @@
       "@sagegames/game-memory-match": [
         "games/memory-match/src/index.ts"
       ],
+      "@sagegames/game-draughts": [
+        "games/draughts/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -73,6 +76,9 @@
     },
     {
       "path": "./games/memory-match"
+    },
+    {
+      "path": "./games/draughts"
     },
     {
       "path": "./games/ayo"

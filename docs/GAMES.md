@@ -10,6 +10,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Word Search](#word-search) | `game_word_search_001` | Yes | First to finish, then score |
 | [Word Rush](#word-rush) | `game_word_001` | No (timed) | Highest score, then fastest |
 | [Ayo Olopon](#ayo-olopon) | `game_ayo_001` | Yes | Highest score, then fastest |
+| [Draughts](#draughts) | `game_draughts_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -123,3 +124,33 @@ The computer answers inside the same move, so the server's replay reproduces it.
 `result`: `outcome` (`win`, `loss`, `draw`), `seedsCaptured`, `opponentSeeds`, `moves`, `variant`, `level`.
 
 On the web, keys 1 to 6 sow a pit, or use the arrow keys and Enter.
+
+## Draughts
+
+<!-- preview:game_draughts_001 -->
+
+Draughts (checkers) with the rule sets played across Africa, against a computer opponent. Pieces move diagonally forward on the dark squares; a piece that reaches the far row becomes a king, which flies any distance along a diagonal. Captures are compulsory, and a capture continues for as long as there is another piece to jump. You win by taking all the computer's pieces or leaving it no move. Fifty plies with only kings moving and nothing taken is a draw.
+
+The computer answers inside the same move, so the server's replay reproduces it. You always move first, from the bottom of the board.
+
+| `rules` | Board | Men capture backwards | Which capture | Other rules |
+| --- | --- | --- | --- | --- |
+| `african` (default) | 10x10, 20 each | Yes | Any | A man crowned mid-capture stops there |
+| `ghanaian` | 10x10, 20 each | Yes | Any | A player left with one piece loses |
+| `tanzanian` | 8x8, 12 each | No | Any | |
+| `kenyan` | 8x8, 12 each | No | Any | A king lands on the square right after the piece it takes |
+| `mozambican` | 8x8, 12 each | Yes | Most, a king counting two | Three kings against one must win within 13 moves |
+| `international` | 10x10, 20 each | Yes | Most | A man that reaches the far row mid-capture carries on as a man |
+
+Local rules vary from town to town. Where the written sources are silent (the Kenyan men's backward capture, and the Mozambican capture and crowning details), the closest well-documented neighbouring rules are used.
+
+**Scoring.** Up to 400 for the share of the computer's pieces you take, +500 for a win or +200 for a draw, multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `rules` | `african` | `african`, `ghanaian`, `tanzanian`, `kenyan`, `mozambican`, `international` |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `piecesCaptured`, `piecesLost`, `moves`, `rules`, `level`.
+
+Tap a piece, then where it goes; for a capture with several jumps, tap each landing square in turn, or just the last one when there is only one way there. On the web, the arrow keys move a cursor, Enter picks up and puts down, and Esc drops the piece.

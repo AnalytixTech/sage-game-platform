@@ -1,4 +1,5 @@
 import { ayoRules } from '@sagegames/game-ayo';
+import { draughtsRules } from '@sagegames/game-draughts';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -6,6 +7,7 @@ import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './ayo';
+import { DraughtsView } from './draughts';
 import { MemoryView, QuizView, SudokuView, WordRushView, WordSearchView } from './views';
 
 export const quizMaster = definePlugin({
@@ -54,7 +56,14 @@ export const ayo = definePlugin({
   View: AyoView,
 });
 
-/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo];
+export const draughts = definePlugin({
+  rules: draughtsRules,
+  title: 'Draughts',
+  instructions: 'Tap a piece, then where it goes. Captures are compulsory, and a piece that reaches the far row becomes a flying king. Take all the computer\'s pieces or leave it no move to win.',
+  View: DraughtsView,
+});
 
-export { AyoView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView };
+/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView };

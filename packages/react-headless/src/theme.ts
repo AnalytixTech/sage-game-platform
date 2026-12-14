@@ -100,6 +100,7 @@ const GAME_GLYPHS: Record<string, string> = {
   game_word_search_001: '🔎',
   game_word_001: '⚡',
   game_ayo_001: '🌰',
+  game_draughts_001: '🏁',
 };
 
 /**
@@ -108,6 +109,7 @@ const GAME_GLYPHS: Record<string, string> = {
  */
 const EXTRA_ACCENTS: Record<string, Record<'dark' | 'light', string>> = {
   game_ayo_001: { dark: '#c08a2e', light: '#a16207' },
+  game_draughts_001: { dark: '#94a3b8', light: '#475569' },
 };
 
 /** An emoji that stands for a game (intro headers, catalog tiles). */

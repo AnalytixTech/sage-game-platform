@@ -22,6 +22,9 @@
       "path": "../react-headless"
     },
     {
+      "path": "../../games/draughts"
+    },
+    {
       "path": "../../games/ayo"
     },
     {

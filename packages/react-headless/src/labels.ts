@@ -67,6 +67,15 @@ export const defaultLabels = {
   computerCaptured: 'Computer captured {n}. Your turn.',
   computerPlayed: 'Computer moved. Your turn.',
   ayoKeysHint: 'Keys 1 to 6, or arrows and Enter',
+  // Board games with pieces
+  pieces: 'Pieces',
+  pickPiece: 'Your turn: pick a piece',
+  pickLanding: 'Now tap where it goes',
+  keepJumping: 'Keep jumping',
+  mustCapture: 'You must capture',
+  crowned: 'Crowned!',
+  computerTook: 'Computer took {n}. Your turn.',
+  boardKeysHint: 'Arrows to move, Enter to pick and place, Esc to cancel',
   // Battles
   connecting: 'Connecting…',
   reconnecting: 'Reconnecting…',

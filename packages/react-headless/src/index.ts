@@ -12,3 +12,4 @@ export * from './provider';
 export * from './hooks';
 export * from './controllers';
 export * from './ayo';
+export * from './draughts';

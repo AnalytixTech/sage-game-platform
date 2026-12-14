@@ -12,6 +12,7 @@ const { sudokuRules } = require('../../games/sudoku/dist/index.js');
 const { wordSearchRules } = require('../../games/word-search/dist/index.js');
 const { wordRushRules, isDictionaryWord, areAdjacent } = require('../../games/word-rush/dist/index.js');
 const { ayoRules, ayoPlayablePits } = require('../../games/ayo/dist/index.js');
+const { draughtsRules, draughtsPlayerMoves } = require('../../games/draughts/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -286,6 +287,75 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     await page.keyboard.press(String(ayoPlayablePits(state)[0] + 1));
     await page.waitForTimeout(150);
     check(/MOVES\s*3\b/i.test(await text()), 'ayo: a number key sows that pit');
+  }
+}
+
+// ---- Draughts: the 10x10 board fits phone, landscape phone and laptop screens; tap a piece then
+// its square; a quick second move while the reply shows is ignored; keys on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=draughts&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('draughts-board').boundingBox();
+    const square = await page.getByTestId('draughts-sq-61').boundingBox();
+    await page.screenshot({ path: `${out}/draughts_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `draughts: the board fits a ${w}x${h} screen`);
+    check(square && square.width >= 30, `draughts: squares are at least 30 px at ${w}x${h} (got ${square && Math.round(square.width)})`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=draughts`, { waitUntil: 'networkidle' });
+  const tapSquare = async (sq) => {
+    const b = await page.getByTestId(`draughts-sq-${sq}`).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  // 61 is the square in row 6, column 1; it steps to 52.
+  await page.getByTestId('draughts-sq-61').click();
+  await page.waitForTimeout(80);
+  await shot('draughts_0_selected');
+  check((await page.getByTestId('draughts-sq-61').getAttribute('aria-pressed')) === 'true', 'draughts: tapping a piece picks it up');
+  await page.getByTestId('draughts-sq-52').click();
+  let state = draughtsRules.reduce(draughtsRules.init(SEED, draughtsRules.parseConfig({})), { type: 'MOVE', payload: { from: 61, path: [52] } }, 0);
+  // Straight away, a second move: it lands while the computer's reply is showing and is ignored.
+  const quick = draughtsPlayerMoves(state).find((m) => m.path.length === 1);
+  await tapSquare(quick.from);
+  await tapSquare(quick.path[0]);
+  await page.waitForTimeout(150);
+  await shot('draughts_1_after_move');
+  check(/MOVES\s*1\b/i.test(await text()), 'draughts: a quick second move does not play');
+  await page.waitForTimeout(600);
+  const next = draughtsPlayerMoves(state)[0];
+  for (const sq of [next.from, ...next.path]) {
+    await page.getByTestId(`draughts-sq-${sq}`).click();
+    await page.waitForTimeout(60);
+    if (!/MOVES\s*1\b/i.test(await text())) break; // a single route plays as soon as it is clear
+  }
+  await page.waitForTimeout(150);
+  await shot('draughts_2_second_move');
+  check(/MOVES\s*2\b/i.test(await text()), 'draughts: tapping a piece and its square after the reply plays the move');
+  state = draughtsRules.reduce(state, { type: 'MOVE', payload: { from: next.from, path: next.path } }, 0);
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    const m = draughtsPlayerMoves(state)[0];
+    // The cursor sits on the last square tapped; walk it with the arrow keys.
+    let cursor = next.path[next.path.length - 1];
+    const walkTo = async (sq) => {
+      const dr = Math.floor(sq / 10) - Math.floor(cursor / 10);
+      const dc = (sq % 10) - (cursor % 10);
+      for (let i = 0; i < Math.abs(dr); i++) await page.keyboard.press(dr > 0 ? 'ArrowDown' : 'ArrowUp');
+      for (let i = 0; i < Math.abs(dc); i++) await page.keyboard.press(dc > 0 ? 'ArrowRight' : 'ArrowLeft');
+      cursor = sq;
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(60);
+    };
+    await walkTo(m.from);
+    for (const sq of m.path) {
+      if (!/MOVES\s*2\b/i.test(await text())) break;
+      await walkTo(sq);
+    }
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'draughts: arrows and Enter play a move');
   }
 }
 

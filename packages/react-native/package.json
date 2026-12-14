@@ -17,6 +17,7 @@
     "@sagegames/core": "2.3.0",
     "@sagegames/react-headless": "2.3.0",
     "@sagegames/types": "2.3.0",
+    "@sagegames/game-draughts": "2.3.0",
     "@sagegames/game-ayo": "2.3.0",
     "@sagegames/game-memory-match": "2.3.0",
     "@sagegames/game-quiz-master": "2.3.0",

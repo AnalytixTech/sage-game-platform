@@ -24,6 +24,9 @@
       "@sagegames/game-word-rush": [
         "games/word-rush/src/index.ts"
       ],
+      "@sagegames/game-draughts": [
+        "games/draughts/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -57,6 +60,9 @@
     },
     {
       "path": "../react-headless"
+    },
+    {
+      "path": "../../games/draughts"
     },
     {
       "path": "../../games/ayo"
