@@ -1,5 +1,6 @@
-import React, { createContext, ReactNode, useContext, useMemo } from 'react';
-import { PendingStore, SageGameClient } from '@sagegames/core';
+import React, { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
+import { CompletionResult } from '@sagegames/types';
+import { flushPendingResults, PendingStore, SageGameClient } from '@sagegames/core';
 import { FeedbackAdapter } from './feedback';
 import { defaultLabels, SageLabels } from './labels';
 import { GamePlugin } from './plugin';
@@ -36,8 +37,13 @@ export interface SageGameProviderProps {
   theme?: SageTheme | PartialTheme;
   themeOverrides?: PartialTheme;
   labels?: Partial<SageLabels>;
-  /** Keeps unsent results across app restarts (AsyncStorage, localStorage…). */
+  /**
+   * Keeps unsent results across app restarts (AsyncStorage, localStorage…). Every saved result is
+   * sent when the provider mounts, so a game finished offline counts even if it isn't reopened.
+   */
   pendingStore?: PendingStore;
+  /** Called with each saved result the server accepted when the provider sent it on start. */
+  onPendingResult?: (result: CompletionResult) => void;
   fetch?: typeof fetch;
   /** Haptics and sounds (e.g. expoHapticsFeedback(Haptics)). Nothing plays without one. */
   feedback?: FeedbackAdapter;
@@ -59,6 +65,7 @@ export function SageGameProvider({
   themeOverrides,
   labels,
   pendingStore,
+  onPendingResult,
   fetch: fetchImpl,
   feedback,
   reduceMotion,
@@ -77,6 +84,21 @@ export function SageGameProvider({
   const labelsKey = JSON.stringify(labels ?? null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mergedLabels = useMemo(() => ({ ...defaultLabels, ...labels }), [labelsKey]);
+
+  // Send results saved while offline, once per client and store.
+  useEffect(() => {
+    if (!pendingStore) return;
+    let cancelled = false;
+    flushPendingResults({ client, store: pendingStore })
+      .then((r) => {
+        if (!cancelled) r.sent.forEach((result) => onPendingResult?.(result));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, pendingStore]);
 
   const value = useMemo<SageContextValue>(
     () => ({ client, plugins, theme: mergedTheme, labels: mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition }),

@@ -2,6 +2,14 @@
 export const defaultLabels = {
   loading: 'Loading game…',
   play: 'Play',
+  // Catalog filter
+  catalogAll: 'All',
+  catalogAfrican: 'African board games',
+  catalogCards: 'Cards',
+  catalogWord: 'Word',
+  catalogPuzzle: 'Puzzles',
+  catalogQuiz: 'Quiz',
+  catalogFilter: 'Show games',
   playAgain: 'Play again',
   pause: 'Pause',
   resume: 'Resume',

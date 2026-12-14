@@ -1,3 +1,4 @@
+import { gameTileSvg } from '@sagegames/engine';
 import { GameRow, toGame } from '../catalog';
 import { AppContext, HostAuth } from '../http/context';
 import { asyncHandler, HttpError } from '../http/errors';
@@ -22,7 +23,7 @@ export function catalogHandlers(ctx: AppContext) {
       );
     }
     const rows = await query.orderBy('g.name').execute();
-    res.json(rows.map((r) => toGame(r as GameRow)));
+    res.json(rows.map((r) => toGame(r as GameRow, ctx.config.publicBaseUrl)));
   });
 
   const get = asyncHandler(async (req, res) => {
@@ -33,8 +34,20 @@ export function catalogHandlers(ctx: AppContext) {
       .where('status', '=', 'published')
       .executeTakeFirst();
     if (!row) throw new HttpError(404, 'Game not found', 'game_not_found');
-    res.json(toGame(row as GameRow));
+    res.json(toGame(row as GameRow, ctx.config.publicBaseUrl));
   });
 
-  return { list, get };
+  /** The game's Game Tiles picture, so hosts listing games on their own pages have an image. */
+  const thumbnail = asyncHandler(async (req, res) => {
+    const svg = gameTileSvg(req.params.gameId);
+    if (!svg) throw new HttpError(404, 'Game not found', 'game_not_found');
+    res
+      .type('image/svg+xml')
+      .set('Cache-Control', 'public, max-age=86400')
+      .set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+      .set('Cross-Origin-Resource-Policy', 'cross-origin')
+      .send(svg);
+  });
+
+  return { list, get, thumbnail };
 }

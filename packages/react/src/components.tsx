@@ -3,6 +3,8 @@ import { CompletionResult, Game, GameCategory, SessionCredentials } from '@sageg
 import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
+  catalogGroupLabel,
+  CatalogGroup,
   chosenOptions,
   formatClock,
   formatDuration,
@@ -15,6 +17,7 @@ import {
   useFeedback,
   useSlot,
   useSlotStyle,
+  useCatalogFilter,
   useGames,
   useLauncher,
   UseLauncherOptions,
@@ -592,16 +595,57 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
   );
 }
 
-/** Games this app can play, from the public catalog, as a grid of tiles. */
-export function GameCatalog({ onSelectGame, category }: { onSelectGame: (game: Game) => void; category?: GameCategory }) {
+/** A row of toggles that narrows the catalog to one group of games. */
+function CatalogFilter({ groups, group, onChoose }: { groups: CatalogGroup[]; group: CatalogGroup; onChoose: (g: CatalogGroup) => void }) {
+  const { theme, labels } = useSage();
+  const c = theme.colors;
+  return (
+    <div role="radiogroup" aria-label={labels.catalogFilter} style={row(6, { flexWrap: 'wrap', gridColumn: '1 / -1' })}>
+      {groups.map((g) => {
+        const on = g === group;
+        return (
+          <button
+            key={g}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-testid={`catalog-filter-${g}`}
+            onClick={() => onChoose(g)}
+            style={{
+              ...typeStyle(theme, theme.typography.caption),
+              minHeight: 36,
+              padding: '6px 14px',
+              borderRadius: theme.radii.pill,
+              border: `1.5px solid ${on ? c.primary : c.border}`,
+              background: on ? alpha(c.primary, 0.16) : 'transparent',
+              color: on ? c.text : c.textMuted,
+              fontWeight: on ? 700 : 500,
+              cursor: 'pointer',
+            }}
+          >
+            {catalogGroupLabel(labels, g)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Games this app can play, from the public catalog, as a grid of tiles. Players can narrow it to
+ * African board games, cards, word, puzzle or quiz games; pass `filters={false}` to hide that row.
+ */
+export function GameCatalog({ onSelectGame, category, filters = true }: { onSelectGame: (game: Game) => void; category?: GameCategory; filters?: boolean }) {
   const { theme, labels, plugins } = useSage();
-  const { games, loading, error } = useGames({ category });
+  const { games: all, loading, error } = useGames({ category });
+  const { groups, group, setGroup, games } = useCatalogFilter(all);
   const c = theme.colors;
   if (loading) return <Loading label={labels.loading} />;
   if (error) return <Body muted>{error.message}</Body>;
   return (
     <div className="sg-root" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: theme.spacing.md }}>
       <SageStyles />
+      {filters && groups.length > 0 && <CatalogFilter groups={groups} group={group} onChoose={setGroup} />}
       {games.map((g, i) => {
         const accent = gameAccent(theme, g.id);
         return (

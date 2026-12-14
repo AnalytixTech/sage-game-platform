@@ -16,3 +16,4 @@ export * from './games';
 
 // Building blocks for custom game views and slots: <ui.Button/>, <ui.Surface/>, ui.useMotion()…
 export * as ui from './ui/primitives';
+export { TileArt } from './ui/TileArt';

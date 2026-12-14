@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { CompletionResult, SessionCredentials } from '@sagegames/types';
-import { alpha, formatDuration, gameGlyph, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, formatDuration, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
+import { TileArt } from './TileArt';
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
@@ -97,7 +98,7 @@ export function ResultView({
       <Surface gradient="hero" elevation="lg" style={[{ alignItems: 'center', gap: theme.spacing.sm, overflow: 'hidden', paddingVertical: theme.spacing.xl }, heroStyle]}>
         <Confetti fire={fire} />
         <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 34 }}>{top ? '🏆' : gameId ? gameGlyph(gameId) : '⭐'}</Text>
+          {top || !gameId ? <Text style={{ fontSize: 34 }}>{top ? '🏆' : '⭐'}</Text> : <TileArt gameId={gameId} size={40} />}
         </View>
         <Text style={[typeStyle(theme, theme.typography.body), { color: alpha(c.onPrimary, 0.85) }]}>{title}</Text>
         <Text style={[typeStyle(theme, theme.typography.caption), { color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase' }]}>{labels.yourScore}</Text>

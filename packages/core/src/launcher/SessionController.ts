@@ -1,6 +1,7 @@
 import { ActionLog, AnyGameRules, CompletionResult, PlayInfo, SessionCredentials } from '@sagegames/types';
 import { SageApiError, SageGameClient, SessionClient } from '../api/client';
 import { GameRuntime } from '../runtime/GameRuntime';
+import { clearPending, PendingStore, pendingFlushFor, readPendingLog, savePending } from './pendingResults';
 
 export type LauncherPhase = 'loading' | 'ready' | 'playing' | 'submitting' | 'result' | 'error';
 
@@ -35,16 +36,6 @@ export type LauncherEvent =
   | { type: 'completed'; result: CompletionResult }
   | { type: 'error'; error: LauncherError };
 
-/**
- * Persists an unsent result so it survives the app being closed while offline.
- * Compatible with React Native AsyncStorage and window.localStorage.
- */
-export interface PendingStore {
-  getItem(key: string): Promise<string | null> | string | null;
-  setItem(key: string, value: string): Promise<void> | void;
-  removeItem(key: string): Promise<void> | void;
-}
-
 /** What the launcher asks the host for when it needs a new session. */
 export interface SessionRequest {
   /**
@@ -70,7 +61,6 @@ export interface SessionControllerOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-const PENDING_PREFIX = 'sagegames:pending:';
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function toLauncherError(err: unknown, during: LauncherError['during']): LauncherError {
@@ -150,7 +140,19 @@ export class SessionController {
         });
       }
 
-      // A result that never reached the server (app closed while offline) is sent first.
+      // A result that never reached the server (app closed while offline) is sent first. When the
+      // app is already sending it (flushPendingResults on start), wait for that instead.
+      const flushing = pendingFlushFor(creds.sessionId);
+      if (flushing) {
+        const sent = await flushing;
+        if (this.disposed) return;
+        if (sent) {
+          this.set({ play, rules, phase: 'result', result: sent });
+          this.emit({ type: 'loaded', play });
+          this.emit({ type: 'completed', result: sent });
+          return;
+        }
+      }
       const pending = await this.readPending(creds.sessionId);
       this.set({ play, rules });
       this.emit({ type: 'loaded', play });
@@ -262,7 +264,7 @@ export class SessionController {
     if (!log || !play || !this.api) return;
 
     this.set({ phase: 'submitting', error: null, attempt: 0 });
-    await this.writePending(play.sessionId, log);
+    await savePending(this.options.pendingStore, play.sessionId, this.credentials?.sessionToken ?? '', log);
 
     const delays = this.options.retryDelaysMs ?? [1000, 3000, 9000];
     const sleep = this.options.sleep ?? defaultSleep;
@@ -271,7 +273,7 @@ export class SessionController {
       this.set({ attempt: attempt + 1 });
       try {
         const result = await this.api.complete(play.sessionId, log);
-        await this.clearPending(play.sessionId);
+        await clearPending(this.options.pendingStore, play.sessionId);
         this.pendingLog = null;
         this.set({ phase: 'result', result });
         this.emit({ type: 'completed', result });
@@ -280,7 +282,7 @@ export class SessionController {
         const error = toLauncherError(err, 'submit');
         if (!error.retryable || attempt === delays.length) {
           // A permanent failure means the server will never accept this log; don't keep it.
-          if (!error.retryable) await this.clearPending(play.sessionId);
+          if (!error.retryable) await clearPending(this.options.pendingStore, play.sessionId);
           return this.fail(error);
         }
         await sleep(delays[attempt]);
@@ -313,28 +315,7 @@ export class SessionController {
     this.unsubscribeRuntime = null;
   }
 
-  private async readPending(sessionId: string): Promise<ActionLog | null> {
-    try {
-      const raw = await this.options.pendingStore?.getItem(PENDING_PREFIX + sessionId);
-      return raw ? (JSON.parse(raw) as ActionLog) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private async writePending(sessionId: string, log: ActionLog): Promise<void> {
-    try {
-      await this.options.pendingStore?.setItem(PENDING_PREFIX + sessionId, JSON.stringify(log));
-    } catch {
-      // Storage is best-effort.
-    }
-  }
-
-  private async clearPending(sessionId: string): Promise<void> {
-    try {
-      await this.options.pendingStore?.removeItem(PENDING_PREFIX + sessionId);
-    } catch {
-      // ignore
-    }
+  private readPending(sessionId: string): Promise<ActionLog | null> {
+    return readPendingLog(this.options.pendingStore, sessionId);
   }
 }

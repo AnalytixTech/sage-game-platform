@@ -2,7 +2,7 @@ import http from 'http';
 import { AddressInfo } from 'net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AnyGameRules, SessionCredentials } from '@sagegames/types';
-import { LauncherEvent, PendingStore, SageGameClient, SessionController, SessionRequest } from '@sagegames/core';
+import { flushPendingResults, LauncherEvent, PENDING_INDEX_KEY, PendingStore, SageGameClient, SessionController, SessionRequest } from '@sagegames/core';
 import { memoryMatchRules, MemoryMatchState } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { ayoRules } from '@sagegames/game-ayo';
@@ -170,7 +170,7 @@ describe('SDK SessionController against the real API', () => {
     playPerfectMemory(first);
     await waitFor(() => first.getSnapshot().phase === 'error');
     expect(first.getSnapshot().error).toMatchObject({ during: 'submit', retryable: true, code: 'network_error' });
-    expect(store.data.size).toBe(1);
+    expect([...store.data.keys()].filter((k) => k.startsWith('sagegames:pending:'))).toHaveLength(1);
     first.dispose(); // app closed
 
     online = true;
@@ -185,6 +185,44 @@ describe('SDK SessionController against the real API', () => {
     await waitFor(() => second.getSnapshot().phase === 'result');
     expect(second.getSnapshot().result).toMatchObject({ status: 'verified', score: 900 });
     expect(store.data.size).toBe(0);
+  });
+
+  it('sends every saved result on start, without reopening the game', async () => {
+    const store = memoryStore();
+    let online = true;
+    const flakyFetch: typeof fetch = (input, init) =>
+      online ? fetch(input, init) : Promise.reject(new TypeError('Network request failed'));
+    const sessions = [await hostCreatesSession(), await hostCreatesSession()];
+    for (const creds of sessions) {
+      online = true;
+      const c = new SessionController({
+        client: new SageGameClient({ baseUrl, fetch: flakyFetch }),
+        resolveRules: (id) => RULES[id],
+        session: creds,
+        pendingStore: store,
+        now: env.clock.ms,
+        retryDelaysMs: [1],
+      });
+      await c.load();
+      await c.begin();
+      online = false;
+      playPerfectMemory(c);
+      await waitFor(() => c.getSnapshot().phase === 'error');
+      c.dispose();
+    }
+    // A result saved by an older SDK (no token, no index) is left for its own launcher.
+    store.data.set('sagegames:pending:old', JSON.stringify({ v: 1, actions: [] }));
+    expect(JSON.parse(store.data.get(PENDING_INDEX_KEY)!)).toEqual(sessions.map((s) => s.sessionId));
+
+    // Still offline: nothing is lost.
+    const offline = await flushPendingResults({ client: new SageGameClient({ baseUrl, fetch: flakyFetch }), store });
+    expect(offline).toEqual({ sent: [], kept: 2, dropped: 0 });
+
+    online = true;
+    const flushed = await flushPendingResults({ client: new SageGameClient({ baseUrl }), store });
+    expect(flushed.sent.map((r) => r.sessionId).sort()).toEqual(sessions.map((s) => s.sessionId).sort());
+    expect(flushed.sent.every((r) => r.status === 'verified')).toBe(true);
+    expect([...store.data.keys()]).toEqual(['sagegames:pending:old']);
   });
 
   it('retries a failed submission and succeeds', async () => {

@@ -7,7 +7,6 @@ import {
   chosenOptions,
   formatClock,
   gameAccent,
-  gameGlyph,
   GameOption,
   GamePlugin,
   mix,
@@ -41,6 +40,7 @@ import {
 } from './ui/primitives';
 import { ResultView } from './ui/ResultView';
 import { RenderReview, ReviewView } from './ui/ReviewView';
+import { TileArt } from './ui/TileArt';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   /** Called when the player taps Close (on the result or error screen). */
@@ -267,7 +267,7 @@ function IntroCard({
         <Text style={{ position: 'absolute', top: 14, left: 20, fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>✦</Text>
         <Text style={{ position: 'absolute', bottom: 18, right: 26, fontSize: 26, color: 'rgba(255,255,255,0.35)' }}>✦</Text>
         <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 46 }}>{gameGlyph(plugin.rules.gameId)}</Text>
+          <TileArt gameId={plugin.rules.gameId} size={54} />
         </View>
       </View>
       <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
@@ -384,7 +384,7 @@ function PlayingView({
   ) : hideChrome ? null : (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }, headerStyle]}>
       <View style={[{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, gradientStyle([accent, mix(accent, c.surface, 0.4)])]}>
-        <Text style={{ fontSize: 20 }}>{gameGlyph(plugin.rules.gameId)}</Text>
+        <TileArt gameId={plugin.rules.gameId} size={26} />
       </View>
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.heading), { color: c.text, fontSize: 17 }]}>
