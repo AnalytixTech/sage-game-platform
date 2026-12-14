@@ -10,12 +10,12 @@
     "examples/*"
   ],
   "scripts": {
-    "build": "tsc --build && npm run build -w services/portal",
+    "build": "tsc --build && node tools/build/esm.mjs && npm run build -w services/portal",
     "clean": "tsc --build --clean",
     "test": "vitest run",
     "test:watch": "vitest",
     "build:dictionary": "node games/word-rush/scripts/build-dictionary.js",
-    "build:packages": "tsc --build",
+    "build:packages": "tsc --build && node tools/build/esm.mjs",
     "db:migrate": "npm run build -w services/api && node services/api/dist/scripts/migrate.js",
     "start": "node services/api/dist/server.js",
     "test:flow": "node tools/e2e/full-flow.mjs",

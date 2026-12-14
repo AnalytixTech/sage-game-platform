@@ -1,6 +1,6 @@
 import React, { CSSProperties, memo } from 'react';
-import { alpha, mix, PointPickModel, pointSize, SageTheme } from '@sagegames/react-headless';
-import { gradientCss } from '../ui';
+import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
+import { gradientCss, useLand } from '../ui';
 
 /**
  * A board of points joined by lines, shared by Tsoro Yematatu, Dara, Morabaraba and Fanorona.
@@ -17,6 +17,8 @@ const POINT_CSS = `
 const PEARL = '#f7f6f8';
 
 export interface PointBoardProps {
+  /** Words for screen readers; the provider's labels. */
+  labels?: SageLabels;
   testId: string;
   /** Where each point sits, from 0 to 1 across and down. */
   layout: ReadonlyArray<readonly [number, number]>;
@@ -44,6 +46,7 @@ export interface PointBoardProps {
 }
 
 interface PointProps {
+  labels: SageLabels;
   point: number;
   label: string;
   cell: number;
@@ -63,7 +66,7 @@ interface PointProps {
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, cursor, disabled, testId, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, cursor, disabled, testId, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.74);
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.6) : 'transparent';
@@ -82,13 +85,14 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
     placeItems: 'center',
     cursor: !disabled && (source || target || picked) ? 'pointer' : 'default',
   };
-  const who = cell === 0 ? 'empty' : cell > 0 ? 'your piece' : 'computer piece';
+  const pieceRef = useLand<HTMLSpanElement>(cell !== 0, { from: cell > 0 ? 'below' : 'above' });
+  const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   return (
     <button
       type="button"
       className="sg-pt"
       data-testid={`${testId}-pt-${point}`}
-      aria-label={`${label}, ${who}${target ? (cell ? ', take this piece' : ', move here') : ''}`}
+      aria-label={`${label}, ${who}${target ? `, ${cell ? labels.a11yTakePiece : labels.a11yMoveHere}` : ''}`}
       aria-pressed={picked || undefined}
       tabIndex={-1}
       disabled={disabled}
@@ -97,6 +101,7 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
     >
       {cell !== 0 ? (
         <span
+          ref={pieceRef}
           aria-hidden
           style={{
             width: piece,
@@ -126,7 +131,7 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
   );
 });
 
-export function PointBoard({ testId, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testId, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
   const c = theme.colors;
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
@@ -152,6 +157,7 @@ export function PointBoard({ testId, layout, lines, cells, pick, last, glow, doo
       {layout.map((_, p) => (
         <Point
           key={p}
+          labels={labels}
           point={p}
           label={name(p)}
           cell={cells[p]}

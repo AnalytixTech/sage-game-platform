@@ -11,8 +11,10 @@ import {
   RuntimeSnapshot,
   SessionController,
   SessionRequest,
+  TurnController,
   WebSocketLike,
 } from '@sagegames/core';
+import type { SessionChallenge, TurnMatchView } from '@sagegames/types';
 import { useSage } from '../provider';
 import { preparePlugin } from '../plugin';
 import { EndReason, initialReview, launcherView, reviewReducer } from '../review';
@@ -73,7 +75,7 @@ function endReasonOf(runtime: LauncherState['runtime']): EndReason {
 
 /** Drives one game from session to verified result. */
 export function useLauncher(options: UseLauncherOptions) {
-  const { client, plugins, pendingStore } = useSage();
+  const { client, plugins, pendingStore, loadPlugin } = useSage();
   const callbacks = useRef(options);
   callbacks.current = options;
 
@@ -83,7 +85,8 @@ export function useLauncher(options: UseLauncherOptions) {
     () =>
       new SessionController({
         client,
-        resolveRules: (gameId) => plugins.get(gameId)?.rules,
+        // Lazy games load here, after the session says which game it is.
+        resolveRules: async (gameId) => (await loadPlugin(gameId))?.rules,
         session: options.session,
         getSession: options.getSession ? (request?: SessionRequest) => (request ? callbacks.current.getSession!(request) : callbacks.current.getSession!()) : undefined,
         pendingStore,
@@ -94,7 +97,7 @@ export function useLauncher(options: UseLauncherOptions) {
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, plugins, pendingStore, sessionKey]
+    [client, loadPlugin, pendingStore, sessionKey]
   );
 
   useEffect(() => {
@@ -147,7 +150,34 @@ export function useLauncher(options: UseLauncherOptions) {
     resume: () => controller.resume(),
     playAgain: () => controller.playAgain(),
     canPlayAgain: controller.canPlayAgain,
+    /** The game being played is a practice game (not ranked, no progress). */
+    practice: !!state.play?.practice,
+    /** Switch practice on or off before play starts (needs getSession). */
+    setPractice: (on: boolean) => controller.setPractice(on),
+    /** Beat my score: make a challenge from the finished game to share. */
+    createChallenge: () => controller.createChallenge(),
   };
+}
+
+/** The daily or "beat my score" challenge a session plays: its board and the player's place. */
+export function useSessionChallenge(session: SessionCredentials | null, challengeId: string | null | undefined, refreshKey?: unknown) {
+  const { client } = useSage();
+  const [data, setData] = useState<SessionChallenge | null>(null);
+  useEffect(() => {
+    if (!session || !challengeId) return;
+    let cancelled = false;
+    client
+      .forSession(session.sessionToken)
+      .challenge(session.sessionId)
+      .then((c) => {
+        if (!cancelled) setData(c);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [client, session?.sessionId, session?.sessionToken, challengeId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return data;
 }
 
 /** Leaderboard for a session's chat/group (scope 'context', default) or the whole app ('game'). */
@@ -183,7 +213,7 @@ export function useLeaderboard(session: SessionCredentials | null, query: Leader
 
 /** Public game catalog, limited to games this app can render. */
 export function useGames(filter: { category?: GameCategory } = {}) {
-  const { client, plugins } = useSage();
+  const { client, hasGame } = useSage();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -195,7 +225,7 @@ export function useGames(filter: { category?: GameCategory } = {}) {
       .list({ category: filter.category })
       .then((list) => {
         if (!cancelled) {
-          setGames(list.filter((g) => plugins.has(g.id)));
+          setGames(list.filter((g) => hasGame(g.id)));
           setError(null);
         }
       })
@@ -204,7 +234,7 @@ export function useGames(filter: { category?: GameCategory } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [client, plugins, filter.category]);
+  }, [client, hasGame, filter.category]);
 
   return { games, loading, error };
 }
@@ -223,7 +253,9 @@ export interface UseMatchOptions {
 
 /** Drives one online battle: lobby → countdown → race → standings. */
 export function useMatch(options: UseMatchOptions) {
-  const { client, plugins } = useSage();
+  const { client, plugins, loadAllPlugins } = useSage();
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
   const callbacks = useRef(options);
   callbacks.current = options;
   const seatKey = options.seat ? `${options.seat.matchId}:${options.seat.playerToken}` : 'getSeat';
@@ -232,20 +264,29 @@ export function useMatch(options: UseMatchOptions) {
     () =>
       new MatchController({
         baseUrl: client.baseUrl,
-        resolveRules: (gameId) => plugins.get(gameId)?.rules,
+        resolveRules: (gameId) => pluginsRef.current.get(gameId)?.rules,
         seat: options.seat,
         getSeat: options.getSeat ? () => callbacks.current.getSeat!() : undefined,
         createSocket: options.createSocket,
         onStandings: (s) => callbacks.current.onFinished?.(s),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, plugins, seatKey]
+    [client, seatKey]
   );
 
   useEffect(() => {
-    void controller.connect();
-    return () => controller.dispose();
-  }, [controller]);
+    // A battle's game is only known once connected, so lazy games are all loaded first.
+    let live = true;
+    loadAllPlugins()
+      .catch(() => undefined)
+      .then(() => {
+        if (live) void controller.connect();
+      });
+    return () => {
+      live = false;
+      controller.dispose();
+    };
+  }, [controller, loadAllPlugins]);
 
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useInterval(() => controller.tick(), 250, state.phase === 'playing');
@@ -300,6 +341,82 @@ export function useMatch(options: UseMatchOptions) {
       forfeited.current = true;
       controller.forfeit();
     },
+    retry: () => controller.retry(),
+  };
+}
+
+export interface UseTurnGameOptions {
+  /** Your seat (from your backend)… */
+  seat?: MatchSeat;
+  getSeat?: () => Promise<MatchSeat>;
+  /** …or a watch token, to follow someone else's game. */
+  watchToken?: string;
+  onFinished?: (match: TurnMatchView) => void;
+  createSocket?: (url: string) => WebSocketLike;
+}
+
+/** Drives one Play a friend game: the board turned to face you, your moves, rematch and reactions. */
+export function useTurnGame(options: UseTurnGameOptions) {
+  const { client, plugins, loadAllPlugins } = useSage();
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const callbacks = useRef(options);
+  callbacks.current = options;
+  const key = options.seat ? `${options.seat.matchId}:${options.seat.playerToken}` : options.watchToken ?? 'getSeat';
+
+  const controller = useMemo(
+    () =>
+      new TurnController({
+        baseUrl: client.baseUrl,
+        resolveRules: (gameId) => pluginsRef.current.get(gameId)?.rules,
+        seat: options.seat,
+        getSeat: options.getSeat ? () => callbacks.current.getSeat!() : undefined,
+        watchToken: options.watchToken,
+        createSocket: options.createSocket,
+        onFinished: (m) => callbacks.current.onFinished?.(m),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [client, key]
+  );
+
+  useEffect(() => {
+    let live = true;
+    loadAllPlugins()
+      .catch(() => undefined)
+      .then(() => {
+        if (live) void controller.connect();
+      });
+    return () => {
+      live = false;
+      controller.dispose();
+    };
+  }, [controller, loadAllPlugins]);
+
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const match = state.match;
+  const plugin = match ? plugins.get(match.gameId) : undefined;
+  useEffect(() => {
+    preparePlugin(plugin);
+  }, [plugin]);
+  // Tick once a second for the move clock.
+  const [, setTick] = useState(0);
+  useInterval(() => setTick((n) => n + 1), 1000, !!match?.turnDeadline);
+
+  const mySeat = match?.seat ?? null;
+  const opponent = match && mySeat !== null ? match.players[1 - mySeat] : null;
+  return {
+    state,
+    plugin,
+    /** You, and the other player (null when watching). */
+    me: match && mySeat !== null ? match.players[mySeat] : null,
+    opponent,
+    /** Seconds left for the move in progress, when the game has a clock. */
+    secondsLeft: match?.turnDeadline ? Math.max(0, Math.ceil((Date.parse(match.turnDeadline) - Date.now()) / 1000)) : null,
+    /** 'won' | 'lost' | 'draw' once over (seen from your seat; watchers get 'over'). */
+    outcome: !match || match.winner === null ? null : match.winner === 'draw' ? 'draw' : mySeat === null ? 'over' : match.winner === mySeat ? 'won' : 'lost',
+    resign: () => controller.resign(),
+    react: (emoji: Parameters<TurnController['react']>[0]) => controller.react(emoji),
+    rematch: () => controller.rematch(),
     retry: () => controller.retry(),
   };
 }

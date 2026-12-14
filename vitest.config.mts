@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { parse } from 'yaml';
+import { sourceAliases } from './tools/build/source-aliases.mjs';
 
 /**
  * The API suite runs once per database: SQLite and in-memory Postgres (PGlite) always; MySQL,
@@ -18,7 +19,7 @@ const apiProjects: { name: string; env: Record<string, string> }[] = [
 
 export default defineConfig({
   // Resolve @sagegames/* to their src via the root tsconfig paths.
-  resolve: { tsconfigPaths: true },
+  resolve: { tsconfigPaths: true, alias: sourceAliases() },
   plugins: [
     // Same as the portal's build: `import spec from '…/openapi.yaml'` gives the parsed object.
     {

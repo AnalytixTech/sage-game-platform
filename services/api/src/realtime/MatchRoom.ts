@@ -13,6 +13,7 @@ import { isNonNegativeInt, isRecord, Play } from '@sagegames/engine';
 import { rulesFor } from '../catalog';
 import { Logger } from '../observability/logger';
 import { Db } from '../db/db';
+import { inlineJudge, Judge } from '../services/judge';
 import {
   FinalPlayer,
   finalizeMatch,
@@ -98,6 +99,8 @@ interface RoomDeps {
   options: RealtimeOptions;
   logger: Logger;
   onDisposed: (matchId: string) => void;
+  /** Where the end-of-race score checks run (a worker pool in production). */
+  judge?: Judge;
 }
 
 /** Order players by the game's race rule. Exported for tests. */
@@ -460,7 +463,7 @@ export class MatchRoom {
     }));
 
     try {
-      await finalizeMatch(this.deps.db, this.match.id, standings, finals, t, new Date(this.deps.now()));
+      await finalizeMatch(this.deps.db, this.match.id, standings, finals, t, new Date(this.deps.now()), this.deps.judge ?? inlineJudge);
     } catch (err) {
       this.deps.logger.error('match results could not be saved', { err, matchId: this.match.id });
     }
@@ -545,18 +548,27 @@ export class MatchRoom {
 /** Keeps one room per live match and loads rooms on demand. */
 export class MatchHub {
   private readonly rooms = new Map<string, Promise<MatchRoom | null>>();
+  private draining = false;
 
   constructor(
     private readonly db: Db,
     private readonly now: () => number,
     private readonly logger: Logger,
     private readonly options: RealtimeOptions = DEFAULT_REALTIME,
-    private readonly bus: MatchBus = new InMemoryMatchBus()
+    readonly bus: MatchBus = new InMemoryMatchBus(),
+    private readonly judge: Judge = inlineJudge
   ) {}
+
+  /** True once a deploy asked this instance to stop: no new battles start here. */
+  get isDraining(): boolean {
+    return this.draining;
+  }
 
   room(matchId: string): Promise<MatchRoom | null> {
     let room = this.rooms.get(matchId);
     if (!room) {
+      // A draining instance only serves the races it already runs; lobbies reload elsewhere.
+      if (this.draining) return Promise.resolve(null);
       room = this.load(matchId);
       this.rooms.set(matchId, room);
     }
@@ -566,6 +578,12 @@ export class MatchHub {
   /** Only rooms already in memory (for pushing lobby changes). */
   async loadedRoom(matchId: string): Promise<MatchRoom | null> {
     return this.rooms.has(matchId) ? this.rooms.get(matchId)! : null;
+  }
+
+  /** How many races (countdown or in progress) this instance is running right now. */
+  async liveRaces(): Promise<number> {
+    const rooms = await Promise.all(this.rooms.values());
+    return rooms.filter((r) => r && (r.status === 'countdown' || r.status === 'in_progress')).length;
   }
 
   private async load(matchId: string): Promise<MatchRoom | null> {
@@ -581,11 +599,35 @@ export class MatchHub {
       now: this.now,
       options: this.options,
       logger: this.logger,
+      judge: this.judge,
       onDisposed: (id) => this.rooms.delete(id),
     });
   }
 
+  /**
+   * Graceful stop for a deploy: refuse new battles, send lobby players away (their lobby is in
+   * the database, so they can reconnect to another instance) and let running races finish, for
+   * up to maxWaitMs. Whatever is still running after that is closed as on a restart.
+   */
+  async drain(maxWaitMs: number, pollMs = 500): Promise<{ finished: boolean; stillRunning: number }> {
+    this.draining = true;
+    const restarting = { code: 'server_restarting', message: 'The game server is restarting' };
+    for (const room of await Promise.all(this.rooms.values())) {
+      if (room && room.status === 'lobby') room.dispose(restarting);
+    }
+    const deadline = Date.now() + maxWaitMs;
+    let running = await this.liveRaces();
+    while (running > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(pollMs, Math.max(1, deadline - Date.now()))));
+      running = await this.liveRaces();
+    }
+    if (running > 0) this.logger.warn('races still running at shutdown', { count: running });
+    await this.shutdown();
+    return { finished: running === 0, stillRunning: running };
+  }
+
   async shutdown() {
+    this.draining = true;
     const rooms = await Promise.all(this.rooms.values());
     rooms.forEach((r) => r?.dispose({ code: 'server_restarting', message: 'The game server is restarting' }));
   }
@@ -608,6 +650,14 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return { type: msg.type };
     case 'ping':
       return typeof msg.t === 'number' ? { type: 'ping', t: msg.t } : null;
+    case 'resign':
+      return { type: 'resign' };
+    case 'move':
+      return typeof msg.seq === 'number' && Array.isArray(msg.a) && typeof msg.a[0] === 'string'
+        ? { type: 'move', seq: msg.seq, a: msg.a as [string, unknown?] }
+        : null;
+    case 'react':
+      return typeof msg.emoji === 'string' && msg.emoji.length <= 16 ? { type: 'react', emoji: msg.emoji } : null;
     case 'action':
       return typeof msg.seq === 'number' && typeof msg.t === 'number' && Array.isArray(msg.a)
         ? { type: 'action', seq: msg.seq, t: msg.t, a: msg.a as [string, unknown?] }

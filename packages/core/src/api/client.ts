@@ -1,12 +1,17 @@
 import {
   ActionLog,
+  ChallengeView,
+  SessionChallenge,
+  TournamentView,
   ApiErrorBody,
   CompletionResult,
   Game,
   GameCategory,
   Leaderboard,
   LeaderboardPeriod,
+  MatchPlayerToken,
   PlayInfo,
+  TurnMatchView,
 } from '@sagegames/types';
 
 export const DEFAULT_BASE_URL = 'https://sage-game-platform.onrender.com';
@@ -145,5 +150,39 @@ export class SessionClient {
       {},
       this.token
     );
+  }
+
+  /** The daily or "beat my score" challenge this game plays, its board and the player's place. */
+  challenge(sessionId: string): Promise<SessionChallenge> {
+    return request<SessionChallenge>(this.fetchImpl, this.url(sessionId, '/challenge'), {}, this.token);
+  }
+
+  /** Beat my score: turn this finished game into a challenge friends can take on. */
+  createChallenge(sessionId: string): Promise<ChallengeView> {
+    return request<ChallengeView>(this.fetchImpl, this.url(sessionId, '/challenge'), { method: 'POST', body: '{}' }, this.token);
+  }
+
+  /** Play a friend: the tournament this game belongs to, with its standings and games. */
+  tournament(sessionId: string): Promise<TournamentView> {
+    return request<TournamentView>(this.fetchImpl, this.url(sessionId, '/tournament'), {}, this.token);
+  }
+
+  /** Play a friend: the game as this seat sees it. */
+  turn(sessionId: string): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn'), {}, this.token);
+  }
+
+  /** Play a friend: play a move. `seq` is the view's seq. */
+  move(sessionId: string, seq: number, action: [string, unknown?]): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn/moves'), { method: 'POST', body: JSON.stringify({ seq, action }) }, this.token);
+  }
+
+  resign(sessionId: string): Promise<TurnMatchView> {
+    return request<TurnMatchView>(this.fetchImpl, this.url(sessionId, '/turn/resign'), { method: 'POST', body: '{}' }, this.token);
+  }
+
+  /** Play the same friend again: returns your seat in the rematch (created or already there). */
+  rematch(sessionId: string): Promise<MatchPlayerToken & { created: boolean }> {
+    return request<MatchPlayerToken & { created: boolean }>(this.fetchImpl, this.url(sessionId, '/turn/rematch'), { method: 'POST', body: '{}' }, this.token);
   }
 }

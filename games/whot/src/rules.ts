@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const WHOT_GAME_ID = 'game_whot_001';
 
@@ -331,6 +331,20 @@ function cpuTurns(s: WhotState): WhotState {
 export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult> = {
   gameId: WHOT_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'opponents',
+      label: 'Computer players',
+      choices: [
+        { value: 1, label: '1' },
+        { value: 2, label: '2' },
+        { value: 3, label: '3' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
+  // The device holds the computer's hands in solo play, so solo results stay off public boards.
+  soloRanked: false,
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -426,6 +440,12 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
 
   progress: (state) => (state.over ? 1 : Math.min(0.99, state.played / Math.max(1, state.played + state.hands[0].length))),
 
+  achievements: [
+    { id: 'whot_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'whot_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'whot_full_table', name: 'Full table', description: 'Win against three computer players', earned: (r) => r.outcome === 'win' && r.opponents >= 3 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? 'draw',
     cardsPlayed: state.played,
@@ -453,4 +473,44 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
     hands: state.hands.map((h, i) => (i === 0 ? h.slice() : h.map(() => -1))),
     stock: state.stock.map(() => -1),
   }),
+
+  versus: {
+    config: { opponents: 1 },
+    ply(state, action) {
+      if (state.over || state.turn !== 0 || state.opponents !== 1) return null;
+      let next: WhotState;
+      if (action.type === 'DRAW') {
+        next = goToMarket(state, 0);
+      } else {
+        const { card, call } = action.payload as { card: number; call?: WhotSuit };
+        if (!state.hands[0].includes(card) || !canPlay(state, card)) return null;
+        if (WHOT_DECK[card].shape === 'whot' && !call) return null;
+        next = playCard(state, 0, card, call);
+      }
+      next = { ...next, moves: state.moves + 1 };
+      // Both players' moves count here, so the limit is twice the solo one.
+      if (!next.over && next.moves >= WHOT_MAX_MOVES * 2) next = tender(next);
+      // Hold on, Suspension and General Market (with two players) give the same player another go.
+      return { state: next, turnOver: next.over || next.turn !== 0 };
+    },
+    flip: flipWhot,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/** Two players: the game from the other player's side, their hand first. */
+export function flipWhot(state: WhotState): WhotState {
+  const swap = (p: number) => (p === 0 ? 1 : p === 1 ? 0 : p);
+  const hands = [state.hands[1], state.hands[0]];
+  const outcome = state.outcome === 'win' ? 'loss' : state.outcome === 'loss' ? 'win' : state.outcome;
+  const known = !hands[1].includes(-1);
+  return {
+    ...state,
+    hands,
+    turn: swap(state.turn),
+    log: state.log.map((e) => ({ ...e, by: swap(e.by) })),
+    winner: state.winner === undefined ? undefined : swap(state.winner),
+    outcome,
+    opponentPoints: state.over && outcome === 'win' && known ? handPoints(hands[1]) : state.over ? 0 : state.opponentPoints,
+  };
+}

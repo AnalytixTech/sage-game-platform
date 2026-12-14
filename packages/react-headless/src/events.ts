@@ -9,7 +9,7 @@ import type { QuizState } from '@sagegames/game-quiz-master';
 import type { SudokuState } from '@sagegames/game-sudoku';
 import type { WordRushState } from '@sagegames/game-word-rush';
 import type { WordSearchState } from '@sagegames/game-word-search';
-import { emitFeedback, FeedbackKind } from './feedback';
+import { emitFeedback, emitGameSound, FeedbackKind, GameSound } from './feedback';
 import { useSage } from './provider';
 
 export type GameEvent =
@@ -173,22 +173,43 @@ export interface GameEventsState {
  * Watch a game's state and report its moments. Also plays the matching feedback (haptics/sound)
  * through the provider's `feedback` adapter.
  */
-export function useGameEvents<S>(state: S, detect: EventDetector<S>): GameEventsState {
+/** The board sound for a batch of events, if any: a crowning beats a capture beats cards drawn. */
+export function gameSoundFor(events: GameEvent[]): GameSound | null {
+  if (events.some((e) => e.kind === 'crowned')) return 'crown';
+  if (events.some((e) => e.kind === 'seedsCaptured' || e.kind === 'seedsLost' || e.kind === 'piecesCaptured' || e.kind === 'piecesLost')) return 'capture';
+  if (events.some((e) => e.kind === 'cardsPicked')) return 'deal';
+  return null;
+}
+
+/**
+ * Watch a game's state for events, give feedback for them, and play board sounds. `moveSound` is
+ * the sound for a move with no bigger moment (seeds sown, a piece moved, a card played); it plays
+ * when the state's move count goes up.
+ */
+export function useGameEvents<S>(state: S, detect: EventDetector<S>, moveSound?: GameSound): GameEventsState {
   const { feedback } = useSage();
   const prev = useRef(state);
   const [out, setOut] = useState<GameEventsState>({ events: [], seq: 0 });
   useEffect(() => {
     if (prev.current === state) return;
-    const events = detect(prev.current, state);
+    const before = prev.current;
+    const events = detect(before, state);
     prev.current = state;
+    const sound = gameSoundFor(events) ?? (moveSound && movesOf(state) > movesOf(before) ? moveSound : null);
+    if (sound) emitGameSound(feedback, sound);
     if (!events.length) return;
     // One feedback per batch: the most significant one.
     const order: FeedbackKind[] = ['celebrate', 'error', 'success', 'warning', 'tap'];
     const kinds = events.map((e) => FEEDBACK_FOR[e.kind]);
     emitFeedback(feedback, order.find((k) => kinds.includes(k))!);
     setOut((o) => ({ events, seq: o.seq + 1 }));
-  }, [state, detect, feedback]);
+  }, [state, detect, feedback, moveSound]);
   return out;
+}
+
+function movesOf(state: unknown): number {
+  const moves = (state as { moves?: unknown } | null)?.moves;
+  return typeof moves === 'number' ? moves : 0;
 }
 
 /** The event of a kind in the latest batch, if any. */

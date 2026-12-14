@@ -14,7 +14,62 @@ export interface AppSummary {
   role: 'owner' | 'admin';
   gameIds: string[];
   webhookUrl: string | null;
+  /** The app's time zone (IANA name): daily, weekly and monthly boards start at its midnight. */
+  timeZone: string;
   createdAt: string;
+}
+
+export interface TeamMember {
+  userId: string;
+  email: string;
+  role: 'owner' | 'admin';
+  joinedAt: string;
+}
+
+export interface PendingInvite {
+  id: string;
+  email: string;
+  role: 'admin';
+  invitedBy: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface GameOptionInfo {
+  key: string;
+  label: string;
+  choices: { value: string | number; label: string }[];
+  presets?: boolean;
+}
+
+export interface PlayerChoices {
+  gameId: string;
+  options: GameOptionInfo[];
+  /** The options with only the choices players may pick now. */
+  allowed: GameOptionInfo[];
+  /** What the app has narrowed (empty: every choice is allowed). */
+  limits: Record<string, (string | number)[]>;
+}
+
+export interface UsageCounts {
+  sessions: number;
+  started: number;
+  completed: number;
+  verified: number;
+  rejected: number;
+  flagged: number;
+  players: number;
+  /** Finished out of started (0 to 1), null before any game started. */
+  completionRate: number | null;
+}
+
+export interface UsageReport {
+  days: number;
+  daily: UsageDay[];
+  totals: UsageCounts;
+  games: (UsageCounts & { gameId: string })[];
+  variants: (UsageCounts & { gameId: string; variant: string })[];
+  v1: { sunsetDate: string | null; calls: number; routes: { route: string; calls: number; lastCalledAt: string | null }[] };
 }
 
 export interface ApiKey {

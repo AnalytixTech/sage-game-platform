@@ -47,6 +47,9 @@ Everything is tested on every database. The full API suite runs on SQLite, Postg
 | `SENTRY_DSN` | | Report unexpected errors to Sentry. Without it, errors are only logged. |
 | `RELEASE` | | The deployed version in logs and Sentry. Defaults to `RAILWAY_GIT_COMMIT_SHA` or `RENDER_GIT_COMMIT`. |
 | `LOG_LEVEL`, `LOG_FORMAT` | | `info` and `json` in production by default. |
+| `REPLAY_WORKERS` | | Worker threads that check replays and battle moves. Default in production: one less than the CPUs, between 1 and 4; `0` checks them on the main thread. |
+| `SHUTDOWN_GRACE_SEC` | | How long a stopping server waits for running battles to finish, refusing new ones meanwhile. Default `30`. |
+| `V1_SUNSET_DATE` | | `YYYY-MM-DD`. Sends a `Sunset` header on every `/v1` answer, and the portal shows it beside the remaining v1 calls. |
 
 Generate the secrets with:
 

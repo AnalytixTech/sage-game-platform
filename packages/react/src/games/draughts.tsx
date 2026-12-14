@@ -12,8 +12,11 @@ import {
   SageTheme,
   useDraughts,
   useGameEvents,
+  defaultLabels,
+  fmt,
+  SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useLand } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const DRAUGHTS_ID = 'game_draughts_001';
@@ -34,6 +37,7 @@ const SQUARE_CSS = `
 `;
 
 interface SquareProps {
+  labels?: SageLabels;
   sq: number;
   name: string;
   piece: DraughtsPiece;
@@ -51,7 +55,7 @@ interface SquareProps {
 }
 
 /** One dark square and its piece. Memoised so a move only redraws the squares that changed. */
-const Square = memo(function Square({ sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, cursor, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, cursor, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const mine = piece > 0;
   const king = piece === 2 || piece === -2;
@@ -69,13 +73,16 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
     cursor: !disabled && (movable || target || selected) ? 'pointer' : 'default',
     position: 'relative',
   };
-  const who = piece === 0 ? 'empty' : `${mine ? 'your' : 'computer'} ${king ? 'king' : 'piece'}`;
+  const pieceRef = useLand<HTMLSpanElement>(piece !== 0, { from: mine ? 'below' : 'above' });
+  const crownRef = useLand<HTMLSpanElement>(king);
+  const who =
+    piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
   return (
     <button
       type="button"
       className="sg-dr-sq"
       data-testid={`draughts-sq-${sq}`}
-      aria-label={`${name}, ${who}${target ? ', move here' : ''}`}
+      aria-label={`${name}, ${who}${target ? `, ${labels.a11yMoveHere}` : ''}`}
       aria-pressed={selected || undefined}
       tabIndex={-1}
       disabled={disabled}
@@ -84,6 +91,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
     >
       {piece !== 0 && (
         <span
+          ref={pieceRef}
           className="sg-dr-piece"
           aria-hidden
           style={{
@@ -103,7 +111,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
             lineHeight: 1,
           }}
         >
-          {king ? '♛' : null}
+          {king ? <span ref={crownRef}>♛</span> : null}
         </span>
       )}
       {target && piece === 0 && (
@@ -115,7 +123,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
 
 export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
   const board = useDraughts(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, draughtsEvents);
+  const { events, seq } = useGameEvents(state, draughtsEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, DRAUGHTS_ID);
@@ -160,6 +168,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
     squares.push(
       <Square
         key={sq}
+        labels={labels}
         sq={sq}
         name={draughtsSquareName(n, sq)}
         piece={state.board[sq]}
@@ -183,7 +192,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
       ref={room.board}
       data-testid="draughts-board"
       role="grid"
-      aria-label={`${n} by ${n} board`}
+      aria-label={fmt(labels, labels.a11yBoardSize, { n })}
       style={{
         position: 'relative',
         width: boardSide,

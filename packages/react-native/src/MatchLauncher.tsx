@@ -2,8 +2,8 @@ import React, { ReactNode, useEffect } from 'react';
 import { ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, formatDuration, gameAccent, gameGlyph, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
-import {
+import { alpha, formatDuration, gameAccent, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
+import { BoardDirection, directionStyle,
   Avatar,
   Body,
   Button,
@@ -24,6 +24,7 @@ import {
   typeStyle,
 } from './ui/primitives';
 import { RenderReview, ReviewView } from './ui/ReviewView';
+import { TileArt } from './ui/TileArt';
 
 export interface MatchLauncherProps {
   /** Your seat in the match (from your backend)… */
@@ -65,7 +66,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
         <Surface padded={false} elevation="lg" style={{ overflow: 'hidden' }}>
           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: theme.spacing.lg }, gradientStyle([accent, mix(accent, c.surface, 0.55)])]}>
             <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 28 }}>{plugin ? gameGlyph(plugin.rules.gameId) : '🎮'}</Text>
+              {plugin ? <TileArt gameId={plugin.rules.gameId} size={34} /> : <Text style={{ fontSize: 28 }}>🎮</Text>}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[typeStyle(theme, theme.typography.title), { color: '#ffffff', fontSize: 22 }]}>
@@ -145,7 +146,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
 
   return (
     <ScrollView
-      style={[{ flex: 1, backgroundColor: c.background }, props.style]}
+      style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.md }}
       scrollEnabled={m.view !== 'playing' || plugin?.input !== 'drag'}
     >
@@ -268,7 +269,7 @@ function RaceView({
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
-    <GameView
+    <BoardDirection><GameView
       state={snap.state}
       dispatch={dispatch}
       elapsedMs={snap.elapsedMs}
@@ -276,7 +277,7 @@ function RaceView({
       ended={snap.ended}
       theme={theme}
       labels={labels}
-    />
+    /></BoardDirection>
   );
 }
 
@@ -296,7 +297,7 @@ function MatchReview({
   const { theme, labels } = useSage();
   const snap = useRuntimeSnapshot(runtime);
   const GameView = plugin.View;
-  const board = <GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />;
+  const board = <BoardDirection><GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>;
   return (
     <ReviewView
       board={board}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import type { SudokuState } from '@sagegames/game-sudoku';
-import { alpha, GameEvent, GameViewProps, SageTheme, sudokuEvents, useGameEvents, useSudoku } from '@sagegames/react-headless';
+import { alpha, fmt, GameEvent, GameViewProps, SageLabels, SageTheme, sudokuEvents, useGameEvents, useSudoku } from '@sagegames/react-headless';
 import { Button, font, Pop, shadowStyle, Shake, SIDE_PANEL, squareFit, Stat, useBoardFit, useMotion } from '../ui/primitives';
 
 /** A light wash over a cell that fades out (completed row/column/box), staggered into a sweep. */
@@ -63,6 +63,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
           return (
             <SudokuCell
               key={i}
+              labels={labels}
               index={i}
               n={n}
               theme={theme}
@@ -97,7 +98,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
           <Pressable
             key={digit}
             accessibilityRole="button"
-            accessibilityLabel={`${sudoku.notesMode ? 'Note' : 'Enter'} ${digit}`}
+            accessibilityLabel={fmt(labels, sudoku.notesMode ? labels.a11yNoteDigit : labels.a11yEnterDigit, { digit })}
             disabled={paused || ended || done}
             onPress={() => sudoku.input(digit)}
             style={({ pressed }) => [
@@ -168,6 +169,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
  * cells that actually changed instead of all 81.
  */
 const SudokuCell = React.memo(function SudokuCell({
+  labels,
   index,
   n,
   theme,
@@ -186,6 +188,7 @@ const SudokuCell = React.memo(function SudokuCell({
   sweepDelay,
   onSelect,
 }: {
+  labels: SageLabels;
   index: number;
   n: number;
   theme: SageTheme;
@@ -215,7 +218,7 @@ const SudokuCell = React.memo(function SudokuCell({
       <Pressable
         testID={`sudoku-cell-${index}`}
         accessibilityRole="button"
-        accessibilityLabel={`Row ${Math.floor(index / n) + 1} column ${(index % n) + 1}${value ? `, ${value}` : ', empty'}`}
+        accessibilityLabel={`${fmt(labels, labels.a11yCell, { row: Math.floor(index / n) + 1, col: (index % n) + 1 })}, ${value ? value : labels.a11yEmpty}`}
         onPress={() => onSelect(index)}
         style={{
           width: cellSize,

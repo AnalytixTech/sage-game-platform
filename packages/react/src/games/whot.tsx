@@ -2,6 +2,8 @@ import React, { CSSProperties, memo } from 'react';
 import { WHOT_DECK, WHOT_SUITS, WhotShape, WhotState } from '@sagegames/game-whot';
 import {
   alpha,
+  defaultLabels,
+  fmt,
   findEvent,
   gameAccent,
   GameViewProps,
@@ -15,7 +17,7 @@ import {
   whotPlayerName,
   whotStatus,
 } from '@sagegames/react-headless';
-import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useLand } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
 
 const WHOT_ID = 'game_whot_001';
@@ -67,6 +69,8 @@ export function WhotShapeIcon({ shape, size, color }: { shape: WhotShape; size: 
 }
 
 interface CardProps {
+  /** Added to the name of a card that can be played. */
+  canPlay?: string;
   id: number;
   name: string;
   width: number;
@@ -81,7 +85,7 @@ interface CardProps {
 }
 
 /** One card face. Memoised so a move only redraws the cards that changed. */
-const Card = memo(function Card({ id, name, width, theme, ink, playable, dim, cursor, disabled, onTap, testId }: CardProps) {
+const Card = memo(function Card({ canPlay = defaultLabels.a11yCanPlay, id, name, width, theme, ink, playable, dim, cursor, disabled, onTap, testId }: CardProps) {
   const c = theme.colors;
   const card = WHOT_DECK[id];
   const height = Math.round(width * 1.4);
@@ -126,7 +130,7 @@ const Card = memo(function Card({ id, name, width, theme, ink, playable, dim, cu
       className="sg-wh-card"
       data-testid={testId}
       data-playable={playable}
-      aria-label={`${name}${playable ? ', can play' : ''}`}
+      aria-label={`${name}${playable ? `, ${canPlay}` : ''}`}
       tabIndex={-1}
       disabled={disabled}
       onClick={() => onTap(id)}
@@ -157,7 +161,7 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
 
 export function WhotView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
   const table = useWhot(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, whotEvents);
+  const { events, seq } = useGameEvents(state, whotEvents, 'card');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, WHOT_ID);
@@ -174,11 +178,12 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
   const backW = Math.max(14, Math.round(cardW * 0.32));
 
   const top = state.pile[state.pile.length - 1];
+  const pileRef = useLand<HTMLDivElement>(state.pile.length);
   const disabled = paused || ended || table.locked || state.over || state.turn !== 0;
   const status = whotStatus(state, table, labels);
   const picked = findEvent(events, 'cardsPicked');
   const lastCard = findEvent(events, 'lastCard');
-  const marketLabel = state.pending ? labels.whotPickCards.replace('{n}', String(state.pending.count)) : labels.whotGoToMarket;
+  const marketLabel = state.pending ? fmt(labels, labels.whotPickCards, { n: state.pending.count }) : labels.whotGoToMarket;
   const news = table.since
     .map((e) => (e.kind === 'tender' ? labels.whotTender : whotEntryText(state, e, labels)))
     .filter((t): t is string => !!t)
@@ -210,8 +215,8 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
                 </div>
               ))}
             </div>
-            <div aria-label={`${h.length} ${labels.cards}`} style={{ ...typeStyle(theme, theme.typography.body), color: onLast ? c.warning : c.text, fontWeight: 700 }}>
-              {onLast ? labels.whotLastCard.replace('{who}', '').trim() : `${h.length} ${labels.cards.toLowerCase()}`}
+            <div aria-label={fmt(labels, labels.a11yCardCount, { n: h.length })} style={{ ...typeStyle(theme, theme.typography.body), color: onLast ? c.warning : c.text, fontWeight: 700 }}>
+              {onLast ? labels.whotLastCard.replace('{who}', '').trim() : fmt(labels, labels.a11yCardCount, { n: h.length })}
             </div>
           </div>
         );
@@ -226,7 +231,7 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
           type="button"
           className="sg-wh-card"
           data-testid="whot-market"
-          aria-label={`${marketLabel}, ${state.stock.length} ${labels.cards.toLowerCase()}`}
+          aria-label={`${marketLabel}, ${fmt(labels, labels.a11yCardCount, { n: state.stock.length })}`}
           disabled={disabled || table.calling !== null}
           onClick={table.goToMarket}
           style={{
@@ -249,9 +254,9 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
         </div>
       </div>
       <div style={stack(6, { alignItems: 'center' })}>
-        <Pop trigger={state.pile.length}>
+        <div ref={pileRef}>
           <Card id={top} name={whotCardName(top, labels)} width={pileW} theme={theme} ink={ink} playable={false} dim={false} cursor={false} disabled testId="whot-pile" />
-        </Pop>
+        </div>
         <div style={row(4, { ...typeStyle(theme, theme.typography.caption), color: c.textMuted, fontWeight: 700, minHeight: 18, alignItems: 'center' })}>
           {state.call ? (
             <>
@@ -307,6 +312,7 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
       >
         {table.hand.map((id, k) => (
           <Card
+            canPlay={labels.a11yCanPlay}
             key={id}
             id={id}
             name={whotCardName(id, labels)}

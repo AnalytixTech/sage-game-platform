@@ -238,3 +238,71 @@ function ConfettiPiece({ piece, fall }: { piece: { x: number; drift: number; spi
     />
   );
 }
+
+/**
+ * A piece or card landing: when `present` turns true the child drops in and settles. `from` is
+ * where it comes from: 'above' (the computer's side), 'below' (yours) or 'none' (just grows in).
+ */
+export function Land({
+  present,
+  from = 'none',
+  delay = 0,
+  children,
+  style,
+}: {
+  /** A boolean lands when it turns true; any other value (a card id) lands whenever it changes. */
+  present: boolean | string | number;
+  from?: 'above' | 'below' | 'none';
+  delay?: number;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const motion = useMotion();
+  const t = useRef(new Animated.Value(1)).current;
+  const was = useRef(present);
+  useEffect(() => {
+    const arrived = typeof present === 'boolean' ? present && !was.current : present !== was.current;
+    was.current = present;
+    if (!arrived || motion.reduced) return;
+    t.setValue(0);
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.spring(t, { toValue: 1, tension: motion.spring.tension, friction: motion.spring.friction, useNativeDriver: true }),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [present]);
+  const dy = from === 'above' ? -14 : from === 'below' ? 14 : 0;
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: t.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+          transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A small bump when `value` goes up (seeds dropping into a pit), after `delay` ms. */
+export function Bump({ value, delay = 0, children, style }: { value: number; delay?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const motion = useMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const prev = useRef(value);
+  useEffect(() => {
+    const up = value > prev.current;
+    prev.current = value;
+    if (!up || motion.reduced) return;
+    scale.setValue(1);
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.timing(scale, { toValue: 1.12, duration: motion.ms('fast'), easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 1, duration: motion.ms('fast'), easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>;
+}

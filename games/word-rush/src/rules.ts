@@ -60,6 +60,26 @@ export function wordForPath(state: Pick<WordRushState, 'size' | 'grid'>, path: r
 export const wordRushRules: GameRules<WordRushRulesConfig, WordRushState, WordRushAction, WordGameResult> = {
   gameId: WORD_RUSH_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'size',
+      label: 'Board',
+      choices: [
+        { value: 4, label: '4×4' },
+        { value: 5, label: '5×5' },
+      ],
+    },
+    {
+      key: 'durationSeconds',
+      label: 'Time',
+      presets: true,
+      choices: [
+        { value: 60, label: '1 min' },
+        { value: 90, label: '1½ min' },
+        { value: 180, label: '3 min' },
+      ],
+    },
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -131,6 +151,11 @@ export const wordRushRules: GameRules<WordRushRulesConfig, WordRushState, WordRu
   isOver: (state) => state.timeUp,
   score: (state) => state.score,
   progress: (state) => Math.min(1, state.elapsedMs / state.durationMs),
+
+  achievements: [
+    { id: 'word_rush_twenty', name: 'Word hoard', description: 'Find 20 words in one game', earned: (r) => r.wordsFound >= 20 },
+    { id: 'word_rush_long', name: 'Long word', description: 'Find a word of 7 letters or more', earned: (r) => (r.longestWord?.length ?? 0) >= 7 },
+  ],
 
   result: (state) => ({
     wordsFound: state.found.length,

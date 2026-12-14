@@ -1,15 +1,16 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { PlayableRuntime } from '@sagegames/core';
-import { CompletionResult } from '@sagegames/types';
+import { CompletionResult, SessionChallenge } from '@sagegames/types';
 import {
   alpha,
   chosenOptions,
+  introChoices,
   formatClock,
   gameAccent,
-  gameGlyph,
   GameOption,
   GamePlugin,
+  hasGuide,
   mix,
   RenderOverride,
   reviewStat,
@@ -21,8 +22,15 @@ import {
   useRuntimeSnapshot,
   useSage,
   useRuntimeDispatch,
+  choiceName,
+  optionName,
+  challengeLine,
+  shareMessage,
+  ShareOptions,
+  useSessionChallenge,
 } from '@sagegames/react-headless';
-import {
+import { PracticeToggle } from './ui/ProgressViews';
+import { BoardDirection, directionStyle,
   Body,
   Button,
   Card,
@@ -41,6 +49,8 @@ import {
 } from './ui/primitives';
 import { ResultView } from './ui/ResultView';
 import { RenderReview, ReviewView } from './ui/ReviewView';
+import { TileArt } from './ui/TileArt';
+import { HowToPlay } from './HowToPlay';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   /** Called when the player taps Close (on the result or error screen). */
@@ -54,10 +64,21 @@ export interface GameLauncherProps extends UseLauncherOptions {
   /** 3-2-1 before timed games (Quiz, Word Rush). Default true. */
   showCountdown?: boolean;
   /**
-   * Let the player pick the game's options (level, rule set) on the intro card. Needs `getSession`:
-   * a pick calls it again with `{ config }`, which your backend passes to the session API.
+   * The player's choices on the intro card. Needs `getSession`: a pick calls it again with
+   * `{ config }`, which your backend passes to the session API. By default players pick the level
+   * of every game against the computer; true adds the game's other choices (rule set, board size),
+   * false hides them all.
    */
   gameOptions?: boolean;
+  /**
+   * Show a Practice switch on the intro card. Needs `getSession`: switching it on calls it again
+   * with `{ practice: true }`, and your backend creates the session with `ranked: false`.
+   */
+  practiceMode?: boolean;
+  /** Show "Challenge a friend" on the result screen; you build the link it shares. */
+  share?: ShareOptions;
+  /** "How to play" on the intro card of the two-player games: steps above a practice board. Default true. */
+  howToPlay?: boolean;
   /** Replace or wrap the intro card (receives the default element). */
   renderIntro?: RenderOverride<{ plugin: GamePlugin; play: () => void }>;
   /** Replace or wrap the result screen. */
@@ -84,6 +105,7 @@ export function GameLauncher(props: GameLauncherProps) {
   const { state, plugin } = launcher;
   const c = theme.colors;
   const [counting, setCounting] = useState(false);
+  const [guiding, setGuiding] = useState(false);
 
   // Pause when the app goes to the background (games that allow pausing).
   useEffect(() => {
@@ -95,6 +117,7 @@ export function GameLauncher(props: GameLauncherProps) {
   }, [launcher.pause]);
 
   const timed = !!plugin && !plugin.rules.limits.allowPause;
+  const challenge = useSessionChallenge(state.session, state.play?.challengeId, launcher.view === 'result');
   const play = () => (timed && props.showCountdown !== false ? setCounting(true) : launcher.begin());
 
   let body: ReactNode;
@@ -112,8 +135,10 @@ export function GameLauncher(props: GameLauncherProps) {
             }}
           />
         );
+      } else if (plugin && guiding) {
+        body = <HowToPlay plugin={plugin} config={parsedConfig(plugin, state.play?.config)} onDone={() => setGuiding(false)} />;
       } else if (plugin) {
-        const choices = props.gameOptions && launcher.canPlayAgain && plugin.options?.length ? plugin.options : undefined;
+        const choices = introChoices(plugin, props.gameOptions, launcher.canPlayAgain);
         const intro = (
           <IntroCard
             plugin={plugin}
@@ -122,6 +147,9 @@ export function GameLauncher(props: GameLauncherProps) {
             options={choices}
             chosen={choices ? chosenOptions(choices, parsedConfig(plugin, state.play?.config)) : undefined}
             onChoose={(key, value) => void launcher.choose({ [key]: value })}
+            practice={props.practiceMode && launcher.canPlayAgain && !state.play?.challengeId ? { on: launcher.practice, set: (on) => void launcher.setPractice(on) } : undefined}
+            challenge={challenge}
+            onHowToPlay={props.howToPlay !== false && hasGuide(plugin.rules.gameId) ? () => setGuiding(true) : undefined}
           />
         );
         body = props.renderIntro ? props.renderIntro({ plugin, play }, intro) : intro;
@@ -148,9 +176,16 @@ export function GameLauncher(props: GameLauncherProps) {
           title={plugin?.title ?? ''}
           gameId={plugin?.rules.gameId}
           session={state.session}
-          showLeaderboard={props.showLeaderboard !== false}
+          showLeaderboard={props.showLeaderboard !== false && !state.play?.practice && !state.play?.challengeId}
           onPlayAgain={launcher.canPlayAgain ? launcher.playAgain : undefined}
           onClose={props.onClose}
+          practice={!!state.play?.practice}
+          challenge={challenge}
+          onShare={
+            props.share && state.result?.status === 'verified' && !state.play?.practice
+              ? async () => shareMessage(labels, props.share!, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
+              : undefined
+          }
         />
       );
       body =
@@ -179,7 +214,7 @@ export function GameLauncher(props: GameLauncherProps) {
 
   return (
     <ScrollView
-      style={[{ flex: 1, backgroundColor: c.background }, props.style]}
+      style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.lg }}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={launcher.view !== 'playing' || plugin?.input !== 'drag'}
@@ -203,12 +238,13 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
 function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
-  const { theme } = useSage();
+  const { theme, labels } = useSage();
+  const name = optionName(labels, option);
   const c = theme.colors;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{option.label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={option.label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{name}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={name} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {option.choices.map((ch) => {
           const on = ch.value === value;
           return (
@@ -218,7 +254,7 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               aria-checked={on}
-              accessibilityLabel={`${option.label}: ${ch.label}`}
+              accessibilityLabel={`${name}: ${choiceName(labels, option.key, ch)}`}
               onPress={() => !on && onChoose(option.key, ch.value)}
               hitSlop={4}
               style={{
@@ -231,11 +267,46 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
                 backgroundColor: on ? alpha(accent, 0.16) : 'transparent',
               }}
             >
-              <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: on ? '700' : '500' }]}>{ch.label}</Text>
+              <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: on ? '700' : '500' }]}>{choiceName(labels, option.key, ch)}</Text>
             </Pressable>
           );
         })}
       </View>
+    </View>
+  );
+}
+
+/** The player's Animations switch: on or off, remembered for them. Shown on the intro card and pause screen. */
+export function AnimationToggle({ accent }: { accent?: string }) {
+  const { theme, labels, animations, setAnimations } = useSage();
+  const motion = useMotion();
+  const c = theme.colors;
+  const on = animations ?? !motion.reduced;
+  const color = accent ?? c.primary;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{labels.animations}</Text>
+      <Pressable
+        testID="animations-toggle"
+        accessibilityRole="switch"
+        accessibilityLabel={labels.animations}
+        accessibilityState={{ checked: on }}
+        onPress={() => setAnimations(!on)}
+        hitSlop={4}
+        style={{
+          minHeight: 36,
+          minWidth: 64,
+          paddingHorizontal: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: theme.radii.pill,
+          borderWidth: 1.5,
+          borderColor: on ? color : c.border,
+          backgroundColor: on ? alpha(color, 0.16) : 'transparent',
+        }}
+      >
+        <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: '700' }]}>{on ? labels.animationsOn : labels.animationsOff}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -247,6 +318,9 @@ function IntroCard({
   options,
   chosen,
   onChoose,
+  practice,
+  challenge,
+  onHowToPlay,
 }: {
   plugin: GamePlugin;
   timed: boolean;
@@ -254,6 +328,9 @@ function IntroCard({
   options?: ReadonlyArray<GameOption>;
   chosen?: Record<string, string | number>;
   onChoose?: (key: string, value: string | number) => void;
+  practice?: { on: boolean; set: (on: boolean) => void };
+  challenge?: SessionChallenge | null;
+  onHowToPlay?: () => void;
 }) {
   const { theme, labels } = useSage();
   const Custom = useSlot('IntroCard');
@@ -267,7 +344,7 @@ function IntroCard({
         <Text style={{ position: 'absolute', top: 14, left: 20, fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>✦</Text>
         <Text style={{ position: 'absolute', bottom: 18, right: 26, fontSize: 26, color: 'rgba(255,255,255,0.35)' }}>✦</Text>
         <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 46 }}>{gameGlyph(plugin.rules.gameId)}</Text>
+          <TileArt gameId={plugin.rules.gameId} size={54} />
         </View>
       </View>
       <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
@@ -275,10 +352,19 @@ function IntroCard({
         <Body muted>{plugin.instructions}</Body>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip label={timed ? labels.timed : labels.pauseAnytime} color={accent} icon={<Icon name="clock" size={11} color={accent} />} />
-          <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={11} color={c.success} />} />
+          {practice?.on ? (
+            <Chip label={labels.practiceChip} tone="neutral" />
+          ) : (
+            <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={11} color={c.success} />} />
+          )}
+          {challenge && <Chip label={challenge.challenge.kind === 'daily' ? labels.dailyChallenge : challengeLine(labels, challenge) ?? labels.challengeFriend} color={accent} icon={<Icon name="trophy" size={11} />} />}
         </View>
-        {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {/* A challenge sets its own options. */}
+        {!challenge && options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {practice && <PracticeToggle on={practice.on} accent={accent} onChange={practice.set} />}
+        <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onPress={onPlay} style={{ marginTop: 4 }} />
+        {onHowToPlay && <Button variant="ghost" label={labels.howToPlay} onPress={onHowToPlay} testID="how-to-play-open" />}
       </View>
     </Surface>
   );
@@ -333,7 +419,7 @@ function LauncherReview({
   const View_ = plugin.View;
   const board = (
     <View style={boardStyle}>
-      <View_ state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />
+      <BoardDirection><View_ state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>
     </View>
   );
   const status =
@@ -384,7 +470,7 @@ function PlayingView({
   ) : hideChrome ? null : (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }, headerStyle]}>
       <View style={[{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, gradientStyle([accent, mix(accent, c.surface, 0.4)])]}>
-        <Text style={{ fontSize: 20 }}>{gameGlyph(plugin.rules.gameId)}</Text>
+        <TileArt gameId={plugin.rules.gameId} size={26} />
       </View>
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.heading), { color: c.text, fontSize: 17 }]}>
@@ -408,7 +494,7 @@ function PlayingView({
       {header}
 
       <View style={boardStyle}>
-        <View_
+        <BoardDirection><View_
           state={snap.state}
           dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
@@ -416,7 +502,7 @@ function PlayingView({
           ended={snap.ended}
           theme={theme}
           labels={labels}
-        />
+        /></BoardDirection>
         {(snap.paused || confirmQuit) && (
           <View
             style={{
@@ -448,6 +534,7 @@ function PlayingView({
                       <Heading>{labels.paused}</Heading>
                     </View>
                     <Button label={labels.resume} icon="play" onPress={launcher.resume} />
+                    <AnimationToggle />
                   </>
                 )}
               </Surface>

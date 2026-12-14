@@ -37,6 +37,7 @@ data
 # Not used by the image
 supabase
 tools
+!tools/build
 test
 compose*.yml
 Dockerfile*

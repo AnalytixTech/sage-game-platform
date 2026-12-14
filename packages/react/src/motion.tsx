@@ -216,3 +216,52 @@ export function Confetti({ fire, count = 42, colors }: { fire: unknown; count?: 
     </div>
   );
 }
+
+/**
+ * A piece or card landing: when `present` turns true (a piece arrives on a square), or changes
+ * when it isn't a boolean (the card on the pile), the element drops in and settles. Attach the returned ref to the piece. `from` is where it
+ * comes from: 'above' (the computer's side), 'below' (yours) or 'none' (just grows in).
+ */
+export function useLand<T extends HTMLElement>(present: boolean | string | number, opts: { from?: 'above' | 'below' | 'none'; delay?: number } = {}): React.RefObject<T> {
+  const motion = useMotion();
+  const ref = useRef<T>(null);
+  const was = useRef(present);
+  useEffect(() => {
+    // A boolean lands when it turns true; any other value (a card id) lands whenever it changes.
+    const arrived = typeof present === 'boolean' ? present && !was.current : present !== was.current;
+    was.current = present;
+    if (!arrived || motion.reduced) return;
+    const dy = opts.from === 'above' ? -14 : opts.from === 'below' ? 14 : 0;
+    ref.current?.animate?.(
+      [
+        { transform: `translateY(${dy}px) scale(0.55)`, opacity: 0 },
+        { transform: 'translateY(0) scale(1.08)', opacity: 1, offset: 0.65 },
+        { transform: 'translateY(0) scale(1)', opacity: 1 },
+      ],
+      { duration: Math.max(1, motion.ms('base')), delay: opts.delay ?? 0, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'backwards' }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [present]);
+  return ref;
+}
+
+/**
+ * A small bump when `value` goes up (seeds dropping into a pit), after `delay` ms so a whole
+ * sowing move ripples from pit to pit.
+ */
+export function useBump<T extends HTMLElement>(value: number, delay = 0): React.RefObject<T> {
+  const motion = useMotion();
+  const ref = useRef<T>(null);
+  const prev = useRef(value);
+  useEffect(() => {
+    const up = value > prev.current;
+    prev.current = value;
+    if (!up || motion.reduced) return;
+    ref.current?.animate?.(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: 0.4 }, { transform: 'scale(1)' }],
+      { duration: Math.max(1, motion.ms('base')), delay, easing: 'ease-out' }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return ref;
+}

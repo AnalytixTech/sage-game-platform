@@ -16,7 +16,7 @@ export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: 
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.plies, FANO_LAYOUT);
   const stop = useCallback(() => dispatch('STOP', {}), [dispatch]);
-  const { events, seq } = useGameEvents(state, fanoronaEvents);
+  const { events, seq } = useGameEvents(state, fanoronaEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, FANO_ID);
@@ -67,6 +67,7 @@ export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: 
 
   const board = width ? (
     <PointBoard
+      labels={labels}
       testId="fano"
       boardRef={room.board}
       layout={FANO_LAYOUT}

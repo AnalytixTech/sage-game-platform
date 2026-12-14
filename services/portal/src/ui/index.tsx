@@ -36,6 +36,7 @@ const PATHS: Record<string, string> = {
   refresh: 'M20 12a8 8 0 11-2.3-5.7M20 4v5h-5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  team: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20a7 7 0 0114 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 014 6',
   phone: 'M7 2h10v20H7zM11 18h2',
   monitor: 'M2 4h20v13H2zM8 21h8M12 17v4',
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',

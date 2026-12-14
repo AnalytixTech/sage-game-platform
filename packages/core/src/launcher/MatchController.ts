@@ -403,7 +403,7 @@ export class MatchController {
   }
 }
 
-function friendlyError(code: string, fallback: string): string {
+export function friendlyError(code: string, fallback: string): string {
   switch (code) {
     case 'invalid_token':
     case 'token_expired':

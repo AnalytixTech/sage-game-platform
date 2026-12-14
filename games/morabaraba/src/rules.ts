@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const MORABARABA_GAME_ID = 'game_morabaraba_001';
 
@@ -314,6 +314,7 @@ function ply(state: MoraState, side: MoraSide, path: MoraPath): MoraState {
 export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraResult> = {
   gameId: MORABARABA_GAME_ID,
   rulesVersion: 1,
+  options: [LEVEL_RULES_OPTION],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -392,6 +393,12 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, (state.captured[0] + state.captured[1]) / 20 + state.placed[0] / 60)),
 
+  achievements: [
+    { id: 'morabaraba_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'morabaraba_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'morabaraba_flawless', name: 'Flawless', description: 'Win without losing a piece', earned: (r) => r.outcome === 'win' && r.lost === 0 },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, captured: state.captured[0], lost: state.captured[1], level: state.level }),
 
   limits: {
@@ -405,6 +412,33 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const path = action.payload.path;
+      if (!moraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      const before = state.captured[0] + state.captured[1];
+      let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
+      if (next.over) return { state: next, turnOver: true };
+      if (next.placed[0] === MORA_PIECES && next.placed[1] === MORA_PIECES) {
+        // Positions are kept with whose turn it is: O when the opponent is to move.
+        const key = `O${positionKey(next.board)}`;
+        const repeats = next.seen.filter((k) => k === key).length;
+        next = { ...next, seen: [...next.seen, key] };
+        if (repeats >= 2) return { state: { ...next, over: true, outcome: 'draw', endReason: 'repetition' }, turnOver: true };
+        const threeEach = count(next.board, 1) === 3 && count(next.board, -1) === 3;
+        const quiet = threeEach && next.captured[0] + next.captured[1] === before ? next.quiet + 1 : 0;
+        next = { ...next, quiet };
+        // Solo counts rounds; here each player's move counts, so the limit is doubled.
+        if (quiet >= MORA_THREE_EACH_MOVES * 2) return { state: { ...next, over: true, outcome: 'draw', endReason: 'three_each' }, turnOver: true };
+      }
+      if (next.plies >= MORA_MAX_MOVES * 2) next = { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+      return { state: next, turnOver: true };
+    },
+    flip: flipMorabaraba,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight points. */
@@ -414,3 +448,17 @@ export function moraPlayerMoves(state: MoraState): MoraPath[] {
 
 /** True while the player is still placing pieces. */
 export const moraPlacing = (state: MoraState) => placing(state.placed, 1);
+
+/** The game from the other player's side: the colours swap. */
+export function flipMorabaraba(state: MoraState): MoraState {
+  const flipKey = (k: string) => k.replace(/[02OY]/g, (ch) => ({ '0': '2', '2': '0', O: 'Y', Y: 'O' })[ch] as string);
+  return {
+    ...state,
+    board: state.board.map((c) => (c === 0 ? 0 : -c)) as MoraCell[],
+    placed: [state.placed[1], state.placed[0]],
+    captured: [state.captured[1], state.captured[0]],
+    seen: state.seen.map(flipKey),
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}

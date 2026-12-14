@@ -175,8 +175,10 @@ const JSON_COLUMNS = new Set([
   'questions',
   'payload',
   'standings',
+  'action',
+  'progress',
 ]);
-const BOOLEAN_COLUMNS = new Set(['is_test', 'is_valid', 'is_enabled', 'allow_join']);
+const BOOLEAN_COLUMNS = new Set(['is_test', 'is_valid', 'is_enabled', 'allow_join', 'ranked', 'allow_spectators']);
 
 /**
  * Reads come back the same everywhere: `*_at` columns as Date (SQLite stores ISO text), booleans

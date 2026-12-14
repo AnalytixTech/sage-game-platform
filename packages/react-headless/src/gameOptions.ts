@@ -1,4 +1,7 @@
-/** The intro-card choices for the African games, shared by the web and React Native plugins. */
+/**
+ * The intro-card choices for the African games. The games now declare these in their rules
+ * (`rules.options`), and the plugins read them from there; these stay for hosts that import them.
+ */
 import { GameOption, LEVEL_OPTION } from './plugin';
 
 export const AYO_OPTIONS: ReadonlyArray<GameOption> = [

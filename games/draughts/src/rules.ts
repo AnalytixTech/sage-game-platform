@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const DRAUGHTS_GAME_ID = 'game_draughts_001';
 
@@ -442,6 +442,21 @@ function ply(state: DraughtsState, side: DraughtsSide, move: DraughtsMove): Drau
 export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAction, DraughtsResult> = {
   gameId: DRAUGHTS_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'rules',
+      label: 'Rules',
+      choices: [
+        { value: 'african', label: 'African 10×10' },
+        { value: 'ghanaian', label: 'Ghanaian 10×10' },
+        { value: 'tanzanian', label: 'Tanzanian 8×8' },
+        { value: 'kenyan', label: 'Kenyan 8×8' },
+        { value: 'mozambican', label: 'Mozambican 8×8' },
+        { value: 'international', label: 'International 10×10' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -505,6 +520,12 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
 
   progress: (state) => (state.over ? 1 : Math.min(0.99, Math.max(state.captured[0], state.captured[1]) / piecesPerSide(state.size))),
 
+  achievements: [
+    { id: 'draughts_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'draughts_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'draughts_flawless', name: 'Flawless', description: 'Win without losing a piece', earned: (r) => r.outcome === 'win' && r.piecesLost === 0 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? 'draw',
     piecesCaptured: state.captured[0],
@@ -525,7 +546,32 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const key = moveKey(action.payload);
+      const move = legalMoves(state.board, state.size, 1, DRAUGHTS_RULES[state.rules]).find((m) => moveKey(m) === key);
+      if (!move) return null;
+      return { state: ply({ ...state, moves: state.moves + 1 }, 1, move), turnOver: true };
+    },
+    flip: flipDraughts,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/** The board turned round for the other player: squares rotate half a turn and the colours swap. */
+export function flipDraughts(state: DraughtsState): DraughtsState {
+  const last = state.board.length - 1;
+  const sq = (i: number) => last - i;
+  return {
+    ...state,
+    board: state.board.map((_, i) => (state.board[sq(i)] === 0 ? 0 : -state.board[sq(i)]) as DraughtsPiece),
+    captured: [state.captured[1], state.captured[0]],
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by), from: sq(m.from), path: m.path.map(sq), captured: m.captured.map(sq) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight squares. */
 export function draughtsPlayerMoves(state: DraughtsState): DraughtsMove[] {

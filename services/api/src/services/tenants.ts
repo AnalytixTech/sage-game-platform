@@ -12,6 +12,8 @@ export interface TenantSummary {
   role: 'owner' | 'admin';
   gameIds: string[];
   webhookUrl: string | null;
+  /** IANA zone for calendar leaderboard periods and daily challenges. */
+  timeZone: string;
   createdAt: string;
 }
 
@@ -68,7 +70,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
   const rows = await q
     .selectFrom('sagegames_tenants as t')
     .innerJoin('sagegames_tenant_members as m', 'm.tenant_id', 't.id')
-    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.created_at'])
+    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.created_at'])
     .where('m.user_id', '=', userId)
     .orderBy('t.created_at')
     .orderBy('t.id')
@@ -92,6 +94,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
     role: r.role,
     gameIds: access.filter((a) => a.tenant_id === r.id).map((a) => a.game_id),
     webhookUrl: r.webhook_url,
+    timeZone: r.time_zone,
     createdAt: r.created_at.toISOString(),
   }));
 }
@@ -267,4 +270,86 @@ export async function usage(q: Db, tenantId: string, days: number, now: Date) {
     .orderBy(day)
     .execute();
   return rows.map((r) => ({ day: r.day, sessions: Number(r.sessions), completed: Number(r.completed), verified: Number(r.verified ?? 0) }));
+}
+
+/**
+ * What players played over the last days: per game and per rule set and level, with unique
+ * players, how many games were finished, and how many results were rejected (a log that failed
+ * the replay) or flagged (verified but kept off boards, for example suspiciously fast play).
+ */
+export async function usageBreakdown(q: Db, tenantId: string, days: number, now: Date) {
+  const since = new Date(now.getTime() - days * 24 * 3600 * 1000);
+  const rows = await q
+    .selectFrom('sagegames_game_sessions as s')
+    .leftJoin('sagegames_game_results as r', 'r.session_id', 's.id')
+    .select((eb) => [
+      's.game_id as gameId',
+      's.variant as variant',
+      eb.fn.count<number>('s.id').as('sessions'),
+      sql<number>`sum(case when ${sql.ref('s.status')} <> 'created' then 1 else 0 end)`.as('started'),
+      eb.fn.count<number>('r.id').as('completed'),
+      sql<number>`sum(case when ${sql.ref('r.is_valid')} then 1 else 0 end)`.as('verified'),
+      sql<number>`sum(case when ${sql.ref('r.status')} = 'rejected' then 1 else 0 end)`.as('rejected'),
+      sql<number>`sum(case when ${sql.ref('r.status')} = 'verified' and not ${sql.ref('r.is_valid')} and not ${sql.ref('r.is_test')} then 1 else 0 end)`.as('flagged'),
+      sql<number>`count(distinct ${sql.ref('s.external_user_id')})`.as('players'),
+    ])
+    .where('s.tenant_id', '=', tenantId)
+    .where('s.created_at', '>=', since)
+    .groupBy(['s.game_id', 's.variant'])
+    .execute();
+
+  const players = async (groupByGame: boolean) =>
+    q
+      .selectFrom('sagegames_game_sessions as s')
+      .select((eb) => [
+        ...(groupByGame ? (['s.game_id as gameId'] as const) : []),
+        eb.fn.count<number>('s.external_user_id').distinct().as('players'),
+      ])
+      .where('s.tenant_id', '=', tenantId)
+      .where('s.created_at', '>=', since)
+      .$if(groupByGame, (b) => b.groupBy('s.game_id'))
+      .execute();
+
+  type Counts = { sessions: number; started: number; completed: number; verified: number; rejected: number; flagged: number };
+  const counts = (r: Record<string, unknown>): Counts => ({
+    sessions: Number(r.sessions ?? 0),
+    started: Number(r.started ?? 0),
+    completed: Number(r.completed ?? 0),
+    verified: Number(r.verified ?? 0),
+    rejected: Number(r.rejected ?? 0),
+    flagged: Number(r.flagged ?? 0),
+  });
+  const add = (a: Counts, b: Counts): Counts => ({
+    sessions: a.sessions + b.sessions,
+    started: a.started + b.started,
+    completed: a.completed + b.completed,
+    verified: a.verified + b.verified,
+    rejected: a.rejected + b.rejected,
+    flagged: a.flagged + b.flagged,
+  });
+  const zero: Counts = { sessions: 0, started: 0, completed: 0, verified: 0, rejected: 0, flagged: 0 };
+  // Share of started games that were finished (0..1); null before any game started.
+  const rate = (c: Counts) => (c.started ? Math.round((c.completed / c.started) * 1000) / 1000 : null);
+
+  const perGamePlayers = new Map((await players(true)).map((r) => [String((r as { gameId: string }).gameId), Number(r.players)]));
+  const byGame = new Map<string, Counts>();
+  for (const r of rows) byGame.set(r.gameId, add(byGame.get(r.gameId) ?? zero, counts(r)));
+  const totals = [...byGame.values()].reduce(add, zero);
+  const totalPlayers = Number((await players(false))[0]?.players ?? 0);
+
+  return {
+    totals: { ...totals, players: totalPlayers, completionRate: rate(totals) },
+    games: [...byGame.entries()]
+      .map(([gameId, c]) => ({ gameId, ...c, players: perGamePlayers.get(gameId) ?? 0, completionRate: rate(c) }))
+      .sort((a, b) => b.sessions - a.sessions || a.gameId.localeCompare(b.gameId)),
+    variants: rows
+      .filter((r) => r.variant !== null)
+      .map((r) => ({ gameId: r.gameId, variant: r.variant as string, ...counts(r), players: Number(r.players), completionRate: rate(counts(r)) }))
+      .sort((a, b) => b.sessions - a.sessions || a.gameId.localeCompare(b.gameId) || a.variant.localeCompare(b.variant)),
+  };
+}
+
+/** Set the app's time zone (an IANA name such as Africa/Lagos). */
+export async function setTimeZone(q: Db, tenantId: string, timeZone: string, now: Date): Promise<void> {
+  await q.updateTable('sagegames_tenants').set({ time_zone: timeZone, updated_at: now }).where('id', '=', tenantId).execute();
 }

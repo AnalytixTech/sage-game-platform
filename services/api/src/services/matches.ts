@@ -7,7 +7,8 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
-import { judge, recordResult, resolveGame } from './sessions';
+import { recordResult, resolveGame } from './sessions';
+import { inlineJudge, Judge, judgeJob, Verdict } from './judge';
 
 export interface MatchRow {
   id: string;
@@ -57,12 +58,13 @@ function seatExpiry(lobbyExpiresAt: Date, rules: AnyGameRules, config: unknown):
   return new Date(lobbyExpiresAt.getTime() + rules.limits.maxDurationMs(config) + 15 * 60 * 1000);
 }
 
-async function addSeat(
+export async function addSeat(
   q: Db,
   match: Pick<MatchRow, 'id' | 'tenant_id' | 'is_test' | 'context_id' | 'game_id' | 'seed' | 'rules_version' | 'resolved_config'>,
   player: { externalUserId: string; displayName?: string },
   expiresAt: Date,
-  now: Date
+  now: Date,
+  joinedAt: Date = now
 ): Promise<string> {
   const sessionId = randomId('sess');
   // Placeholder token hash; a real token is minted when the host asks for one.
@@ -89,7 +91,7 @@ async function addSeat(
     .execute();
   await q
     .insertInto('sagegames_match_players')
-    .values({ match_id: match.id, external_user_id: player.externalUserId, session_id: sessionId, display_name: player.displayName ?? null, joined_at: now })
+    .values({ match_id: match.id, external_user_id: player.externalUserId, session_id: sessionId, display_name: player.displayName ?? null, joined_at: joinedAt })
     .execute();
   return sessionId;
 }
@@ -276,8 +278,18 @@ export async function finalizeMatch(
   standings: MatchStanding[],
   players: FinalPlayer[],
   elapsedMs: number,
-  now: Date
+  now: Date,
+  judgeWith: Judge = inlineJudge
 ): Promise<void> {
+  // Replay each finisher's log before taking any lock, so the checks can run in worker threads.
+  const verdicts = new Map<string, Verdict>();
+  for (const p of players) {
+    if (p.log === null) continue;
+    const session = await db.selectFrom('sagegames_game_sessions').select(['game_id', 'seed', 'resolved_config', 'status']).where('id', '=', p.sessionId).executeTakeFirst();
+    if (!session || session.status === 'completed') continue;
+    verdicts.set(p.sessionId, await judgeWith({ gameId: session.game_id, seed: session.seed, config: session.resolved_config, log: p.log, serverElapsedMs: elapsedMs + 5000 }));
+  }
+
   await db.transaction().execute(async (q) => {
     const match = await forUpdate(q, q.selectFrom('sagegames_matches').selectAll().where('id', '=', matchId)).executeTakeFirst();
     if (!match || match.status === 'finished') return;
@@ -294,7 +306,8 @@ export async function finalizeMatch(
       const session = await forUpdate(q, q.selectFrom('sagegames_game_sessions').selectAll().where('id', '=', p.sessionId)).executeTakeFirst();
       if (!session || session.status === 'completed') continue;
       // Replay what the server applied live, to store the result exactly like a solo game.
-      await recordResult(q, session, p.log, judge(session, p.log, elapsedMs + 5000), now);
+      const verdict = verdicts.get(p.sessionId) ?? judgeJob({ gameId: session.game_id, seed: session.seed, config: session.resolved_config, log: p.log, serverElapsedMs: elapsedMs + 5000 });
+      await recordResult(q, session, p.log, verdict, now);
     }
 
     await q
@@ -320,6 +333,8 @@ export async function abortStaleMatches(db: Db, now: Date): Promise<number> {
     .updateTable('sagegames_matches')
     .set({ status: 'aborted', finished_at: now })
     .where('status', 'in', ['countdown', 'in_progress'])
+    // Turn games live in the database (every move is stored), so a restart doesn't end them.
+    .where('kind', '=', 'race')
     .executeTakeFirst();
   return Number(result.numUpdatedRows);
 }

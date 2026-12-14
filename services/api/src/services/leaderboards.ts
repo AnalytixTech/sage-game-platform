@@ -1,6 +1,9 @@
 import { sql } from 'kysely';
 import { GamePlayerStats, Leaderboard, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
 import { Db } from '../db/db';
+import { periodStart } from './periods';
+
+export { periodStart } from './periods';
 
 export interface BoardFilter {
   tenantId: string;
@@ -8,28 +11,50 @@ export interface BoardFilter {
   period?: LeaderboardPeriod;
   /** Restrict to one chat, group or other host-defined context. */
   contextId?: string | null;
+  /** For today, this_week and this_month (IANA name; the app's zone, else UTC). */
+  timeZone?: string;
+  /** Only these sessions' results (a challenge board); otherwise every result for the game. */
+  challengeId?: string;
 }
 
-const DAY_MS = 24 * 3600 * 1000;
+const CALENDAR = new Set<LeaderboardPeriod>(['today', 'this_week', 'this_month']);
 
-export function periodStart(period: LeaderboardPeriod | undefined, now: Date): Date {
-  switch (period) {
-    case 'daily':
-      return new Date(now.getTime() - DAY_MS);
-    case 'weekly':
-      return new Date(now.getTime() - 7 * DAY_MS);
-    case 'monthly':
-      return new Date(now.getTime() - 30 * DAY_MS);
-    default:
-      return new Date(0);
-  }
+// ---- A short cache. Boards are recomputed from results, so a popular board asked for many times a
+// second (every player's result screen) is served from memory for a few seconds. A stored result
+// bumps its game's generation, which retires the cached boards for that game at once.
+
+const CACHE_TTL_MS = 5_000;
+const CACHE_MAX = 2_000;
+const generations = new Map<string, number>();
+type CacheEntry = { at: number; gen: number; value: unknown };
+// One cache per database handle, so two databases (tests, or two apps in one process) never share.
+const caches = new WeakMap<object, Map<string, CacheEntry>>();
+
+const genKey = (tenantId: string, gameId: string) => `${tenantId}|${gameId}`;
+
+/** Called whenever a result is stored: the game's cached boards are stale. */
+export function invalidateBoards(tenantId: string, gameId: string): void {
+  const k = genKey(tenantId, gameId);
+  generations.set(k, (generations.get(k) ?? 0) + 1);
+}
+
+async function cached<T>(db: object, tenantId: string, gameId: string, key: string, now: number, load: () => Promise<T>): Promise<T> {
+  let cache = caches.get(db);
+  if (!cache) caches.set(db, (cache = new Map()));
+  const gen = generations.get(genKey(tenantId, gameId)) ?? 0;
+  const hit = cache.get(key);
+  if (hit && hit.gen === gen && now - hit.at < CACHE_TTL_MS && now >= hit.at) return hit.value as T;
+  const value = await load();
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  cache.set(key, { at: now, gen, value });
+  return value;
 }
 
 /**
  * Best valid score per player (earliest achievement wins a tie with yourself). Window functions,
  * so it runs the same on Postgres, MySQL 8+ and SQLite 3.25+.
  */
-function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; contextId: string | null }) {
+function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; contextId: string | null; challengeId?: string }) {
   return sql`
     select external_user_id, display_name, score, completed_at
       from (
@@ -39,9 +64,15 @@ function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; conte
          where tenant_id = ${f.tenantId}
            and game_id = ${f.gameId}
            and is_valid = ${true}
+           and ranked = ${true}
            and status = 'verified'
            and completed_at >= ${f.since}
            ${f.contextId !== null ? sql`and context_id = ${f.contextId}` : sql``}
+           ${
+             f.challengeId !== undefined
+               ? sql`and session_id in (select id from ${sql.table('sagegames_game_sessions')} where tenant_id = ${f.tenantId} and challenge_id = ${f.challengeId})`
+               : sql``
+           }
       ) per_player
      where best_rank = 1`;
 }
@@ -61,7 +92,19 @@ export async function leaderboard(
   page: { limit: number; offset: number },
   now: Date
 ): Promise<Leaderboard & { contextId?: string }> {
-  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since: periodStart(filter.period, now), contextId: filter.contextId ?? null });
+  const timeZone = filter.timeZone ?? 'UTC';
+  const key = JSON.stringify([filter.tenantId, filter.gameId, filter.period ?? 'all_time', filter.contextId ?? null, timeZone, filter.challengeId ?? null, page.limit, page.offset]);
+  return cached(q, filter.tenantId, filter.gameId, key, now.getTime(), () => computeBoard(q, { ...filter, timeZone }, page, now));
+}
+
+async function computeBoard(
+  q: Db,
+  filter: BoardFilter & { timeZone: string },
+  page: { limit: number; offset: number },
+  now: Date
+): Promise<Leaderboard & { contextId?: string }> {
+  const since = periodStart(filter.period, now, filter.timeZone);
+  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since, contextId: filter.contextId ?? null, challengeId: filter.challengeId });
   // Ties share a rank; earlier achievers list first.
   const { rows } = await sql<BoardRow>`
     with best as (${best})
@@ -82,6 +125,7 @@ export async function leaderboard(
     gameId: filter.gameId,
     contextId: filter.contextId ?? undefined,
     period: filter.period ?? 'all_time',
+    ...(filter.period && CALENDAR.has(filter.period) ? { timeZone: filter.timeZone, periodStart: since.toISOString() } : {}),
     totalPlayers: total,
     entries: rows.map((r) => ({
       rank: Number(r.rank),
@@ -115,13 +159,17 @@ export async function playerStats(q: Db, tenantId: string, externalUserId: strin
     .where('external_user_id', '=', externalUserId)
     .execute();
 
-  const played = await q
+  // Games started (not only finished) per game: a session counts once it has been started.
+  const startedRows = await q
     .selectFrom('sagegames_game_sessions')
-    .select((eb) => eb.fn.countAll<number>().as('n'))
+    .select((eb) => ['game_id', eb.fn.countAll<number>().as('n')])
     .where('tenant_id', '=', tenantId)
     .where('external_user_id', '=', externalUserId)
     .where('status', '<>', 'created')
-    .executeTakeFirst();
+    .groupBy('game_id')
+    .execute();
+  const started = new Map(startedRows.map((r) => [r.game_id, Number(r.n)]));
+  const gamesPlayed = startedRows.reduce((sum, r) => sum + Number(r.n), 0);
 
   const perGameStats: Record<string, GamePlayerStats> = {};
   let gamesCompleted = 0;
@@ -131,9 +179,11 @@ export async function playerStats(q: Db, tenantId: string, externalUserId: strin
     const completed = Number(r.games_completed);
     gamesCompleted += completed;
     totalScore += total;
+    const startedHere = started.get(r.game_id) ?? 0;
+    started.delete(r.game_id);
     perGameStats[r.game_id] = {
       gameId: r.game_id,
-      gamesPlayed: completed,
+      gamesPlayed: Math.max(startedHere, completed),
       gamesCompleted: completed,
       totalScore: total,
       highestScore: Number(r.highest_score),
@@ -142,12 +192,23 @@ export async function playerStats(q: Db, tenantId: string, externalUserId: strin
     };
   }
 
+  // Games started but never finished (no valid result yet) still show how often they were played.
+  for (const [gameId, n] of started) {
+    perGameStats[gameId] = { gameId, gamesPlayed: n, gamesCompleted: 0, totalScore: 0, highestScore: 0, averageScore: 0, totalPlayTimeSeconds: 0 };
+  }
+
   return {
     externalUserId,
-    gamesPlayed: Number(played?.n ?? 0),
+    gamesPlayed,
     gamesCompleted,
     totalScore,
     averageScore: gamesCompleted > 0 ? totalScore / gamesCompleted : 0,
     perGameStats,
   };
+}
+
+/** The app's time zone for calendar boards (UTC when unset). */
+export async function appTimeZone(q: Db, tenantId: string): Promise<string> {
+  const row = await q.selectFrom('sagegames_tenants').select('time_zone').where('id', '=', tenantId).executeTakeFirst();
+  return row?.time_zone || 'UTC';
 }

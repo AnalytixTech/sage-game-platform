@@ -17,9 +17,16 @@ export interface CreateSessionV2Request {
   contextId?: string;
   config?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
+  /** 'daily': today's daily challenge for the game (leave config out). */
+  challenge?: 'daily';
+  /** Play a "beat my score" (or daily) challenge by id (leave config out). */
+  challengeId?: string;
+  /** False for practice: kept, never ranked, earns no progress. */
+  ranked?: boolean;
 }
 
 export interface CreateSessionV2Response extends SessionCredentials {
+  challengeId?: string;
   gameId: string;
   expiresAt: string;
   rulesVersion: number;
@@ -38,6 +45,12 @@ export interface PlayInfo {
   expiresAt: string;
   startedAt: string | null;
   serverNow: string;
+  /** False keeps the result off public boards (practice, solo Naija Whot, challenge games). */
+  ranked?: boolean;
+  /** A practice game: checked and kept, but not ranked and earns no progress. */
+  practice?: boolean;
+  /** The daily or "beat my score" challenge this game plays. */
+  challengeId?: string | null;
 }
 
 /** POST /v2/sessions/:id/complete: the server's verdict after replaying the action log. */
@@ -56,10 +69,123 @@ export interface CompletionResult<TResult = Record<string, unknown>> {
   /** All-time rank in the session's context (or game) when valid. */
   rank: number | null;
   completedAt: string;
+  /** Streak, XP and new badges from this game; null for practice and test games. */
+  progress?: ProgressGain | null;
+}
+
+/** A badge, from the game's rules or the platform's own (streaks, first game…). */
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  /** Null for platform badges. */
+  gameId: string | null;
+}
+
+/** What one game added to the player's progress. */
+export interface ProgressGain {
+  /** Days in a row with at least one counted game, in the app's time zone. */
+  streak: number;
+  bestStreak: number;
+  xp: number;
+  xpGained: number;
+  level: number;
+  levelUp: boolean;
+  xpToNextLevel: number;
+  /** A new highest score in this game. */
+  personalBest: boolean;
+  /** Badges earned for the first time. */
+  achievements: Achievement[];
+}
+
+/** GET /v2/users/:externalUserId/progress */
+export interface PlayerProgress {
+  externalUserId: string;
+  streak: number;
+  bestStreak: number;
+  lastPlayDay: string | null;
+  xp: number;
+  level: number;
+  xpToNextLevel: number;
+  achievements: Array<Achievement & { earnedAt: string; sessionId: string | null }>;
+}
+
+/** A daily or "beat my score" challenge. The seed is never sent. */
+export interface ChallengeView {
+  challengeId: string;
+  kind: 'daily' | 'friend';
+  gameId: string;
+  /** Daily: the day in the app's time zone (YYYY-MM-DD). */
+  day: string | null;
+  /** Beat my score: the score to beat. */
+  targetScore: number | null;
+  createdBy: { externalUserId: string; displayName: string | null } | null;
+  config: Record<string, unknown>;
+  expiresAt: string | null;
+}
+
+export interface ChallengeEntry {
+  rank: number;
+  externalUserId: string;
+  displayName: string | null;
+  score: number;
+  durationMs: number;
+  completedAt: string;
+}
+
+/** GET /v2/challenges/:id/leaderboard */
+export interface ChallengeBoard {
+  challenge: ChallengeView;
+  entries: ChallengeEntry[];
+}
+
+/** GET /v2/sessions/:id/challenge: the challenge, its board and where the player stands. */
+export interface SessionChallenge extends ChallengeBoard {
+  you: ChallengeEntry | null;
+  /** Beat my score: whether this game beat the target (null before it ends). */
+  beat: boolean | null;
 }
 
 export interface ApiErrorBody {
   error: string;
   code?: string;
   details?: unknown;
+}
+
+/** A tournament: a knockout or a league of Play a friend games (GET /v2/sessions/:id/tournament). */
+export interface TournamentView {
+  tournamentId: string;
+  name: string;
+  gameId: string;
+  format: 'knockout' | 'league';
+  status: 'open' | 'running' | 'finished' | 'cancelled';
+  config: Record<string, unknown>;
+  contextId: string | null;
+  maxPlayers: number;
+  roundHours: number;
+  currentRound: number;
+  totalRounds: number | null;
+  startsAt: string | null;
+  finishedAt: string | null;
+  winner: string | null;
+  players: {
+    rank: number;
+    externalUserId: string;
+    displayName: string | null;
+    seed: number;
+    points: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    eliminatedRound: number | null;
+  }[];
+  games: {
+    round: number;
+    slot: number;
+    players: [string | null, string | null];
+    matchId: string | null;
+    winner: string | null;
+    status: 'pending' | 'playing' | 'finished' | 'bye' | 'forfeit';
+    dueAt: string | null;
+  }[];
 }

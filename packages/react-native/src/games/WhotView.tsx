@@ -15,8 +15,10 @@ import {
   whotEvents,
   whotPlayerName,
   whotStatus,
+  defaultLabels,
+  fmt,
 } from '@sagegames/react-headless';
-import { FloatUp, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, Land, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const WHOT_ID = 'game_whot_001';
 const TABLE_MAX = 640;
@@ -65,6 +67,8 @@ export function WhotShapeMark({ shape, size, color }: { shape: WhotShape; size: 
 }
 
 interface CardProps {
+  /** Added to the name of a card that can be played. */
+  canPlay?: string;
   id: number;
   name: string;
   width: number;
@@ -78,7 +82,7 @@ interface CardProps {
 }
 
 /** One card face. Memoised so a move only redraws the cards that changed. */
-const Card = memo(function Card({ id, name, width, theme, ink, playable, dim, disabled, onTap, testID }: CardProps) {
+const Card = memo(function Card({ canPlay = defaultLabels.a11yCanPlay, id, name, width, theme, ink, playable, dim, disabled, onTap, testID }: CardProps) {
   const c = theme.colors;
   const card = WHOT_DECK[id];
   const height = Math.round(width * 1.4);
@@ -116,7 +120,7 @@ const Card = memo(function Card({ id, name, width, theme, ink, playable, dim, di
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${name}${playable ? ', can play' : ''}`}
+      accessibilityLabel={`${name}${playable ? `, ${canPlay}` : ''}`}
       accessibilityState={{ disabled: disabled || !playable }}
       disabled={disabled}
       onPress={() => onTap(id)}
@@ -148,7 +152,7 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
 
 export function WhotView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
   const table = useWhot(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, whotEvents);
+  const { events, seq } = useGameEvents(state, whotEvents, 'card');
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, WHOT_ID);
@@ -207,7 +211,7 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
         <Pressable
           testID="whot-market"
           accessibilityRole="button"
-          accessibilityLabel={`${marketLabel}, ${state.stock.length} ${labels.cards.toLowerCase()}`}
+          accessibilityLabel={`${marketLabel}, ${fmt(labels, labels.a11yCardCount, { n: state.stock.length })}`}
           accessibilityState={{ disabled: disabled || table.calling !== null }}
           disabled={disabled || table.calling !== null}
           onPress={table.goToMarket}
@@ -223,7 +227,9 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
       </View>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Pop trigger={state.pile.length}>
+          <Land present={state.pile.length}>
           <Card id={top} name={whotCardName(top, labels)} width={pileW} theme={theme} ink={ink} playable={false} dim={false} disabled testID="whot-pile" />
+          </Land>
         </Pop>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 18 }}>
           {state.call && <WhotShapeMark shape={state.call} size={14} color={ink} />}
@@ -259,6 +265,7 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
       <View testID="whot-hand" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap, rowGap: gap + 4, paddingTop: 8 }}>
         {table.hand.map((id) => (
           <Card
+            canPlay={labels.a11yCanPlay}
             key={id}
             id={id}
             name={whotCardName(id, labels)}

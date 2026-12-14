@@ -270,3 +270,18 @@ export function Body({ children, muted, center, style }: { children: ReactNode; 
     </Text>
   );
 }
+
+/**
+ * Keeps a game board laid out left to right in a right-to-left language (Arabic), so pits, rows
+ * and sowing directions stay where the rules put them.
+ */
+export function BoardDirection({ children }: { children: ReactNode }) {
+  const { labels } = useSage();
+  if (labels.direction !== 'rtl') return <>{children}</>;
+  return <View style={{ direction: 'ltr', alignSelf: 'stretch' }}>{children}</View>;
+}
+
+/** The writing direction of the labels, for a screen's outer view. */
+export function directionStyle(direction: 'ltr' | 'rtl'): ViewStyle | undefined {
+  return direction === 'rtl' ? { direction: 'rtl' } : undefined;
+}

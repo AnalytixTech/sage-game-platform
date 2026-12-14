@@ -113,3 +113,51 @@ The `match.finished` webhook carries `{ matchId, gameId, contextId, standings, f
 In Memory Match and Quiz Master battles the app never holds the answers. There's no seed or config on the device: the server plays the game and sends each player only what they're allowed to see (the cards they've turned over, a question's answer once they've answered it). A modified app can't peek at card faces or quiz answers, including answers from your own quiz banks. Flips and answers appear after one round trip to the server, usually well under a tenth of a second. `MatchLauncher` and `useMatch` handle this for you; nothing changes in your integration.
 
 Solo games still run on the device (with the server replaying every move), so a solo quiz's answers are on the phone. Use battles when the stakes are high.
+
+## Play a friend
+
+In a Play a friend game, two people play **one board** against each other: Ayo, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro or Fanorona. They can play live, or one move at a time over days. Every move is stored, so these games survive a restart and run on any number of API instances.
+
+```ts
+// Your backend: create the game, then give each player their seat.
+const match = await sage.post('/v2/matches', {
+  gameId: 'game_ayo_001',
+  kind: 'turns',
+  players: [{ externalUserId: 'ada', displayName: 'Ada' }, { externalUserId: 'tunde', displayName: 'Tunde' }],
+  turnTimeoutSec: 86400, // optional: a player who doesn't move within a day loses on time
+  allowSpectators: true, // optional: others can watch and send reactions
+});
+const seat = await sage.post(`/v2/matches/${match.matchId}/tokens`, { externalUserId: 'ada' });
+```
+
+```tsx
+// The player's app (web or React Native).
+<TurnGame seat={seat} onRematch={(next) => setSeat(next)} onClose={close} />
+```
+
+- The first player listed moves first. Each player sees their own side at the bottom, and the board only takes taps on their move.
+- `TurnGame` has resign, rematch and emoji reactions. A rematch swaps who moves first, and both players get the same rematch.
+- Watchers: `POST /v2/matches/:id/watch` gives a watch token for `<TurnGame watchToken={…} />`. Watchers see both players' moves, never their hidden cards.
+- Moves go over the `/v2/ws` socket when it's open and over HTTP otherwise (`POST /v2/sessions/:sessionId/turn/moves` with the seat token). Build your own screen with `useTurnGame`.
+- Results are ranked like any other game, and `match.finished` is sent when the game ends.
+
+## Tournaments
+
+A tournament is a knockout or a league of Play a friend games, with a deadline for each round.
+
+```ts
+await sage.post('/v2/tournaments', {
+  gameId: 'game_draughts_001',
+  name: 'Friday draughts',
+  format: 'knockout',     // or 'league'
+  roundHours: 24,         // 168 for a weekly league
+  startsAt: '2027-01-08T18:00:00Z', // or call POST /v2/tournaments/:id/start
+  players: [{ externalUserId: 'ada' }, { externalUserId: 'tunde' }, { externalUserId: 'kemi' }],
+});
+```
+
+- **Knockout:** the draw is shuffled and the bracket filled to the next power of two, so the top seeds get byes. A draw is replayed with the sides swapped, up to twice, and then the higher seed goes through.
+- **League:** everyone plays everyone once, a round at a time. A win is 3 points and a draw 1.
+- A game not finished by the round's deadline is settled on time: the player who was due to move loses.
+- `POST /v2/tournaments/:id/seats { externalUserId }` gives a player's seat token for their current game, for `TurnGame`. In the app, `client.tournament(sessionId)` reads the tournament a game belongs to.
+- Webhooks: `tournament.round_started` and `tournament.finished` (see [Webhooks](WEBHOOKS.md)).

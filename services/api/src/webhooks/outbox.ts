@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { Db, json } from '../db/db';
 
-export type WebhookEvent = 'session.completed' | 'match.finished';
+export type WebhookEvent = 'session.completed' | 'match.finished' | 'tournament.round_started' | 'tournament.finished';
 
 /**
  * Queue an event for the tenant (no-op when the tenant has no webhook URL). Call inside the business transaction.

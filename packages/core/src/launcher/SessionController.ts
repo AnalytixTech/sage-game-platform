@@ -1,6 +1,7 @@
-import { ActionLog, AnyGameRules, CompletionResult, PlayInfo, SessionCredentials } from '@sagegames/types';
+import { ActionLog, AnyGameRules, ChallengeView, CompletionResult, PlayInfo, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { SageApiError, SageGameClient, SessionClient } from '../api/client';
 import { GameRuntime } from '../runtime/GameRuntime';
+import { clearPending, PendingStore, pendingFlushFor, readPendingLog, savePending } from './pendingResults';
 
 export type LauncherPhase = 'loading' | 'ready' | 'playing' | 'submitting' | 'result' | 'error';
 
@@ -35,16 +36,6 @@ export type LauncherEvent =
   | { type: 'completed'; result: CompletionResult }
   | { type: 'error'; error: LauncherError };
 
-/**
- * Persists an unsent result so it survives the app being closed while offline.
- * Compatible with React Native AsyncStorage and window.localStorage.
- */
-export interface PendingStore {
-  getItem(key: string): Promise<string | null> | string | null;
-  setItem(key: string, value: string): Promise<void> | void;
-  removeItem(key: string): Promise<void> | void;
-}
-
 /** What the launcher asks the host for when it needs a new session. */
 export interface SessionRequest {
   /**
@@ -52,12 +43,17 @@ export interface SessionRequest {
    * to the session API as `config`. Only sent when the launcher shows game options.
    */
   config?: Record<string, unknown>;
+  /**
+   * The player chose practice: create the session with `ranked: false`. The game is checked and
+   * kept but never ranked and earns no streak, XP or badges.
+   */
+  practice?: boolean;
 }
 
 export interface SessionControllerOptions {
   client: SageGameClient;
-  /** Rules for the games this app can render. */
-  resolveRules: (gameId: string) => AnyGameRules | undefined;
+  /** Rules for the games this app can render (a promise when the game's code is loaded on demand). */
+  resolveRules: (gameId: string) => AnyGameRules | undefined | Promise<AnyGameRules | undefined>;
   /** Credentials already obtained from the host backend… */
   session?: SessionCredentials;
   /** …or a function that asks the host backend for a new session (enables playAgain). */
@@ -70,7 +66,6 @@ export interface SessionControllerOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-const PENDING_PREFIX = 'sagegames:pending:';
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function toLauncherError(err: unknown, during: LauncherError['during']): LauncherError {
@@ -137,7 +132,8 @@ export class SessionController {
       const play = await this.api.play(creds.sessionId);
       if (this.disposed) return;
 
-      const rules = this.options.resolveRules(play.gameId);
+      const rules = await this.options.resolveRules(play.gameId);
+      if (this.disposed) return;
       if (!rules) {
         return this.fail({ message: `This app cannot render game ${play.gameId}`, code: 'game_not_supported', retryable: false, during: 'load' });
       }
@@ -150,7 +146,19 @@ export class SessionController {
         });
       }
 
-      // A result that never reached the server (app closed while offline) is sent first.
+      // A result that never reached the server (app closed while offline) is sent first. When the
+      // app is already sending it (flushPendingResults on start), wait for that instead.
+      const flushing = pendingFlushFor(creds.sessionId);
+      if (flushing) {
+        const sent = await flushing;
+        if (this.disposed) return;
+        if (sent) {
+          this.set({ play, rules, phase: 'result', result: sent });
+          this.emit({ type: 'loaded', play });
+          this.emit({ type: 'completed', result: sent });
+          return;
+        }
+      }
       const pending = await this.readPending(creds.sessionId);
       this.set({ play, rules });
       this.emit({ type: 'loaded', play });
@@ -234,8 +242,34 @@ export class SessionController {
    */
   public async choose(config: Record<string, unknown>): Promise<void> {
     if (!this.options.getSession || (this.state.phase !== 'ready' && this.state.phase !== 'error')) return;
-    this.request = { config: { ...(this.request?.config ?? this.state.play?.config ?? {}), ...config } };
+    this.request = { ...(this.request ?? {}), config: { ...(this.request?.config ?? this.state.play?.config ?? {}), ...config } };
     return this.playAgain();
+  }
+
+  /** Switch practice on or off before play starts (needs getSession); Play again keeps it. */
+  public async setPractice(practice: boolean): Promise<void> {
+    if (!this.options.getSession || (this.state.phase !== 'ready' && this.state.phase !== 'error')) return;
+    if (!!this.request?.practice === practice) return;
+    this.request = { ...(this.request ?? {}), practice: practice || undefined };
+    if (!this.request.practice && !this.request.config) this.request = undefined;
+    return this.playAgain();
+  }
+
+  /** Whether the game being played is a practice game (from the server). */
+  public get practice(): boolean {
+    return !!this.state.play?.practice;
+  }
+
+  /** Beat my score: a challenge from this finished game, for the player to share. */
+  public async createChallenge(): Promise<ChallengeView> {
+    if (!this.api || !this.state.play || this.state.phase !== 'result') throw new Error('Finish the game first');
+    return this.api.createChallenge(this.state.play.sessionId);
+  }
+
+  /** The challenge this game plays (null when it isn't a challenge game). */
+  public async challenge(): Promise<SessionChallenge | null> {
+    if (!this.api || !this.state.play?.challengeId) return null;
+    return this.api.challenge(this.state.play.sessionId);
   }
 
   /** Ask the host for a new session and load it (needs getSession). */
@@ -262,7 +296,7 @@ export class SessionController {
     if (!log || !play || !this.api) return;
 
     this.set({ phase: 'submitting', error: null, attempt: 0 });
-    await this.writePending(play.sessionId, log);
+    await savePending(this.options.pendingStore, play.sessionId, this.credentials?.sessionToken ?? '', log);
 
     const delays = this.options.retryDelaysMs ?? [1000, 3000, 9000];
     const sleep = this.options.sleep ?? defaultSleep;
@@ -271,7 +305,7 @@ export class SessionController {
       this.set({ attempt: attempt + 1 });
       try {
         const result = await this.api.complete(play.sessionId, log);
-        await this.clearPending(play.sessionId);
+        await clearPending(this.options.pendingStore, play.sessionId);
         this.pendingLog = null;
         this.set({ phase: 'result', result });
         this.emit({ type: 'completed', result });
@@ -280,7 +314,7 @@ export class SessionController {
         const error = toLauncherError(err, 'submit');
         if (!error.retryable || attempt === delays.length) {
           // A permanent failure means the server will never accept this log; don't keep it.
-          if (!error.retryable) await this.clearPending(play.sessionId);
+          if (!error.retryable) await clearPending(this.options.pendingStore, play.sessionId);
           return this.fail(error);
         }
         await sleep(delays[attempt]);
@@ -313,28 +347,7 @@ export class SessionController {
     this.unsubscribeRuntime = null;
   }
 
-  private async readPending(sessionId: string): Promise<ActionLog | null> {
-    try {
-      const raw = await this.options.pendingStore?.getItem(PENDING_PREFIX + sessionId);
-      return raw ? (JSON.parse(raw) as ActionLog) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private async writePending(sessionId: string, log: ActionLog): Promise<void> {
-    try {
-      await this.options.pendingStore?.setItem(PENDING_PREFIX + sessionId, JSON.stringify(log));
-    } catch {
-      // Storage is best-effort.
-    }
-  }
-
-  private async clearPending(sessionId: string): Promise<void> {
-    try {
-      await this.options.pendingStore?.removeItem(PENDING_PREFIX + sessionId);
-    } catch {
-      // ignore
-    }
+  private readPending(sessionId: string): Promise<ActionLog | null> {
+    return readPendingLog(this.options.pendingStore, sessionId);
   }
 }

@@ -1,7 +1,7 @@
 /** Tsoro (four rows): events, the board's drawing order and the status line, for the web and React Native views. */
 import { TSORO4_COLS, TSORO4_LOOP, tsoro4Column, tsoro4Row, Tsoro4State } from '@sagegames/game-tsoro';
 import type { EventDetector, GameEvent } from './events';
-import type { SageLabels } from './labels';
+import { defaultLabels, fmt, type SageLabels } from './labels';
 
 /** Seeds captured by each side since the previous state, and the end of the game. */
 export const tsoroEvents: EventDetector<Tsoro4State> = (prev, next) => {
@@ -35,9 +35,13 @@ export const TSORO_KEY_LAYOUT: ReadonlyArray<readonly [number, number]> = Array.
 );
 
 /** A hole's name for screen readers: "Your inner row, pit 3, 4 seeds". */
-export function tsoroHoleName(side: 0 | 1, hole: number, seeds: number): string {
+export function tsoroHoleName(side: 0 | 1, hole: number, seeds: number, labels: SageLabels = defaultLabels): string {
   const inner = hole >= TSORO4_COLS;
-  return `${side === 0 ? 'Your' : 'Computer'} ${inner ? 'inner' : 'outer'} row, pit ${tsoro4Column(side, hole) + 1}, ${seeds} seeds`;
+  return fmt(labels, side === 0 ? labels.a11yTsoroYourPit : labels.a11yTsoroComputerPit, {
+    row: inner ? labels.a11yInnerRow : labels.a11yOuterRow,
+    pit: tsoro4Column(side, hole) + 1,
+    n: seeds,
+  });
 }
 
 /** The line under the board (null once the game is over). */

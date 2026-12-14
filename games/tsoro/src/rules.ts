@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const TSORO4_GAME_ID = 'game_tsoro_001';
 
@@ -232,6 +232,7 @@ function settle(state: Tsoro4State): Tsoro4State {
 export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsoro4Result> = {
   gameId: TSORO4_GAME_ID,
   rulesVersion: 1,
+  options: [LEVEL_RULES_OPTION],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -289,6 +290,11 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, Math.max(state.moves / TSORO4_MAX_MOVES, (state.captured[0] + state.captured[1]) / (TSORO4_LOOP * TSORO4_START_SEEDS)))),
 
+  achievements: [
+    { id: 'tsoro_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'tsoro_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, captured: state.captured[0], lost: state.captured[1], level: state.level }),
 
   limits: {
@@ -302,6 +308,25 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const hole = action.payload.hole;
+      if (!tsoro4Moves(state.holes, 0).includes(hole)) return null;
+      const next = ply({ ...state, moves: state.moves + 1 }, 0, hole);
+      // Both players' moves count here, so the limit is twice the solo one.
+      return { state: !next.over && next.plies >= TSORO4_MAX_MOVES * 2 ? settle(next) : next, turnOver: true };
+    },
+    flip: (state) => ({
+      ...state,
+      holes: [state.holes[1], state.holes[0]],
+      captured: [state.captured[1], state.captured[0]],
+      lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+      outcome: flipOutcome(state.outcome),
+    }),
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
 
 /** The holes the player may sow from now (empty when the game is over). */

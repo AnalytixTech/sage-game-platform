@@ -16,6 +16,16 @@ tags:
   - name: Leaderboards
   - name: Battles
     description: Online matches (API key); players connect to the WebSocket at /v2/ws.
+  - name: Play a friend
+    description: Two people on one board, live or one move at a time. Create with POST /v2/matches and kind turns.
+  - name: Challenges
+    description: Daily challenges (the same game for every player all day) and "beat my score" challenges.
+  - name: Progress
+    description: Streaks, XP levels and badges. Practice games (ranked false) and test keys earn nothing.
+  - name: Tournaments
+    description: >-
+      A knockout or a league (everyone plays everyone once) of Play a friend games. Each round has a deadline
+      (roundHours): a game still going then is lost on time by the player to move. Rounds move on by themselves.
   - name: Quiz banks
   - name: Catalog
 components:
@@ -45,9 +55,13 @@ components:
         contextId: { type: string, description: 'Groups a leaderboard, e.g. "group:42" or "dm:7".' }
         config: { type: object, description: Game options (see Games). }
         metadata: { type: object, description: Stored with the session, returned only to your backend. }
+        challenge: { type: string, enum: [daily], description: "Play today's daily challenge for the game. Leave config out." }
+        challengeId: { type: string, description: 'Play a "beat my score" (or daily) challenge by id. Leave config out.' }
+        ranked: { type: boolean, description: False for practice. The game is checked and kept, but never ranked and earns no progress. }
     CreatedSession:
       type: object
       properties:
+        challengeId: { type: string, description: Present when the session plays a challenge. }
         sessionId: { type: string }
         sessionToken: { type: string, description: Give this (and sessionId) to the app. Never the API key. }
         gameId: { type: string }
@@ -66,6 +80,115 @@ components:
         result: { type: object, description: Game-specific stats. }
         flags: { type: array, items: { type: string } }
         rejectCode: { type: [string, 'null'] }
+        completedAt: { type: string, format: date-time }
+        progress:
+          description: What this game added to the player's progress; null for practice and test games.
+          oneOf: [{ $ref: '#/components/schemas/ProgressGain' }, { type: 'null' }]
+    Achievement:
+      type: object
+      properties:
+        id: { type: string, example: streak_7 }
+        name: { type: string, example: Week strong }
+        description: { type: string }
+        gameId: { type: [string, 'null'], description: Null for platform badges (first game, streaks, challenges). }
+    ProgressGain:
+      type: object
+      properties:
+        streak: { type: integer, description: "Days in a row with a counted game, in the app's time zone." }
+        bestStreak: { type: integer }
+        xp: { type: integer }
+        xpGained: { type: integer, description: 10 a game, 5 more for a win, 5 more for a personal best. }
+        level: { type: integer, description: 'Level 1 at 0 XP, 2 at 50, 3 at 200, 4 at 450 (50 × (level − 1)²).' }
+        levelUp: { type: boolean }
+        xpToNextLevel: { type: integer }
+        personalBest: { type: boolean, description: A new highest score in this game. }
+        achievements: { type: array, items: { $ref: '#/components/schemas/Achievement' }, description: Badges earned for the first time. }
+    Tournament:
+      type: object
+      properties:
+        tournamentId: { type: string }
+        name: { type: string }
+        gameId: { type: string }
+        format: { type: string, enum: [knockout, league] }
+        status: { type: string, enum: [open, running, finished, cancelled] }
+        config: { type: object }
+        contextId: { type: [string, 'null'] }
+        maxPlayers: { type: integer }
+        roundHours: { type: integer }
+        currentRound: { type: integer, description: 0 until it starts. }
+        totalRounds: { type: [integer, 'null'], description: Known once it starts. }
+        startsAt: { type: [string, 'null'], format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+        winner: { type: [string, 'null'], description: The winner's externalUserId. }
+        players:
+          type: array
+          description: 'Standings. League: points (3 a win, 1 a draw), then wins. Knockout: how far each player got.'
+          items:
+            type: object
+            properties:
+              rank: { type: integer }
+              externalUserId: { type: string }
+              displayName: { type: [string, 'null'] }
+              seed: { type: integer, description: Position in the draw, a fair shuffle made at the start. }
+              points: { type: integer }
+              wins: { type: integer }
+              draws: { type: integer }
+              losses: { type: integer }
+              eliminatedRound: { type: [integer, 'null'] }
+        games:
+          type: array
+          items:
+            type: object
+            properties:
+              round: { type: integer }
+              slot: { type: integer }
+              players: { type: array, items: { type: [string, 'null'] }, description: The first player moves first. }
+              matchId: { type: [string, 'null'], description: 'The Play a friend game. A drawn knockout game is replayed (twice at most), then the higher seed goes through.' }
+              winner: { type: [string, 'null'] }
+              status: { type: string, enum: [pending, playing, finished, bye, forfeit] }
+              dueAt: { type: [string, 'null'], format: date-time }
+    PlayerProgress:
+      type: object
+      properties:
+        externalUserId: { type: string }
+        streak: { type: integer, description: 0 once a whole day has passed with no counted game. }
+        bestStreak: { type: integer }
+        lastPlayDay: { type: [string, 'null'], format: date }
+        xp: { type: integer }
+        level: { type: integer }
+        xpToNextLevel: { type: integer }
+        achievements:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Achievement'
+              - type: object
+                properties:
+                  earnedAt: { type: string, format: date-time }
+                  sessionId: { type: [string, 'null'] }
+    Challenge:
+      type: object
+      properties:
+        challengeId: { type: string }
+        kind: { type: string, enum: [daily, friend] }
+        gameId: { type: string }
+        day: { type: [string, 'null'], format: date, description: "Daily: the day in the app's time zone." }
+        targetScore: { type: [integer, 'null'], description: 'Beat my score: the score to beat.' }
+        createdBy:
+          type: [object, 'null']
+          properties:
+            externalUserId: { type: string }
+            displayName: { type: [string, 'null'] }
+        config: { type: object, description: The settings every player gets. The seed is never sent. }
+        expiresAt: { type: [string, 'null'], format: date-time, description: 'Beat my score challenges last 14 days.' }
+    ChallengeEntry:
+      type: object
+      properties:
+        rank: { type: integer }
+        externalUserId: { type: string }
+        displayName: { type: [string, 'null'] }
+        score: { type: integer }
+        durationMs: { type: integer }
         completedAt: { type: string, format: date-time }
     Result:
       type: object
@@ -114,6 +237,39 @@ components:
         lobbyTimeoutSec: { type: integer, minimum: 15, maximum: 600 }
         contextId: { type: string }
         config: { type: object }
+        kind:
+          type: string
+          enum: [race, turns]
+          default: race
+          description: "race: everyone plays their own copy of the same puzzle. turns: Play a friend, exactly two players on one board, live or one move at a time (games with two-person rules: Ayo, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro, Fanorona). The first player listed moves first."
+        turnTimeoutSec: { type: integer, minimum: 60, maximum: 604800, description: "Turn games: a player who doesn't move within this many seconds loses on time. Leave out for no limit." }
+        allowSpectators: { type: boolean, description: Turn games, let people watch with a watch token and send reactions. }
+    TurnMatchView:
+      type: object
+      description: A Play a friend game as one seat (or a watcher, seat null) sees it. The state is turned so the viewer's side is at the bottom, with the other player's hidden cards hidden.
+      properties:
+        matchId: { type: string }
+        gameId: { type: string }
+        kind: { type: string, enum: [turns] }
+        status: { type: string, enum: [in_progress, finished] }
+        contextId: { type: [string, 'null'] }
+        rulesVersion: { type: integer }
+        config: { type: object }
+        players: { type: array, items: { type: object, properties: { seat: { type: integer }, playerId: { type: string }, externalUserId: { type: string }, displayName: { type: [string, 'null'] } } } }
+        seat: { type: [integer, 'null'] }
+        turn: { type: [integer, 'null'], description: Whose move it is, null once the game is over. }
+        yourTurn: { type: boolean }
+        seq: { type: integer, description: Moves so far. Send it back with your next move. }
+        state: { type: object }
+        winner: { description: '0, 1, "draw", or null while playing.' }
+        ending: { type: [string, 'null'], enum: [played, resigned, timeout, null] }
+        turnTimeoutSec: { type: [integer, 'null'] }
+        turnDeadline: { type: [string, 'null'], format: date-time }
+        lastMoveAt: { type: [string, 'null'], format: date-time }
+        allowSpectators: { type: boolean }
+        rematchOf: { type: [string, 'null'] }
+        rematch: { type: [string, 'null'], description: The rematch made from this game, once either player asks for one. }
+        tournamentId: { type: [string, 'null'] }
     MatchView:
       type: object
       properties:
@@ -209,6 +365,75 @@ paths:
       parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
       responses:
         '200': { description: Stats }
+  /v2/users/{externalUserId}/progress:
+    get:
+      tags: [Progress]
+      summary: "A player's streak, XP level and badges"
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Progress, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerProgress' } } } }
+  /v2/challenges/daily/{gameId}:
+    get:
+      tags: [Challenges]
+      summary: "Today's daily challenge for a game"
+      description: >-
+        Made on first use and the same for every player until midnight in the app's time zone. Puzzle games
+        get one shared deal; board games rotate through the game's rule sets and levels, kept within the
+        app's allowed settings. Start it with POST /v2/sessions and challenge daily.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The challenge, content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/challenges/{challengeId}/leaderboard:
+    get:
+      tags: [Challenges]
+      summary: "A challenge's board"
+      description: "Daily: each player's first finished attempt. Beat my score: each player's best, the challenger's own game included."
+      security: [{ apiKey: [] }]
+      parameters: [{ name: challengeId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: The board
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge: { $ref: '#/components/schemas/Challenge' }
+                  entries: { type: array, items: { $ref: '#/components/schemas/ChallengeEntry' } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/challenge:
+    get:
+      tags: [Player, Challenges]
+      summary: "The challenge this game plays, its board and the player's place"
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge: { $ref: '#/components/schemas/Challenge' }
+                  entries: { type: array, items: { $ref: '#/components/schemas/ChallengeEntry' } }
+                  you: { oneOf: [{ $ref: '#/components/schemas/ChallengeEntry' }, { type: 'null' }] }
+                  beat: { type: [boolean, 'null'], description: 'Beat my score: whether this game beat the target.' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Player, Challenges]
+      summary: Turn this finished game into a "beat my score" challenge
+      description: >-
+        Friends get a new game on the same deal and settings and try to beat the score. Asking again returns the
+        same challenge. Battles and Play a friend games answer 409 match_session.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: The challenge, content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } } }
+        '409': { $ref: '#/components/responses/Error' }
   /v2/sessions/{sessionId}/play:
     get:
       tags: [Player]
@@ -260,7 +485,7 @@ paths:
       security: [{ apiKey: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateMatchRequest' } } } }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/MatchView' } } } }
+        '201': { description: "Created: a MatchView, or a TurnMatchView for kind turns", content: { application/json: { schema: { oneOf: [{ $ref: '#/components/schemas/MatchView' }, { $ref: '#/components/schemas/TurnMatchView' }] } } } }
         '400': { $ref: '#/components/responses/Error' }
   /v2/matches/{matchId}:
     get:
@@ -269,8 +494,58 @@ paths:
       security: [{ apiKey: [] }]
       parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }]
       responses:
-        '200': { description: The match, content: { application/json: { schema: { $ref: '#/components/schemas/MatchView' } } } }
+        '200': { description: The match (a TurnMatchView for Play a friend games, as a watcher sees it), content: { application/json: { schema: { oneOf: [{ $ref: '#/components/schemas/MatchView' }, { $ref: '#/components/schemas/TurnMatchView' }] } } } }
         '404': { $ref: '#/components/responses/Error' }
+  /v2/matches/{matchId}/watch:
+    post:
+      tags: [Play a friend]
+      summary: A watch token for a Play a friend game (valid for a day)
+      description: Only for games created with allowSpectators. Watchers connect to /v2/ws with `{"type":"auth","token":"<watchToken>"}`, see both players' moves (never hidden cards) and can send reactions.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: Token, content: { application/json: { schema: { type: object, properties: { matchId: { type: string }, watchToken: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/turn:
+    get:
+      tags: [Play a friend]
+      summary: The game as this seat sees it
+      description: Use the seat token from POST /v2/matches/{matchId}/tokens. A player who ran out of time loses when the game is next read.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The game, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+  /v2/sessions/{sessionId}/turn/moves:
+    post:
+      tags: [Play a friend]
+      summary: Play a move
+      description: '`seq` must equal the view''s seq (409 stale_seq otherwise). 409 not_your_turn, 409 game_over, 422 illegal_move.'
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seq, action], properties: { seq: { type: integer }, action: { type: array, description: '[type, payload], the same actions as the solo game, e.g. ["SOW", { "pit": 2 }]' } } } } } }
+      responses:
+        '200': { description: The game after the move, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/turn/resign:
+    post:
+      tags: [Play a friend]
+      summary: Give up; the other player wins
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The finished game, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+  /v2/sessions/{sessionId}/turn/rematch:
+    post:
+      tags: [Play a friend]
+      summary: Play the same friend again
+      description: The first player to ask creates the rematch (same game and settings, the other player moves first); asking again, or the other player asking, returns the same rematch. Each call returns the caller's own seat token, so your backend needs no new code.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: Rematch created, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
+        '200': { description: The rematch already existed, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
+        '409': { $ref: '#/components/responses/Error' }
   /v2/matches/{matchId}/tokens:
     post:
       tags: [Battles]
@@ -291,6 +566,107 @@ paths:
         '201': { description: Seat, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /v2/tournaments:
+    post:
+      tags: [Tournaments]
+      summary: Create a tournament
+      description: >-
+        Two-person games only (400 not_a_turn_game). Players can be listed now or join until it starts. With
+        startsAt it starts by itself then (or is cancelled with fewer than two players); otherwise call start.
+      security: [{ apiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gameId, name]
+              properties:
+                gameId: { type: string }
+                name: { type: string, maxLength: 80 }
+                format: { type: string, enum: [knockout, league], default: knockout }
+                config: { type: object, description: The rule set and settings every game uses. }
+                contextId: { type: string }
+                maxPlayers: { type: integer, minimum: 2, maximum: 64, default: 16 }
+                roundHours: { type: integer, minimum: 1, maximum: 336, default: 24, description: 'Hours each round lasts; 168 for a weekly league.' }
+                startsAt: { type: string, format: date-time }
+                players: { type: array, items: { type: object, required: [externalUserId], properties: { externalUserId: { type: string }, displayName: { type: string } } } }
+      responses:
+        '201': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Tournaments]
+      summary: Your tournaments, newest first (100 at most)
+      security: [{ apiKey: [] }]
+      parameters: [{ name: status, in: query, schema: { type: string, enum: [open, running, finished, cancelled] } }]
+      responses:
+        '200': { description: Tournaments (without players and games) }
+  /v2/tournaments/{tournamentId}:
+    get:
+      tags: [Tournaments]
+      summary: A tournament with its standings and games
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/tournaments/{tournamentId}/players:
+    post:
+      tags: [Tournaments]
+      summary: Add a player while it is open (adding someone twice changes nothing)
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [externalUserId], properties: { externalUserId: { type: string }, displayName: { type: string } } } } } }
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /v2/tournaments/{tournamentId}/players/{externalUserId}:
+    delete:
+      tags: [Tournaments]
+      summary: Take a player out while it is open
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }, { name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /v2/tournaments/{tournamentId}/start:
+    post:
+      tags: [Tournaments]
+      summary: Make the draw and start round 1 now
+      description: 409 not_enough_players with fewer than two, 409 tournament_started if it already started.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /v2/tournaments/{tournamentId}/cancel:
+    post:
+      tags: [Tournaments]
+      summary: Cancel it (games already going can still be finished, but count for nothing)
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+  /v2/tournaments/{tournamentId}/seats:
+    post:
+      tags: [Tournaments]
+      summary: "A seat token for a player's current game"
+      description: Use it with the Play a friend player endpoints. 404 no_tournament_game when the player has no game going.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: tournamentId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [externalUserId], properties: { externalUserId: { type: string } } } } } }
+      responses:
+        '201': { description: Seat, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/tournament:
+    get:
+      tags: [Player, Tournaments]
+      summary: The tournament this Play a friend game belongs to
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The tournament, content: { application/json: { schema: { $ref: '#/components/schemas/Tournament' } } } }
+        '404': { $ref: '#/components/responses/Error' }
   /v2/quiz-banks:
     get:
       tags: [Quiz banks]
@@ -338,6 +714,16 @@ paths:
       responses:
         '200': { description: The game }
         '404': { $ref: '#/components/responses/Error' }
+  /v2/games/{gameId}/thumbnail.svg:
+    get:
+      tags: [Catalog]
+      summary: The game's tile picture
+      description: A 400×400 SVG drawn from the game's art and colours. Each game's `thumbnail` points here. Public and cached for a day.
+      security: []
+      parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The picture, content: { image/svg+xml: { schema: { type: string } } } }
+        '404': { $ref: '#/components/responses/Error' }
 x-websocket:
   url: /v2/ws
   description: |
@@ -349,6 +735,9 @@ x-websocket:
     action: '{ type: "action", seq, t, a: [type, payload?] }'
     forfeit: '{ type: "forfeit" }'
     ping: '{ type: "ping", t }'
+    move: '{ type: "move", seq, a: [type, payload?] }  (Play a friend)'
+    resign: '{ type: "resign" }  (Play a friend)'
+    react: '{ type: "react", emoji }  (Play a friend players and watchers: one of 👏 🔥 😂 😮 😢 🎉 👍 💪, at most one every 2 seconds)'
   serverMessages:
     welcome: '{ type: "welcome", you, match, play, actions, state?, serverNow }'
     match: '{ type: "match", match, serverNow }'
@@ -360,9 +749,12 @@ x-websocket:
     progress: '{ type: "progress", players }'
     finished: '{ type: "finished", standings }'
     pong: '{ type: "pong", t, serverNow }'
+    turn: '{ type: "turn", match }  (Play a friend: the game as you see it, after every move)'
+    reaction: '{ type: "reaction", from, name, emoji, watching }'
+    watchers: '{ type: "watchers", count }'
     error: '{ type: "error", code, message }'
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
-    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats).
-    match.finished: A battle ended (data has matchId, gameId, contextId, standings, finishedAt).
+    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, and progress with the streak, XP and any new badges).
+    match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).

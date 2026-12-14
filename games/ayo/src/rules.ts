@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const AYO_GAME_ID = 'game_ayo_001';
 
@@ -228,6 +228,17 @@ function ply(state: AyoState, side: AyoSide, pit: number): AyoState {
 export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
   gameId: AYO_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'variant',
+      label: 'Rules',
+      choices: [
+        { value: 'ayo', label: 'Ayo Olopon' },
+        { value: 'oware', label: 'Oware (Abapa)' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -283,6 +294,12 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
 
   progress: (state) => (state.over ? 1 : Math.min(1, Math.max(state.stores[0], state.stores[1]) / (MAJORITY + 1))),
 
+  achievements: [
+    { id: 'ayo_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'ayo_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'ayo_big_harvest', name: 'Big harvest', description: 'Capture 30 seeds or more', earned: (r) => r.seedsCaptured >= 30 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? (state.stores[0] > state.stores[1] ? 'win' : state.stores[0] < state.stores[1] ? 'loss' : 'draw'),
     seedsCaptured: state.stores[0],
@@ -303,7 +320,29 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const { pit } = action.payload;
+      if (!legalMoves({ pits: state.pits, stores: state.stores, toMove: 0 }).includes(pit)) return null;
+      return { state: ply({ ...state, moves: state.moves + 1 }, 0, pit), turnOver: true };
+    },
+    flip: flipAyo,
+    outcome: (state) => (state.over ? state.outcome ?? null : null),
+  },
 };
+
+/** The board from the other row's side: rows swap, stores swap, "you" and the opponent swap. */
+export function flipAyo(state: AyoState): AyoState {
+  return {
+    ...state,
+    pits: state.pits.map((_, i) => state.pits[(i + 6) % AYO_PITS]),
+    stores: [state.stores[1], state.stores[0]],
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by), pit: (m.pit + 6) % AYO_PITS })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** Which of the player's pits (0..5) can be sown now; the views use it to enable buttons. */
 export function ayoPlayablePits(state: AyoState): number[] {

@@ -15,7 +15,7 @@ export function DaraView({ state, dispatch, theme, labels, paused, ended }: Game
   const moves = useMemo(() => (off ? [] : daraPlayerMoves(state)), [state, off]);
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, DARA_LAYOUT);
-  const { events, seq } = useGameEvents(state, daraEvents);
+  const { events, seq } = useGameEvents(state, daraEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, DARA_ID);
@@ -52,6 +52,7 @@ export function DaraView({ state, dispatch, theme, labels, paused, ended }: Game
 
   const board = width ? (
     <PointBoard
+      labels={labels}
       testId="dara"
       boardRef={room.board}
       layout={DARA_LAYOUT}

@@ -174,3 +174,13 @@ export function accountExists(email: string, signInUrl: string): EmailContent {
     footer: "If this wasn't you, you can ignore this email.",
   });
 }
+
+export function teamInvite(email: string, appName: string, inviterEmail: string | null, url: string): EmailContent {
+  return render({
+    subject: `You're invited to ${appName} on SageGames`,
+    title: `Join ${appName}`,
+    intro: `${inviterEmail ? `<strong>${escapeHtml(inviterEmail)}</strong> invited` : 'You were invited'} <strong>${escapeHtml(email)}</strong> to help manage <strong>${escapeHtml(appName)}</strong> on the SageGames developer portal, as an admin. Sign in or create an account with this email, then accept. The invite expires in 7 days.`,
+    button: { label: 'Accept the invite', url },
+    footer: "If you weren't expecting this, you can ignore this email; nothing changes until you accept.",
+  });
+}

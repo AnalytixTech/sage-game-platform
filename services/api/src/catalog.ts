@@ -1,3 +1,4 @@
+import { gameTileSvg } from '@sagegames/engine';
 import { AnyGameRules, Game } from '@sagegames/types';
 import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
@@ -34,7 +35,6 @@ export const CATALOG: CatalogEntry[] = [
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
-      thumbnail: 'https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?auto=format&w=400',
     },
   },
   {
@@ -48,7 +48,6 @@ export const CATALOG: CatalogEntry[] = [
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
-      thumbnail: 'https://images.unsplash.com/photo-1546776310-eef45dd6d63c?auto=format&w=400',
     },
   },
   {
@@ -62,7 +61,6 @@ export const CATALOG: CatalogEntry[] = [
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
-      thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&w=400',
     },
   },
   {
@@ -76,7 +74,6 @@ export const CATALOG: CatalogEntry[] = [
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
-      thumbnail: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&w=400',
     },
   },
   {
@@ -90,7 +87,6 @@ export const CATALOG: CatalogEntry[] = [
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,
-      thumbnail: 'https://images.unsplash.com/photo-1580541832626-2a7131ee809f?auto=format&w=400',
     },
   },
   {
@@ -218,7 +214,8 @@ export async function syncCatalog(q: Db, now: Date = new Date()): Promise<void> 
       category: game.category,
       status: game.status,
       delivery_model: game.deliveryModel,
-      thumbnail: game.thumbnail ?? null,
+      // Thumbnails are the Game Tiles pictures the API serves itself (see toGame), never hot links.
+      thumbnail: null,
       supported_platforms: json(game.supportedPlatforms),
       rules_version: rules.rulesVersion,
       updated_at: now,
@@ -241,7 +238,11 @@ export interface GameRow {
   rules_version: number;
 }
 
-export function toGame(row: GameRow): Game & { rulesVersion: number } {
+/**
+ * A catalog row as the API returns it. `baseUrl` (the API's public address) makes the thumbnail an
+ * absolute link to the game's tile picture; without it the link is relative.
+ */
+export function toGame(row: GameRow, baseUrl = ''): Game & { rulesVersion: number } {
   return {
     id: row.id,
     slug: row.slug,
@@ -251,7 +252,7 @@ export function toGame(row: GameRow): Game & { rulesVersion: number } {
     category: row.category,
     status: row.status,
     deliveryModel: row.delivery_model,
-    thumbnail: row.thumbnail ?? undefined,
+    thumbnail: row.thumbnail ?? (gameTileSvg(row.id) ? `${baseUrl}/v2/games/${row.id}/thumbnail.svg` : undefined),
     supportedPlatforms: row.supported_platforms,
     rulesVersion: row.rules_version,
   };

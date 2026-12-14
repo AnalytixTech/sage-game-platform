@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { ConfigError, replay, ReplayRejected } from '@sagegames/engine';
+import { ConfigError } from '@sagegames/engine';
 import { generateSessionToken, randomId, sha256Hex } from '../auth/keys';
 import { rulesFor } from '../catalog';
 import { sql } from 'kysely';
@@ -8,7 +8,11 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
-import { rankFor } from './leaderboards';
+import { invalidateBoards, rankFor } from './leaderboards';
+import { inlineJudge, judgeJob, Verdict } from './judge';
+import { checkOptions, splitGameSettings, variantOf } from './options';
+import { challengeForSession } from './challenges';
+import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
@@ -21,6 +25,12 @@ export interface CreateSessionInput {
   contextId?: string;
   config?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
+  /** 'daily': today's daily challenge for the game. */
+  challenge?: 'daily';
+  /** A "beat my score" (or daily) challenge to play. */
+  challengeId?: string;
+  /** False for practice: played and verified as usual, but kept off leaderboards and streaks. */
+  ranked?: boolean;
 }
 
 export interface CreatedSession {
@@ -29,6 +39,7 @@ export interface CreatedSession {
   gameId: string;
   expiresAt: string;
   rulesVersion: number;
+  challengeId?: string;
 }
 
 const QUIZ_GAME_ID = 'game_quiz_001';
@@ -49,7 +60,9 @@ export async function resolveGame(ctx: AppContext, host: HostAuth, gameIdOrSlug:
     throw new HttpError(403, `This app is not permitted to use game ${game.id}`, 'game_not_enabled');
   }
 
-  const merged: Record<string, unknown> = { ...(game.allowed_configurations ?? {}), ...(config ?? {}) };
+  const { defaults, limits } = splitGameSettings(game.allowed_configurations);
+  checkOptions(rules, config, limits);
+  const merged: Record<string, unknown> = { ...defaults, ...(config ?? {}) };
   if (game.id === QUIZ_GAME_ID && typeof merged.bankId === 'string') {
     const bank = await ctx.db
       .selectFrom('sagegames_quiz_banks')
@@ -69,11 +82,21 @@ export async function resolveGame(ctx: AppContext, host: HostAuth, gameIdOrSlug:
     if (err instanceof ConfigError) throw new HttpError(400, err.message, 'invalid_config');
     throw err;
   }
-  return { gameId: game.id, rules, resolved };
+  return { gameId: game.id, rules, resolved, variant: variantOf(rules, resolved) };
 }
 
 export async function createSession(ctx: AppContext, host: HostAuth, input: CreateSessionInput): Promise<CreatedSession> {
-  const { gameId, rules, resolved } = await resolveGame(ctx, host, input.gameId, input.config);
+  let challenge: Awaited<ReturnType<typeof challengeForSession>> | null = null;
+  let picked: { gameId: string; rules: ReturnType<typeof rulesFor> & object; resolved: unknown; variant: string | null };
+  if (input.challenge || input.challengeId) {
+    if (input.config) throw new HttpError(400, 'A challenge sets its own config; leave config out', 'invalid_request');
+    challenge = await challengeForSession(ctx, host, input);
+    const rules = rulesFor(challenge.game_id)!;
+    picked = { gameId: challenge.game_id, rules, resolved: challenge.resolved_config, variant: variantOf(rules, challenge.resolved_config) };
+  } else {
+    picked = await resolveGame(ctx, host, input.gameId, input.config);
+  }
+  const { gameId, rules, resolved, variant } = picked;
   const game = { id: gameId };
   const sessionId = randomId('sess');
   const { token, hash } = generateSessionToken();
@@ -90,16 +113,29 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
       context_id: input.contextId ?? null,
       game_id: game.id,
       session_token_hash: hash,
-      seed: crypto.randomBytes(16).toString('hex'),
+      seed: challenge ? challenge.seed : crypto.randomBytes(16).toString('hex'),
       rules_version: rules.rulesVersion,
       resolved_config: json(resolved),
       metadata: json(input.metadata ?? {}),
       expires_at: expiresAt,
       created_at: ctx.now(),
+      variant,
+      challenge_id: challenge?.id ?? null,
+      // Games whose solo play leaves hidden information on the device stay off public boards, and
+      // so do practice games. Challenge games are ranked on their own board, not the game's
+      // (players there all had the same puzzle).
+      ranked: rules.soloRanked !== false && input.ranked !== false && !challenge,
     })
     .execute();
 
-  return { sessionId, sessionToken: token, gameId: game.id, expiresAt: expiresAt.toISOString(), rulesVersion: rules.rulesVersion };
+  return {
+    sessionId,
+    sessionToken: token,
+    gameId: game.id,
+    expiresAt: expiresAt.toISOString(),
+    rulesVersion: rules.rulesVersion,
+    ...(challenge ? { challengeId: challenge.id } : {}),
+  };
 }
 
 /** What the SDK needs to build the game locally. Never includes metadata. */
@@ -116,6 +152,9 @@ export function playPayload(ctx: AppContext, s: SessionRow) {
     expiresAt: new Date(s.expires_at).toISOString(),
     startedAt: s.started_at ? new Date(s.started_at).toISOString() : null,
     serverNow: ctx.now().toISOString(),
+    ranked: s.ranked,
+    practice: isPractice(s),
+    challengeId: s.challenge_id,
   };
 }
 
@@ -154,6 +193,8 @@ export interface CompletionResult {
   rejectCode: string | null;
   rank: number | null;
   completedAt: string;
+  /** Streak, XP and new badges from this game; null for practice and test games. */
+  progress: ProgressGain | null;
 }
 
 /** A session by id (it must exist). */
@@ -164,68 +205,59 @@ export async function loadSession(q: Db, sessionId: string): Promise<SessionRow>
 /**
  * Replay the client's action log and store the authoritative result. Idempotent: resubmitting
  * the same log returns the stored result; a different log after completion is refused.
+ *
+ * The replay runs before the session row is locked (and in a worker thread when the API has a
+ * replay pool), so a long board game check never holds a database connection or the main thread.
  */
 export async function completeSession(ctx: AppContext, sessionId: string, log: unknown): Promise<CompletionResult> {
-  const rules = await ctx.db.transaction().execute(async (q) => {
+  const logHash = sha256Hex(JSON.stringify(log ?? null));
+  const before = await ctx.db.selectFrom('sagegames_game_sessions').selectAll().where('id', '=', sessionId).executeTakeFirst();
+  if (!before) throw new HttpError(404, 'Session not found', 'session_not_found');
+
+  let verdict: Verdict | null = null;
+  if (before.status === 'active' || before.status === 'paused') {
+    if (before.mode === 'match') throw new HttpError(409, 'This is a match seat; play it over the match connection', 'match_session');
+    const serverElapsedMs = ctx.now().getTime() - new Date(before.started_at ?? before.created_at).getTime();
+    verdict = await (ctx.judge ?? inlineJudge)({ gameId: before.game_id, seed: before.seed, config: before.resolved_config, log, serverElapsedMs });
+  }
+
+  await ctx.db.transaction().execute(async (q) => {
     const s = await forUpdate(q, q.selectFrom('sagegames_game_sessions').selectAll().where('id', '=', sessionId)).executeTakeFirst();
     if (!s) throw new HttpError(404, 'Session not found', 'session_not_found');
-    const logHash = sha256Hex(JSON.stringify(log ?? null));
 
     if (s.status === 'completed') {
       const stored = await q.selectFrom('sagegames_session_logs').select('log_sha256').where('session_id', '=', s.id).executeTakeFirst();
-      if (stored?.log_sha256 === logHash) return { replayed: false as const, s };
+      if (stored?.log_sha256 === logHash) return;
       throw new HttpError(409, 'This session has already been completed', 'already_completed');
     }
     if (s.mode === 'match') throw new HttpError(409, 'This is a match seat; play it over the match connection', 'match_session');
-    if (s.status !== 'active' && s.status !== 'paused') {
+    if ((s.status !== 'active' && s.status !== 'paused') || verdict === null) {
       throw new HttpError(409, `Session cannot be completed from status '${s.status}'`, 'invalid_status');
     }
-
-    const now = ctx.now();
-    const serverElapsedMs = now.getTime() - new Date(s.started_at ?? s.created_at).getTime();
-    await recordResult(q, s, log, judge(s, log, serverElapsedMs), now);
-    return { replayed: true as const, s };
+    await recordResult(q, s, log, verdict, ctx.now());
   });
 
-  return loadCompletion(ctx.db, rules.s.id);
+  return loadCompletion(ctx.db, sessionId);
 }
 
-export interface Verdict {
-  status: 'verified' | 'rejected';
-  score: number;
-  durationMs: number;
-  result: unknown;
-  flags: string[];
-  rejectCode: string | null;
-}
+export type { Verdict } from './judge';
 
-/** Replay a session's action log and decide its authoritative outcome. */
+/** Replay a session's action log and decide its authoritative outcome (on this thread). */
 export function judge(s: SessionRow, log: unknown, serverElapsedMs?: number): Verdict {
-  const gameRules = rulesFor(s.game_id);
-  if (!gameRules) throw new HttpError(500, `No rules for ${s.game_id}`, 'internal');
-  try {
-    const outcome = replay(gameRules, { seed: s.seed, config: s.resolved_config, log, serverElapsedMs });
-    return {
-      status: 'verified',
-      score: outcome.score,
-      durationMs: Math.round(outcome.activeMs),
-      result: outcome.result,
-      flags: outcome.flags,
-      rejectCode: null,
-    };
-  } catch (err) {
-    if (!(err instanceof ReplayRejected)) throw err;
-    return { status: 'rejected', score: 0, durationMs: 0, result: {}, flags: [], rejectCode: err.code };
-  }
+  if (!rulesFor(s.game_id)) throw new HttpError(500, `No rules for ${s.game_id}`, 'internal');
+  return judgeJob({ gameId: s.game_id, seed: s.seed, config: s.resolved_config, log, serverElapsedMs });
 }
 
 /**
  * Store a session's result (solo or match) inside the caller's transaction: completes the
- * session, keeps the log, writes the result and stats, and queues the session.completed webhook.
+ * session, keeps the log, writes the result, stats and progress, and queues the
+ * session.completed webhook.
  */
 export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: Verdict, now: Date): Promise<void> {
   const { status, score, durationMs, result, flags, rejectCode } = verdict;
   const isValid = status === 'verified' && flags.length === 0 && !s.is_test;
+  // Before the stats upsert, so a personal best compares against earlier games only.
+  const progress = isValid && countsForProgress(s) ? await applyProgress(q, s, score, result, now) : null;
 
   await q.updateTable('sagegames_game_sessions').set({ status: 'completed', completed_at: now }).where('id', '=', s.id).execute();
   await q
@@ -252,10 +284,14 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       is_test: s.is_test,
       rules_version: s.rules_version,
       completed_at: now,
+      ranked: s.ranked,
+      variant: s.variant,
+      progress: progress ? json(progress) : null,
     })
     .execute();
 
   if (isValid) {
+    invalidateBoards(s.tenant_id, s.game_id);
     const stat = (column: string) => sql.ref<number>(`sagegames_player_stats.${column}`);
     await onConflictUpdate(
       q,
@@ -296,10 +332,14 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       rejectCode,
       completedAt: now.toISOString(),
       matchId: s.match_id,
+      challengeId: s.challenge_id,
+      ranked: s.ranked,
+      progress,
     }, now);
   }
 }
 
+/** The stored verdict for a completed session. */
 export async function loadCompletion(q: Db, sessionId: string): Promise<CompletionResult> {
   const r = await q.selectFrom('sagegames_game_results').selectAll().where('session_id', '=', sessionId).executeTakeFirst();
   if (!r) throw new HttpError(404, 'Result not found', 'result_not_found');
@@ -318,5 +358,6 @@ export async function loadCompletion(q: Db, sessionId: string): Promise<Completi
     rejectCode: r.reject_code,
     rank,
     completedAt: r.completed_at.toISOString(),
+    progress: (r.progress as ProgressGain | null) ?? null,
   };
 }

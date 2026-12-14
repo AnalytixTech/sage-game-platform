@@ -9,7 +9,11 @@ import { AppContext } from './http/context';
 import { asyncHandler, errorMiddleware, HttpError } from './http/errors';
 import { requestLog } from './observability/requestLog';
 import { MatchHub, RealtimeOptions, DEFAULT_REALTIME } from './realtime/MatchRoom';
+import { TurnHub } from './realtime/TurnHub';
 import { matchRoutes } from './routes/matches';
+import { turnPlayerRoutes } from './routes/turns';
+import { tournamentRoutes } from './routes/tournaments';
+import { tournamentHook } from './services/tournaments';
 import { portalRoutes } from './routes/portal';
 import { v1Routes } from './routes/v1';
 import { v2Routes } from './routes/v2';
@@ -35,12 +39,21 @@ function cors(req: Request, res: Response, next: NextFunction) {
 export function createApp(ctx: AppContext, options: AppOptions = {}) {
   const app = express();
   const auth = createAuth(ctx, options.bootstrapKeys ?? []);
-  const hub = new MatchHub(ctx.db, () => ctx.now().getTime(), ctx.logger.child({ component: 'matches' }), {
-    ...DEFAULT_REALTIME,
-    ...options.realtime,
-  });
+  const hub = new MatchHub(
+    ctx.db,
+    () => ctx.now().getTime(),
+    ctx.logger.child({ component: 'matches' }),
+    { ...DEFAULT_REALTIME, ...options.realtime },
+    undefined,
+    ctx.judge
+  );
   // server.ts attaches the WebSocket endpoint to the same hub.
   app.locals.matchHub = hub;
+  // Tournament games move their tournament on when they end, however they end.
+  const turnOptions = { onFinished: tournamentHook(ctx) };
+  const turns = new TurnHub(ctx, hub.bus, turnOptions);
+  app.locals.turnHub = turns;
+  app.locals.turnOptions = turnOptions;
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -76,7 +89,9 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
   );
 
   app.use('/v1', cors, v1Routes(ctx, auth));
-  app.use('/v2/matches', cors, matchRoutes(ctx, auth, hub));
+  app.use('/v2/matches', cors, matchRoutes(ctx, auth, hub, turns, turnOptions));
+  app.use('/v2/tournaments', cors, tournamentRoutes(ctx, auth));
+  app.use('/v2/sessions', cors, turnPlayerRoutes(ctx, auth, turns, turnOptions));
   app.use('/v2', cors, v2Routes(ctx, auth));
   app.use('/portal/api', portalRoutes(ctx, auth));
 

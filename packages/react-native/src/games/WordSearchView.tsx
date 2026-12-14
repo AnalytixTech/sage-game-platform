@@ -14,6 +14,7 @@ import {
   useWordSearch,
   WordDefinitionSlotProps,
   wordSearchEvents,
+  fmt,
 } from '@sagegames/react-headless';
 import { Body, Button, font, FloatUp, Pop, shadowStyle, Shake, Stat, Surface, SIDE_PANEL, squareFit, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -156,7 +157,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
         <View
           {...responder.panHandlers}
           pointerEvents="box-only"
-          accessibilityLabel={`${state.categoryName} word search grid`}
+          accessibilityLabel={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
           style={[
             { width: boardWidth, height: boardWidth, padding: PAD, backgroundColor: c.surface, borderRadius: theme.radii.lg, borderWidth: BORDER, borderColor: c.border, overflow: 'hidden' },
             shadowStyle(theme, 'md'),

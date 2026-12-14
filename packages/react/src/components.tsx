@@ -1,20 +1,25 @@
 import React, { CSSProperties, ReactNode, useEffect, useState } from 'react';
-import { CompletionResult, Game, GameCategory, SessionCredentials } from '@sagegames/types';
+import { CompletionResult, Game, GameCategory, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
+  catalogGroupLabel,
+  CatalogGroup,
   chosenOptions,
+  introChoices,
   formatClock,
   formatDuration,
   gameAccent,
   GameOption,
   GamePlugin,
+  hasGuide,
   mix,
   RenderOverride,
   reviewStat,
   useFeedback,
   useSlot,
   useSlotStyle,
+  useCatalogFilter,
   useGames,
   useLauncher,
   UseLauncherOptions,
@@ -23,8 +28,15 @@ import {
   useRuntimeSnapshot,
   useSage,
   useRuntimeDispatch,
+  choiceName,
+  optionName,
+  challengeLine,
+  shareMessage,
+  ShareOptions,
+  useSessionChallenge,
 } from '@sagegames/react-headless';
-import {
+import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
+import { BoardDirection,
   Body,
   Button,
   Card,
@@ -49,6 +61,7 @@ import {
   useMotion,
 } from './ui';
 import { RenderReview, ReviewView } from './review';
+import { HowToPlay } from './guide';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   onClose?: () => void;
@@ -59,10 +72,21 @@ export interface GameLauncherProps extends UseLauncherOptions {
   /** 3-2-1 before timed games (Quiz, Word Rush). Default true. */
   showCountdown?: boolean;
   /**
-   * Let the player pick the game's options (level, rule set) on the intro card. Needs `getSession`:
-   * a pick calls it again with `{ config }`, which your backend passes to the session API.
+   * The player's choices on the intro card. Needs `getSession`: a pick calls it again with
+   * `{ config }`, which your backend passes to the session API. By default players pick the level
+   * of every game against the computer; true adds the game's other choices (rule set, board size),
+   * false hides them all.
    */
   gameOptions?: boolean;
+  /**
+   * Show a Practice switch on the intro card. Needs `getSession`: switching it on calls it again
+   * with `{ practice: true }`, and your backend creates the session with `ranked: false`.
+   */
+  practiceMode?: boolean;
+  /** Show "Challenge a friend" on the result screen; you build the link it shares. */
+  share?: ShareOptions;
+  /** "How to play" on the intro card of the two-player games: steps beside a practice board. Default true. */
+  howToPlay?: boolean;
   /** Replace or wrap the intro card (receives the default element). */
   renderIntro?: RenderOverride<{ plugin: GamePlugin; play: () => void }>;
   /** Replace or wrap the result screen. */
@@ -90,6 +114,7 @@ export function GameLauncher(props: GameLauncherProps) {
   const { state, plugin } = launcher;
   const c = theme.colors;
   const [counting, setCounting] = useState(false);
+  const [guiding, setGuiding] = useState(false);
 
   // Pause when the tab is hidden (games that allow pausing).
   useEffect(() => {
@@ -100,6 +125,7 @@ export function GameLauncher(props: GameLauncherProps) {
   }, [launcher.pause]);
 
   const timed = !!plugin && !plugin.rules.limits.allowPause;
+  const challenge = useSessionChallenge(state.session, state.play?.challengeId, launcher.view === 'result');
   const play = () => (timed && props.showCountdown !== false ? setCounting(true) : launcher.begin());
 
   let body: ReactNode = null;
@@ -117,8 +143,10 @@ export function GameLauncher(props: GameLauncherProps) {
             }}
           />
         );
+      } else if (plugin && guiding) {
+        body = <HowToPlay plugin={plugin} config={parsedConfig(plugin, state.play?.config)} onDone={() => setGuiding(false)} />;
       } else if (plugin) {
-        const choices = props.gameOptions && launcher.canPlayAgain && plugin.options?.length ? plugin.options : undefined;
+        const choices = introChoices(plugin, props.gameOptions, launcher.canPlayAgain);
         const intro = (
           <IntroCard
             plugin={plugin}
@@ -127,6 +155,9 @@ export function GameLauncher(props: GameLauncherProps) {
             options={choices}
             chosen={choices ? chosenOptions(choices, parsedConfig(plugin, state.play?.config)) : undefined}
             onChoose={(key, value) => void launcher.choose({ [key]: value })}
+            practice={props.practiceMode && launcher.canPlayAgain && !state.play?.challengeId ? { on: launcher.practice, set: (on) => void launcher.setPractice(on) } : undefined}
+            challenge={challenge}
+            onHowToPlay={props.howToPlay !== false && hasGuide(plugin.rules.gameId) ? () => setGuiding(true) : undefined}
           />
         );
         body = props.renderIntro ? props.renderIntro({ plugin, play }, intro) : intro;
@@ -150,9 +181,16 @@ export function GameLauncher(props: GameLauncherProps) {
           title={plugin?.title ?? ''}
           gameId={plugin?.rules.gameId}
           session={state.session}
-          showLeaderboard={props.showLeaderboard !== false}
+          showLeaderboard={props.showLeaderboard !== false && !state.play?.practice && !state.play?.challengeId}
           onPlayAgain={launcher.canPlayAgain ? launcher.playAgain : undefined}
           onClose={props.onClose}
+          practice={!!state.play?.practice}
+          challenge={challenge}
+          onShare={
+            props.share && state.result?.status === 'verified' && !state.play?.practice
+              ? async () => shareMessage(labels, props.share!, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
+              : undefined
+          }
         />
       );
       body =
@@ -182,6 +220,8 @@ export function GameLauncher(props: GameLauncherProps) {
   return (
     <div
       className={`sg-root ${props.className ?? ''}`}
+      dir={labels.direction}
+      lang={labels.locale}
       style={{ background: c.background, padding: theme.spacing.lg, color: c.text, ...stack(theme.spacing.lg), ...props.style }}
     >
       <SageStyles />
@@ -203,12 +243,13 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
 function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
-  const { theme } = useSage();
+  const { theme, labels } = useSage();
+  const name = optionName(labels, option);
   const c = theme.colors;
   return (
     <div style={stack(6)}>
       <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
-        {option.label}
+        {name}
       </span>
       <div role="radiogroup" aria-labelledby={`sg-opt-${option.key}`} style={row(6, { flexWrap: 'wrap' })}>
         {option.choices.map((ch) => {
@@ -233,11 +274,49 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
                 cursor: on ? 'default' : 'pointer',
               }}
             >
-              {ch.label}
+              {choiceName(labels, option.key, ch)}
             </button>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** The player's Animations switch: on or off, remembered for them. Shown on the intro card and pause screen. */
+export function AnimationToggle({ accent }: { accent?: string }) {
+  const { theme, labels, animations, setAnimations } = useSage();
+  const motion = useMotion();
+  const c = theme.colors;
+  const on = animations ?? !motion.reduced;
+  const color = accent ?? c.primary;
+  return (
+    <div style={row(10, { alignItems: 'center', justifyContent: 'space-between' })}>
+      <span id="sg-animations" style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
+        {labels.animations}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-labelledby="sg-animations"
+        data-testid="animations-toggle"
+        onClick={() => setAnimations(!on)}
+        style={{
+          ...typeStyle(theme, theme.typography.caption),
+          minHeight: 36,
+          minWidth: 64,
+          padding: '6px 12px',
+          borderRadius: theme.radii.pill,
+          border: `1.5px solid ${on ? color : c.border}`,
+          background: on ? alpha(color, 0.16) : 'transparent',
+          color: on ? c.text : c.textMuted,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+      >
+        {on ? labels.animationsOn : labels.animationsOff}
+      </button>
     </div>
   );
 }
@@ -249,6 +328,9 @@ function IntroCard({
   options,
   chosen,
   onChoose,
+  practice,
+  challenge,
+  onHowToPlay,
 }: {
   plugin: GamePlugin;
   timed: boolean;
@@ -256,6 +338,9 @@ function IntroCard({
   options?: ReadonlyArray<GameOption>;
   chosen?: Record<string, string | number>;
   onChoose?: (key: string, value: string | number) => void;
+  practice?: { on: boolean; set: (on: boolean) => void };
+  challenge?: SessionChallenge | null;
+  onHowToPlay?: () => void;
 }) {
   const { theme, labels } = useSage();
   const Custom = useSlot('IntroCard');
@@ -275,10 +360,19 @@ function IntroCard({
         <Body muted>{plugin.instructions}</Body>
         <div style={row(8, { flexWrap: 'wrap' })}>
           <Chip label={timed ? labels.timed : labels.pauseAnytime} color={accent} icon={<Icon name="clock" size={12} color={accent} />} />
-          <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
+          {practice?.on ? (
+            <Chip label={labels.practiceChip} tone="neutral" />
+          ) : (
+            <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
+          )}
+          {challenge && <Chip label={challenge.challenge.kind === 'daily' ? labels.dailyChallenge : challengeLine(labels, challenge) ?? labels.challengeFriend} color={accent} icon={<Icon name="trophy" size={12} />} />}
         </div>
-        {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {/* A challenge sets its own options. */}
+        {!challenge && options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {practice && <PracticeToggle on={practice.on} accent={accent} onChange={practice.set} />}
+        <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onClick={onPlay} style={{ marginTop: 4 }} />
+        {onHowToPlay && <Button variant="ghost" label={labels.howToPlay} onClick={onHowToPlay} testId="how-to-play-open" />}
       </div>
     </Surface>
   );
@@ -332,7 +426,7 @@ function LauncherReview({
   const GameView = plugin.View;
   const board = (
     <div style={boardStyle}>
-      <GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />
+      <BoardDirection><GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>
     </div>
   );
   const status =
@@ -398,7 +492,7 @@ function PlayingView({
     <div style={stack(theme.spacing.lg)}>
       {header}
       <div style={{ position: 'relative', ...boardStyle }}>
-        <GameView
+        <BoardDirection><GameView
           state={snap.state}
           dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
@@ -406,7 +500,7 @@ function PlayingView({
           ended={snap.ended}
           theme={theme}
           labels={labels}
-        />
+        /></BoardDirection>
         {(snap.paused || confirmQuit) && (
           <div
             style={{
@@ -439,6 +533,7 @@ function PlayingView({
                       <Heading>{labels.paused}</Heading>
                     </div>
                     <Button label={labels.resume} icon="play" onClick={launcher.resume} />
+                    <AnimationToggle />
                   </>
                 )}
               </Surface>
@@ -506,6 +601,9 @@ export function ResultView({
   showLeaderboard,
   onPlayAgain,
   onClose,
+  practice,
+  challenge,
+  onShare,
 }: {
   result: CompletionResult;
   title: string;
@@ -514,13 +612,19 @@ export function ResultView({
   showLeaderboard: boolean;
   onPlayAgain?: () => void;
   onClose?: () => void;
+  /** A practice game: says so in place of the ranked status. */
+  practice?: boolean;
+  /** The challenge this game played, when it was one. */
+  challenge?: SessionChallenge | null;
+  /** Makes the share text and link for "Challenge a friend". */
+  onShare?: () => Promise<{ text: string; url: string }>;
 }) {
   const { theme, labels } = useSage();
   const feedback = useFeedback();
   const CustomHero = useSlot('ResultHero');
   const heroStyle = useSlotStyle<CSSProperties>('resultHero');
   const c = theme.colors;
-  const status = result.status === 'rejected' ? labels.rejected : result.valid ? labels.verified : labels.notRanked;
+  const status = result.status === 'rejected' ? labels.rejected : practice ? labels.practiceChip : result.valid ? labels.verified : labels.notRanked;
   const top = result.valid && result.rank === 1;
   const [fire, setFire] = useState(0);
   useEffect(() => {
@@ -555,6 +659,10 @@ export function ResultView({
         <Chip label={status} tone={result.valid ? 'success' : result.status === 'rejected' ? 'danger' : 'neutral'} icon={result.valid ? <Icon name="check" size={13} color={c.success} /> : undefined} />
       </div>
 
+      {result.progress && <ProgressCard progress={result.progress} />}
+
+      {challenge && <ChallengeCard challenge={challenge} />}
+
       {showLeaderboard && session && (
         <Card style={stack(theme.spacing.sm)}>
           <Heading size={17}>{labels.leaderboard}</Heading>
@@ -564,6 +672,7 @@ export function ResultView({
 
       <div style={stack(theme.spacing.sm)}>
         {onPlayAgain && <Button label={labels.playAgain} icon="play" onClick={onPlayAgain} />}
+        {onShare && <ShareButton make={onShare} />}
         {onClose && <Button variant="ghost" label={labels.close} onClick={onClose} />}
       </div>
     </div>
@@ -577,9 +686,9 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
-    <div className="sg-root" style={{ background: theme.colors.background, padding: theme.spacing.lg }}>
+    <div className="sg-root" dir={labels.direction} lang={labels.locale} style={{ background: theme.colors.background, padding: theme.spacing.lg }}>
       <SageStyles />
-      <GameView
+      <BoardDirection><GameView
         state={snapshot.state}
         dispatch={dispatch}
         elapsedMs={snapshot.elapsedMs}
@@ -587,21 +696,62 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
         ended={snapshot.ended}
         theme={theme}
         labels={labels}
-      />
+      /></BoardDirection>
     </div>
   );
 }
 
-/** Games this app can play, from the public catalog, as a grid of tiles. */
-export function GameCatalog({ onSelectGame, category }: { onSelectGame: (game: Game) => void; category?: GameCategory }) {
+/** A row of toggles that narrows the catalog to one group of games. */
+function CatalogFilter({ groups, group, onChoose }: { groups: CatalogGroup[]; group: CatalogGroup; onChoose: (g: CatalogGroup) => void }) {
+  const { theme, labels } = useSage();
+  const c = theme.colors;
+  return (
+    <div role="radiogroup" aria-label={labels.catalogFilter} style={row(6, { flexWrap: 'wrap', gridColumn: '1 / -1' })}>
+      {groups.map((g) => {
+        const on = g === group;
+        return (
+          <button
+            key={g}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-testid={`catalog-filter-${g}`}
+            onClick={() => onChoose(g)}
+            style={{
+              ...typeStyle(theme, theme.typography.caption),
+              minHeight: 36,
+              padding: '6px 14px',
+              borderRadius: theme.radii.pill,
+              border: `1.5px solid ${on ? c.primary : c.border}`,
+              background: on ? alpha(c.primary, 0.16) : 'transparent',
+              color: on ? c.text : c.textMuted,
+              fontWeight: on ? 700 : 500,
+              cursor: 'pointer',
+            }}
+          >
+            {catalogGroupLabel(labels, g)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Games this app can play, from the public catalog, as a grid of tiles. Players can narrow it to
+ * African board games, cards, word, puzzle or quiz games; pass `filters={false}` to hide that row.
+ */
+export function GameCatalog({ onSelectGame, category, filters = true }: { onSelectGame: (game: Game) => void; category?: GameCategory; filters?: boolean }) {
   const { theme, labels, plugins } = useSage();
-  const { games, loading, error } = useGames({ category });
+  const { games: all, loading, error } = useGames({ category });
+  const { groups, group, setGroup, games } = useCatalogFilter(all);
   const c = theme.colors;
   if (loading) return <Loading label={labels.loading} />;
   if (error) return <Body muted>{error.message}</Body>;
   return (
-    <div className="sg-root" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: theme.spacing.md }}>
+    <div className="sg-root" dir={labels.direction} lang={labels.locale} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: theme.spacing.md }}>
       <SageStyles />
+      {filters && groups.length > 0 && <CatalogFilter groups={groups} group={group} onChoose={setGroup} />}
       {games.map((g, i) => {
         const accent = gameAccent(theme, g.id);
         return (

@@ -1,3 +1,4 @@
+import os from 'os';
 import { z } from 'zod';
 import { DEFAULT_SCRYPT_COST } from './auth/passwords';
 import { dialectForUrl, DialectName } from './db/db';
@@ -33,6 +34,12 @@ const schema = z.object({
   SENTRY_DSN: z.string().url().optional(),
   /** Deployed version for logs and Sentry; falls back to the host's commit variable. */
   RELEASE: z.string().optional(),
+  /** Worker threads for score checks (replays). Default: up to 4 in production, 0 (inline) elsewhere. */
+  REPLAY_WORKERS: z.coerce.number().int().min(0).max(32).optional(),
+  /** On SIGTERM, how long running battles may take to finish before the process exits. */
+  SHUTDOWN_GRACE_SEC: z.coerce.number().int().min(0).max(600).default(30),
+  /** Date the v1 API stops answering (YYYY-MM-DD). Sent as a Sunset header on every v1 response. */
+  V1_SUNSET_DATE: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
   RAILWAY_GIT_COMMIT_SHA: z.string().optional(),
   RENDER_GIT_COMMIT: z.string().optional(),
 });
@@ -56,6 +63,12 @@ export interface AppConfig {
   release?: string;
   /** scrypt cost for new password hashes (lower in tests). */
   passwordCost: number;
+  /** Replay worker threads; 0 runs score checks on the main thread. */
+  replayWorkers?: number;
+  /** Seconds a deploy waits for running battles. */
+  shutdownGraceSec?: number;
+  /** When v1 is switched off (YYYY-MM-DD), if announced. */
+  v1SunsetDate?: string;
 }
 
 /** Local or private-network database hosts don't need TLS by default. */
@@ -106,6 +119,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     sentryDsn: c.SENTRY_DSN,
     release: c.RELEASE ?? c.RAILWAY_GIT_COMMIT_SHA ?? c.RENDER_GIT_COMMIT,
     passwordCost: DEFAULT_SCRYPT_COST,
+    replayWorkers: c.REPLAY_WORKERS ?? (production ? Math.max(1, Math.min(4, os.cpus().length - 1)) : 0),
+    shutdownGraceSec: c.SHUTDOWN_GRACE_SEC,
+    v1SunsetDate: c.V1_SUNSET_DATE,
   };
 }
 

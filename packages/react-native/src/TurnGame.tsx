@@ -1,0 +1,206 @@
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { REACTIONS, TurnMatchView } from '@sagegames/types';
+import { MatchSeat, RemoteRuntime } from '@sagegames/core';
+import { fmt, friendLabels, gameAccent, GamePlugin, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
+import { BoardDirection, directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
+
+export interface TurnGameProps {
+  /** Your seat (POST /v2/matches/:id/tokens on your backend)… */
+  seat?: MatchSeat;
+  getSeat?: () => Promise<MatchSeat>;
+  /** …or a watch token (POST /v2/matches/:id/watch) to follow someone else's game. */
+  watchToken?: string;
+  onFinished?: (match: TurnMatchView) => void;
+  /** A rematch is ready: show it (mount a new TurnGame with this seat). Without it, no Rematch button. */
+  onRematch?: (seat: MatchSeat) => void;
+  onClose?: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Play a friend: two people on one board, live or a move at a time. The board is turned so your
+ * pieces are at the bottom; it only takes taps when it's your move.
+ */
+export function TurnGame(props: TurnGameProps) {
+  const { theme, labels } = useSage();
+  const g = useTurnGame({ seat: props.seat, getSeat: props.getSeat, watchToken: props.watchToken, onFinished: props.onFinished });
+  const { state, plugin, opponent, me } = g;
+  const match = state.match;
+  const c = theme.colors;
+  const feedback = useFeedback();
+  const [confirmResign, setConfirmResign] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  const yourTurn = !!match?.yourTurn;
+  useEffect(() => {
+    if (yourTurn) feedback('tap');
+  }, [yourTurn, feedback]);
+
+  const playerName = (seat: 0 | 1) => match?.players[seat].displayName ?? match?.players[seat].externalUserId ?? labels.opponent;
+  const opponentName = opponent?.displayName ?? opponent?.externalUserId ?? labels.opponent;
+  const gameLabels = useMemo(
+    () => friendLabels(labels, state.watching ? (match ? playerName(1) : null) : opponentName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [labels, opponentName, state.watching, match?.matchId]
+  );
+
+  let body: ReactNode = null;
+  if (state.phase === 'error') {
+    body = (
+      <Card style={{ gap: theme.spacing.md }}>
+        <Body center>{state.error?.message}</Body>
+        {state.error?.retryable && <Button label={labels.tryAgain} onPress={g.retry} />}
+        {props.onClose && <Button variant="ghost" label={labels.close} onPress={props.onClose} />}
+      </Card>
+    );
+  } else if (!match || !plugin || !state.runtime) {
+    body = <Loading label={labels.connecting} />;
+  } else {
+    const accent = gameAccent(theme, plugin.rules.gameId);
+    const over = match.winner !== null;
+    const loser = match.winner === 0 ? 1 : 0;
+    const status = !over
+      ? state.watching
+        ? fmt(labels, labels.turnTheirs, { name: playerName(match.turn!) })
+        : match.yourTurn
+          ? labels.turnYours
+          : fmt(labels, labels.turnWaiting, { name: opponentName })
+      : match.winner === 'draw'
+        ? labels.turnDraw
+        : match.ending === 'resigned'
+          ? fmt(labels, labels.turnResigned, { name: playerName(loser) })
+          : match.ending === 'timeout'
+            ? fmt(labels, labels.turnTimedOut, { name: playerName(loser) })
+            : g.outcome === 'won'
+              ? labels.turnYouWon
+              : fmt(labels, labels.turnYouLost, { name: playerName(match.winner as 0 | 1) });
+    const askedByThem = !!match.rematch && !asking;
+    body = (
+      <View style={{ gap: theme.spacing.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <SeatTag name={state.watching ? playerName(1) : opponentName} active={!over && (state.watching ? match.turn === 1 : !match.yourTurn)} labels={labels} />
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {state.watching && <Chip label={labels.watchingLabel} tone="accent" />}
+            {state.watchers > 0 && <Chip label={fmt(labels, labels.watchersCount, { n: state.watchers })} />}
+          </View>
+        </View>
+        <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
+          <Pop trigger={status}>
+            <Text style={[typeStyle(theme, theme.typography.heading), { color: over ? c.text : match.yourTurn ? accent : c.textMuted }]}>{status}</Text>
+          </Pop>
+          {!over && g.secondsLeft !== null && (
+            <Text style={[typeStyle(theme, theme.typography.caption), { color: g.secondsLeft < 30 ? c.danger : c.textMuted }]}>
+              {fmt(labels, labels.turnDeadline, { time: clock(g.secondsLeft) })}
+            </Text>
+          )}
+        </View>
+        {state.refused && <Body center muted>{labels.moveRefused}</Body>}
+        <View pointerEvents={over || !match.yourTurn || state.sending ? 'none' : 'auto'}>
+          <Board runtime={state.runtime} plugin={plugin} labels={gameLabels} over={over} />
+          <Reactions reactions={state.reactions} />
+        </View>
+        <SeatTag name={state.watching ? playerName(0) : me?.displayName ?? me?.externalUserId ?? ''} active={!over && (state.watching ? match.turn === 0 : match.yourTurn)} you={!state.watching} labels={labels} />
+        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+          {REACTIONS.map((e) => (
+            <Pressable key={e} onPress={() => g.react(e)} accessibilityRole="button" accessibilityLabel={`React ${e}`} hitSlop={6} style={{ padding: 4 }}>
+              <Text style={{ fontSize: 22 }}>{e}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {over ? (
+          <Card style={{ gap: theme.spacing.sm }}>
+            <Confetti fire={g.outcome === 'won' ? match.matchId : null} />
+            {props.onRematch && !state.watching && (
+              <Button
+                label={askedByThem ? fmt(labels, labels.rematchWaiting, { name: opponentName }) : labels.rematch}
+                loading={asking}
+                onPress={async () => {
+                  setAsking(true);
+                  try {
+                    props.onRematch!(await g.rematch());
+                  } finally {
+                    setAsking(false);
+                  }
+                }}
+              />
+            )}
+            {props.onClose && <Button variant="ghost" label={labels.close} onPress={props.onClose} />}
+          </Card>
+        ) : (
+          !state.watching &&
+          (confirmResign ? (
+            <Card style={{ gap: theme.spacing.sm }}>
+              <Body center>{fmt(labels, labels.resignConfirm, { name: opponentName })}</Body>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button variant="ghost" label={labels.close} onPress={() => setConfirmResign(false)} style={{ flex: 1 }} />
+                <Button label={labels.resign} onPress={() => (setConfirmResign(false), g.resign())} style={{ flex: 1 }} />
+              </View>
+            </Card>
+          ) : (
+            <Button compact variant="ghost" label={labels.resign} onPress={() => setConfirmResign(true)} />
+          ))
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={[{ backgroundColor: c.background }, directionStyle(labels.direction), props.style]} contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+      {state.reconnecting && (
+        <FadeSlide from="top" style={{ alignSelf: 'center' }}>
+          <View accessibilityRole="alert" style={{ backgroundColor: c.warning, borderRadius: theme.radii.pill, paddingHorizontal: 14, paddingVertical: 6 }}>
+            <Text style={[typeStyle(theme, theme.typography.caption), { color: '#1f2937' }]}>{labels.reconnecting}</Text>
+          </View>
+        </FadeSlide>
+      )}
+      {body}
+    </ScrollView>
+  );
+}
+
+function clock(seconds: number): string {
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function SeatTag({ name, active, you, labels }: { name: string; active: boolean; you?: boolean; labels: SageLabels }) {
+  const { theme } = useSage();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: active ? 1 : 0.7 }}>
+      <Avatar name={name || '?'} size={30} />
+      <Text style={[typeStyle(theme, theme.typography.body), { color: theme.colors.text, fontWeight: active ? '700' : '400' }]}>{name}</Text>
+      {you && <Chip label={labels.you} tone="primary" />}
+      {active && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.success }} />}
+    </View>
+  );
+}
+
+function Board({ runtime, plugin, labels, over }: { runtime: RemoteRuntime; plugin: GamePlugin; labels: SageLabels; over: boolean }) {
+  const { theme } = useSage();
+  const snap = useRuntimeSnapshot(runtime);
+  const dispatch = useRuntimeDispatch(runtime);
+  const GameView = plugin.View;
+  return <BoardDirection><GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} /></BoardDirection>;
+}
+
+function Reactions({ reactions }: { reactions: { emoji: string; at: number; name: string | null }[] }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!reactions.length) return;
+    const id = setTimeout(() => setTick((n) => n + 1), 4000);
+    return () => clearTimeout(id);
+  }, [reactions]);
+  const now = Date.now();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, gap: 4 }}>
+      {reactions
+        .filter((r) => now - r.at < 4000)
+        .map((r) => (
+          <FadeSlide key={r.at} from="bottom">
+            <Text style={{ fontSize: 30 }}>{r.emoji}</Text>
+          </FadeSlide>
+        ))}
+    </View>
+  );
+}

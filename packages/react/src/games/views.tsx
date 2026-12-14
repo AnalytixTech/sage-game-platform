@@ -28,6 +28,8 @@ import {
   WordDefinitionSlotProps,
   wordRushEvents,
   wordSearchEvents,
+  fmt,
+  SageLabels,
 } from '@sagegames/react-headless';
 import { Body, Button, Chip, FadeSlide, FloatUp, font, gradientCss, Icon, Pop, ProgressBar, Pulse, row, shadowCss, Shake, stack, Stat, Surface, typeStyle, useMotion } from '../ui';
 
@@ -324,6 +326,7 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
             return (
               <MemoryCard
                 key={i}
+                hiddenLabel={labels.a11yHiddenCard}
                 index={i}
                 face={card.face}
                 up={up}
@@ -349,6 +352,7 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
 
 /** One memory card. Memoised: it redraws only when its own props change, not on every clock tick. */
 const MemoryCard = React.memo(function MemoryCard({
+  hiddenLabel,
   index: i,
   face,
   up,
@@ -363,6 +367,7 @@ const MemoryCard = React.memo(function MemoryCard({
   theme,
   onFlip,
 }: {
+  hiddenLabel: string;
   index: number;
   face: string;
   up: boolean;
@@ -385,7 +390,7 @@ const MemoryCard = React.memo(function MemoryCard({
         <button
           type="button"
           data-testid={`memory-card-${i}`}
-          aria-label={up ? card.face : 'Hidden card'}
+          aria-label={up ? card.face : hiddenLabel}
           disabled={disabled}
           onClick={() => onFlip(i)}
           className="sg-press"
@@ -538,7 +543,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
               key={digit}
               type="button"
               className="sg-press"
-              aria-label={`${sudoku.notesMode ? 'Note' : 'Enter'} ${digit}`}
+              aria-label={fmt(labels, sudoku.notesMode ? labels.a11yNoteDigit : labels.a11yEnterDigit, { digit })}
               disabled={paused || ended || done}
               onClick={() => sudoku.input(digit)}
               style={{
@@ -586,7 +591,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
         ref={gridRef}
         tabIndex={0}
         role="grid"
-        aria-label="Sudoku board"
+        aria-label={labels.a11ySudokuBoard}
         style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, background: c.border, outline: 'none', borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}
       >
         {Array.from({ length: n * n }, (_, i) => {
@@ -594,6 +599,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
           return (
             <SudokuCell
               key={i}
+              labels={labels}
               index={i}
               n={n}
               value={info.value}
@@ -644,6 +650,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
 
 /** One Sudoku cell. Memoised: it redraws only when its own props change, not on every clock tick. */
 const SudokuCell = React.memo(function SudokuCell({
+  labels,
   index: i,
   n,
   value,
@@ -665,6 +672,7 @@ const SudokuCell = React.memo(function SudokuCell({
   regionLine,
   onSelect,
 }: {
+  labels: SageLabels;
   index: number;
   n: number;
   value: number;
@@ -701,7 +709,7 @@ const SudokuCell = React.memo(function SudokuCell({
       <div
         role="gridcell"
         data-testid={`sudoku-cell-${i}`}
-        aria-label={`Row ${Math.floor(i / n) + 1} column ${(i % n) + 1}${value ? `, ${value}` : ', empty'}`}
+        aria-label={`${fmt(labels, labels.a11yCell, { row: Math.floor(i / n) + 1, col: (i % n) + 1 })}, ${value ? value : labels.a11yEmpty}`}
         aria-selected={selected}
         onClick={() => select.current(i)}
         style={{
@@ -953,7 +961,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
           <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
             <div
               data-testid="word-search-grid"
-              aria-label={`${state.categoryName} word search grid`}
+              aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
               onPointerDown={(e) => {
                 if (disabled) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -1017,7 +1025,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
         <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
           <div
             data-testid="word-search-grid"
-            aria-label={`${state.categoryName} word search grid`}
+            aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
             onPointerDown={(e) => {
               if (disabled) return;
               e.currentTarget.setPointerCapture(e.pointerId);

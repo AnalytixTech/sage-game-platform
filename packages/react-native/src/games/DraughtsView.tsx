@@ -13,8 +13,11 @@ import {
   SageTheme,
   useDraughts,
   useGameEvents,
+  defaultLabels,
+  fmt,
+  SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, gradientStyle, Land, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const DRAUGHTS_ID = 'game_draughts_001';
 const BOARD_MAX = 720;
@@ -23,6 +26,7 @@ const MIN_SQUARE = 30;
 const PEARL = '#f7f6f8';
 
 interface SquareProps {
+  labels?: SageLabels;
   sq: number;
   name: string;
   piece: DraughtsPiece;
@@ -39,17 +43,18 @@ interface SquareProps {
 }
 
 /** One dark square and its piece. Memoised so a move only redraws the squares that changed. */
-const Square = memo(function Square({ sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const mine = piece > 0;
   const king = piece === 2 || piece === -2;
   const pieceSize = Math.round(size * 0.78);
-  const who = piece === 0 ? 'empty' : `${mine ? 'your' : 'computer'} ${king ? 'king' : 'piece'}`;
+  const who =
+    piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
   return (
     <Pressable
       testID={`draughts-sq-${sq}`}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${who}${target ? ', move here' : ''}`}
+      accessibilityLabel={`${name}, ${who}${target ? `, ${labels.a11yMoveHere}` : ''}`}
       accessibilityState={{ disabled, selected }}
       aria-selected={selected}
       disabled={disabled}
@@ -62,6 +67,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
         backgroundColor: last ? mix(dark, last === 'cpu' ? c.text : c.primary, 0.3) : dark,
       }}
     >
+      <Land present={piece !== 0} from={mine ? 'below' : 'above'}>
       {piece !== 0 && (
         <View
           style={[
@@ -79,9 +85,12 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
             mine ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
           ]}
         >
-          {king && <Text style={{ color: mine ? '#ffffff' : '#1f2937', fontSize: Math.round(pieceSize * 0.5), lineHeight: Math.round(pieceSize * 0.62) }}>♛</Text>}
+          <Land present={king}>
+            {king && <Text style={{ color: mine ? '#ffffff' : '#1f2937', fontSize: Math.round(pieceSize * 0.5), lineHeight: Math.round(pieceSize * 0.62) }}>♛</Text>}
+          </Land>
         </View>
       )}
+      </Land>
       {target && piece === 0 && (
         <View style={{ width: Math.max(10, size * 0.3), height: Math.max(10, size * 0.3), borderRadius: size, backgroundColor: alpha(c.primary, 0.75) }} />
       )}
@@ -91,7 +100,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
 
 export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
   const board = useDraughts(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, draughtsEvents);
+  const { events, seq } = useGameEvents(state, draughtsEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, DRAUGHTS_ID);
@@ -124,6 +133,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
       }
       cells.push(
         <Square
+          labels={labels}
           key={sq}
           sq={sq}
           name={draughtsSquareName(n, sq)}

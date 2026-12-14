@@ -5,6 +5,7 @@ node_modules/
 # Production Build Outputs
 dist/
 build/
+!tools/build/
 out/
 *.tsbuildinfo
 

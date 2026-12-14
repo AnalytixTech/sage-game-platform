@@ -57,7 +57,7 @@ All configuration lives in `.env` next to `compose.yml` (copy [`.env.example`](.
 | `AUTH_JWT_SECRET` | runtime | **yes** | 32+ chars. Signs portal sessions |
 | `PUBLIC_BASE_URL` | runtime | **yes** | The public `https://` address. Email links point here, and the portal's cookie is `Secure` |
 | `BREVO_API_KEY`, `EMAIL_FROM` | runtime | for sign-up | Without them, sign-up and password-reset emails fail in production |
-| `DATABASE_SSL`, `DATABASE_POOL_SIZE`, `SAGE_TENANT_KEYS`, `SENTRY_DSN`, `LOG_LEVEL`, `LOG_FORMAT`, `RELEASE` | runtime | no | See [Self-hosting → Configuration](DEPLOYMENT.md#2-configuration) |
+| `DATABASE_SSL`, `DATABASE_POOL_SIZE`, `SAGE_TENANT_KEYS`, `SENTRY_DSN`, `LOG_LEVEL`, `LOG_FORMAT`, `RELEASE`, `REPLAY_WORKERS`, `SHUTDOWN_GRACE_SEC`, `V1_SUNSET_DATE` | runtime | no | See [Self-hosting → Configuration](DEPLOYMENT.md#2-configuration) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | runtime (db) | with the `postgres` profile | The bundled database's credentials |
 
 Nothing is needed at build time: the image contains no secrets, URLs or keys. If a required variable is missing, `docker compose` stops before starting anything and names it.
@@ -157,7 +157,9 @@ Every merge to `main` goes through the following:
 
    If the new version doesn't become healthy, the previous image is started again and the run fails. The last 3 images are kept for rollback.
 
-The same merge publishes any bumped package versions to npm (the **Publish NPM Packages** workflow).
+Packages are published to npm from a version tag, not from every merge: bump the versions, merge, then push a tag such as `v2.1.0` (the **Publish NPM Packages** workflow). Only versions that aren't on npm yet are published.
+
+To keep GitHub Actions use low, a new push to a pull request cancels that pull request's older runs, and changes that only touch `README.md`, `CHANGELOG.md` or `LICENSE` skip CI and Docker.
 
 **The deploy key can only deploy.** It's a dedicated key whose `authorized_keys` entry forces `/usr/local/bin/sagegames-deploy`, a copy of `deploy/remote-deploy.sh` installed on the server. It has no shell, port forwarding or agent forwarding. When `remote-deploy.sh` changes, reinstall it by hand (it isn't updated automatically, so a commit can't change what the key is allowed to do):
 

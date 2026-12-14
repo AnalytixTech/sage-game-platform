@@ -24,7 +24,7 @@ function declared(file: string, prefix: string): string[] {
 }
 
 describe('API reference (docs/openapi.yaml)', () => {
-  const routes = new Set([...declared('v2.ts', '/v2'), ...declared('matches.ts', '/v2/matches')]);
+  const routes = new Set([...declared('v2.ts', '/v2'), ...declared('matches.ts', '/v2/matches'), ...declared('turns.ts', '/v2/sessions'), ...declared('tournaments.ts', '/v2/tournaments')]);
 
   it('documents every public v2 route', () => {
     expect([...routes].filter((r) => !documented.has(r))).toEqual([]);

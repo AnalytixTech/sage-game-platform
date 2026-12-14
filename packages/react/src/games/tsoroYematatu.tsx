@@ -17,7 +17,7 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
   const moves = useMemo(() => (off ? [] : tsoroPlayerMoves(state)), [state, off]);
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, TSORO_LAYOUT);
-  const { events, seq } = useGameEvents(state, tsoroYematatuEvents);
+  const { events, seq } = useGameEvents(state, tsoroYematatuEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
@@ -52,6 +52,7 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
 
   const board = width ? (
     <PointBoard
+      labels={labels}
       testId="tsoro"
       boardRef={room.board}
       layout={TSORO_LAYOUT}
