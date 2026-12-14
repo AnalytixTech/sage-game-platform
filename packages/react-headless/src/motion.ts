@@ -14,12 +14,23 @@ export interface MotionSettings {
 }
 
 /**
+ * Whether to animate: the host's `reduceMotion` wins, then the player's own Animations switch,
+ * then the device's "reduce motion" setting. A theme with motion.scale 0 never animates.
+ */
+export function motionReduced(opts: { reduceMotion?: boolean; animations: boolean | null; osReduced: boolean; scale: number }): boolean {
+  if (opts.reduceMotion !== undefined) return opts.reduceMotion;
+  if (opts.scale <= 0) return true;
+  if (opts.animations !== null) return !opts.animations;
+  return opts.osReduced;
+}
+
+/**
  * Motion settings for views. The UI packages pass the OS "reduce motion" setting (React Native's
- * AccessibilityInfo, the browser's prefers-reduced-motion); the provider's `reduceMotion` prop wins.
+ * AccessibilityInfo, the browser's prefers-reduced-motion); see motionReduced for the order.
  */
 export function useMotionSettings(osReduced: boolean): MotionSettings {
-  const { theme, reduceMotion } = useSage();
-  const reduced = reduceMotion ?? (osReduced || theme.motion.scale <= 0);
+  const { theme, reduceMotion, animations } = useSage();
+  const reduced = motionReduced({ reduceMotion, animations, osReduced, scale: theme.motion.scale });
   return {
     reduced,
     celebrations: !reduced && theme.motion.celebrations,

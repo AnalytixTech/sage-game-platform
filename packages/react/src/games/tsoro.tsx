@@ -1,5 +1,5 @@
 import React, { CSSProperties, memo, useCallback, useMemo } from 'react';
-import { tsoro4PlayableHoles, Tsoro4State } from '@sagegames/game-tsoro';
+import { TSORO4_LOOP, tsoro4PlayableHoles, Tsoro4State } from '@sagegames/game-tsoro';
 import {
   alpha,
   findEvent,
@@ -15,7 +15,7 @@ import {
   usePointPick,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle, useBump } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const TSORO_ID = 'game_tsoro_001';
@@ -31,6 +31,8 @@ const PIT_CSS = `
 
 interface PitProps {
   labels?: SageLabels;
+  /** Wait before the seeds bump, so a sowing move ripples round the loop (ms). */
+  sowDelay?: number;
   side: 0 | 1;
   hole: number;
   seeds: number;
@@ -44,7 +46,8 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable, mark, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, theme, playable, mark, focused, disabled, onSow }: PitProps) {
+  const seedsRef = useBump<HTMLSpanElement>(seeds, sowDelay);
   const c = theme.colors;
   const mine = side === 0;
   const ring = mark === 'taken' ? c.danger : mark === 'cpu' ? c.text : mark === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -67,7 +70,7 @@ const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable
   };
   const content = (
     <>
-      <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
+      <span ref={seedsRef} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
         {Array.from({ length: Math.min(seeds, 6) }, (_, i) => (
           <span key={i} style={{ width: dot, height: dot, borderRadius: '50%', background: mine ? gradientCss([c.primary, c.primaryAlt]) : '#f7f6f8' }} />
         ))}
@@ -99,6 +102,9 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
   const pick = usePointPick(moves, play, state.moves, TSORO_KEY_LAYOUT);
   const sow = useCallback((hole: number) => pick.tap(hole), [pick]);
   const { events, seq } = useGameEvents(state, tsoroEvents, 'sow');
+  const lastSow = state.lastMoves[state.lastMoves.length - 1];
+  const sowDelay = (side: 0 | 1, hole: number) =>
+    lastSow && (lastSow.by === 'you' ? 0 : 1) === side ? ((hole - lastSow.hole + TSORO4_LOOP) % TSORO4_LOOP) * 55 : 0;
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
@@ -166,6 +172,7 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
               side={s}
               hole={hole}
               seeds={state.holes[s][hole]}
+              sowDelay={sowDelay(s, hole)}
               size={pit}
               theme={theme}
               playable={s === 0 && pick.targets.has(hole)}

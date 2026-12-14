@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { tsoro4PlayableHoles, Tsoro4State } from '@sagegames/game-tsoro';
+import { tsoro4PlayableHoles, Tsoro4State, TSORO4_LOOP } from '@sagegames/game-tsoro';
 import {
   alpha,
   findEvent,
@@ -16,7 +16,7 @@ import {
   usePointPick,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { Bump, FloatUp, gradientStyle, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const TSORO_ID = 'game_tsoro_001';
 const BOARD_MAX = 760;
@@ -24,6 +24,8 @@ const COLS = 8;
 
 interface PitProps {
   labels?: SageLabels;
+  /** Wait before the seeds bump, so a sowing move ripples round the loop (ms). */
+  sowDelay?: number;
   side: 0 | 1;
   hole: number;
   seeds: number;
@@ -36,7 +38,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable, mark, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, theme, playable, mark, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const mine = side === 0;
   const ring = mark === 'taken' ? c.danger : mark === 'cpu' ? c.text : mark === 'you' ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -65,17 +67,19 @@ const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable
           opacity: mine && !playable && !disabled ? 0.6 : 1,
         }}
       >
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: size * 0.56, justifyContent: 'center', gap: 2 }}>
-          {Array.from({ length: dots }, (_, i) => (
-            <View
-              key={i}
-              style={[
-                { width: Math.max(4, size * 0.11), height: Math.max(4, size * 0.11), borderRadius: size * 0.055 },
-                mine ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: '#f7f6f8' },
-              ]}
-            />
-          ))}
-        </View>
+        <Bump value={seeds} delay={sowDelay}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: size * 0.56, justifyContent: 'center', gap: 2 }}>
+            {Array.from({ length: dots }, (_, i) => (
+              <View
+                key={i}
+                style={[
+                  { width: Math.max(4, size * 0.11), height: Math.max(4, size * 0.11), borderRadius: size * 0.055 },
+                  mine ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: '#f7f6f8' },
+                ]}
+              />
+            ))}
+          </View>
+        </Bump>
         <Text style={[typeStyle(theme, theme.typography.caption), { position: 'absolute', bottom: size * 0.04, color: c.text, fontSize: Math.max(10, size * 0.22) }]}>{seeds}</Text>
       </View>
     </Pressable>
@@ -89,6 +93,9 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
   const pick = usePointPick(moves, play, state.moves, TSORO_KEY_LAYOUT);
   const sow = useCallback((hole: number) => pick.tap(hole), [pick]);
   const { events, seq } = useGameEvents(state, tsoroEvents, 'sow');
+  const lastSow = state.lastMoves[state.lastMoves.length - 1];
+  const sowDelay = (side: 0 | 1, hole: number) =>
+    lastSow && (lastSow.by === 'you' ? 0 : 1) === side ? ((hole - lastSow.hole + TSORO4_LOOP) % TSORO4_LOOP) * 55 : 0;
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
@@ -154,6 +161,7 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
               side={s}
               hole={hole}
               seeds={state.holes[s][hole]}
+              sowDelay={sowDelay(s, hole)}
               size={pit}
               theme={theme}
               playable={s === 0 && pick.targets.has(hole)}

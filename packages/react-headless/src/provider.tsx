@@ -27,12 +27,34 @@ export interface SageContextValue {
   feedback?: FeedbackAdapter;
   /** Forced motion setting; undefined follows the OS "reduce motion" setting. */
   reduceMotion?: boolean;
+  /** The player's own animations choice: true on, false off, null (default) follows the device. */
+  animations: boolean | null;
+  /** Change and remember the player's animations choice (null goes back to the device setting). */
+  setAnimations: (on: boolean | null) => void;
   components?: Partial<SlotComponents>;
   slotStyles?: SlotStyles;
   onWordDefinition?: (info: { gameId: string; word: string }) => void;
 }
 
 const SageContext = createContext<SageContextValue | null>(null);
+
+/** Where a player's animations choice is kept in the store. */
+export function animationsPrefKey(playerKey?: string): string {
+  return `sagegames:pref:animations:${playerKey ? encodeURIComponent(playerKey) : 'device'}`;
+}
+
+/** A player's remembered animations choice (null: none, follow the device). */
+export async function loadAnimationsChoice(store: PendingStore, playerKey?: string): Promise<boolean | null> {
+  const raw = await store.getItem(animationsPrefKey(playerKey));
+  return raw === 'on' ? true : raw === 'off' ? false : null;
+}
+
+/** Remember a player's animations choice (null forgets it). */
+export async function saveAnimationsChoice(store: PendingStore, playerKey: string | undefined, on: boolean | null): Promise<void> {
+  const key = animationsPrefKey(playerKey);
+  if (on === null) await store.removeItem(key);
+  else await store.setItem(key, on ? 'on' : 'off');
+}
 
 export interface SageGameProviderProps {
   children: ReactNode;
@@ -62,8 +84,18 @@ export interface SageGameProviderProps {
   fetch?: typeof fetch;
   /** Haptics and sounds (e.g. expoHapticsFeedback(Haptics)). Nothing plays without one. */
   feedback?: FeedbackAdapter;
-  /** true: no motion; false: always animate; undefined (default): follow the OS setting. */
+  /**
+   * Host override for motion. true: no motion; false: always animate; undefined (default): the
+   * player's own choice (the Animations switch), else the OS "reduce motion" setting.
+   */
   reduceMotion?: boolean;
+  /**
+   * Who is playing, so each player's choices (such as animations on or off) are remembered for
+   * them in `pendingStore`. Without it the choice is remembered for this device.
+   */
+  playerKey?: string;
+  /** Called when the player switches animations on or off (null: back to the device setting). */
+  onAnimationsChange?: (on: boolean | null) => void;
   /** Replace pieces of the UI everywhere (Button, IntroCard, ResultHero, LeaderboardRow, Countdown). */
   components?: Partial<SlotComponents>;
   /** Extra styles for named parts (button, card, chip, header, intro, resultHero…). */
@@ -85,6 +117,8 @@ export function SageGameProvider({
   fetch: fetchImpl,
   feedback,
   reduceMotion,
+  playerKey,
+  onAnimationsChange,
   components,
   slotStyles,
   onWordDefinition,
@@ -151,9 +185,51 @@ export function SageGameProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, pendingStore]);
 
+  // The player's animations choice, remembered per player in the store.
+  const [animations, setAnimationsState] = useState<boolean | null>(null);
+  useEffect(() => {
+    setAnimationsState(null);
+    if (!pendingStore) return;
+    let cancelled = false;
+    loadAnimationsChoice(pendingStore, playerKey)
+      .then((on) => {
+        if (!cancelled && on !== null) setAnimationsState(on);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingStore, playerKey]);
+  const changeRef = useRef(onAnimationsChange);
+  changeRef.current = onAnimationsChange;
+  const setAnimations = useCallback(
+    (on: boolean | null) => {
+      setAnimationsState(on);
+      changeRef.current?.(on);
+      if (pendingStore) saveAnimationsChoice(pendingStore, playerKey, on).catch(() => undefined);
+    },
+    [pendingStore, playerKey]
+  );
+
   const value = useMemo<SageContextValue>(
-    () => ({ client, plugins, hasGame, loadPlugin, loadAllPlugins, theme: mergedTheme, labels: mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition }),
-    [client, plugins, hasGame, loadPlugin, loadAllPlugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition]
+    () => ({
+      client,
+      plugins,
+      hasGame,
+      loadPlugin,
+      loadAllPlugins,
+      theme: mergedTheme,
+      labels: mergedLabels,
+      pendingStore,
+      feedback,
+      reduceMotion,
+      animations,
+      setAnimations,
+      components,
+      slotStyles,
+      onWordDefinition,
+    }),
+    [client, plugins, hasGame, loadPlugin, loadAllPlugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, animations, setAnimations, components, slotStyles, onWordDefinition]
   );
   return <SageContext.Provider value={value}>{children}</SageContext.Provider>;
 }

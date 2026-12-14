@@ -251,6 +251,44 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
   );
 }
 
+/** The player's Animations switch: on or off, remembered for them. Shown on the intro card and pause screen. */
+export function AnimationToggle({ accent }: { accent?: string }) {
+  const { theme, labels, animations, setAnimations } = useSage();
+  const motion = useMotion();
+  const c = theme.colors;
+  const on = animations ?? !motion.reduced;
+  const color = accent ?? c.primary;
+  return (
+    <div style={row(10, { alignItems: 'center', justifyContent: 'space-between' })}>
+      <span id="sg-animations" style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
+        {labels.animations}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-labelledby="sg-animations"
+        data-testid="animations-toggle"
+        onClick={() => setAnimations(!on)}
+        style={{
+          ...typeStyle(theme, theme.typography.caption),
+          minHeight: 36,
+          minWidth: 64,
+          padding: '6px 12px',
+          borderRadius: theme.radii.pill,
+          border: `1.5px solid ${on ? color : c.border}`,
+          background: on ? alpha(color, 0.16) : 'transparent',
+          color: on ? c.text : c.textMuted,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+      >
+        {on ? labels.animationsOn : labels.animationsOff}
+      </button>
+    </div>
+  );
+}
+
 function IntroCard({
   plugin,
   timed,
@@ -287,6 +325,7 @@ function IntroCard({
           <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
         </div>
         {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onClick={onPlay} style={{ marginTop: 4 }} />
       </div>
     </Surface>
@@ -448,6 +487,7 @@ function PlayingView({
                       <Heading>{labels.paused}</Heading>
                     </div>
                     <Button label={labels.resume} icon="play" onClick={launcher.resume} />
+                    <AnimationToggle />
                   </>
                 )}
               </Surface>

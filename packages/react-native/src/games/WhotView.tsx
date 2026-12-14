@@ -18,7 +18,7 @@ import {
   defaultLabels,
   fmt,
 } from '@sagegames/react-headless';
-import { FloatUp, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, Land, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const WHOT_ID = 'game_whot_001';
 const TABLE_MAX = 640;
@@ -227,7 +227,9 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
       </View>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Pop trigger={state.pile.length}>
+          <Land present={state.pile.length}>
           <Card id={top} name={whotCardName(top, labels)} width={pileW} theme={theme} ink={ink} playable={false} dim={false} disabled testID="whot-pile" />
+          </Land>
         </Pop>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 18 }}>
           {state.call && <WhotShapeMark shape={state.call} size={14} color={ink} />}

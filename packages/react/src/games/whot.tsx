@@ -17,7 +17,7 @@ import {
   whotPlayerName,
   whotStatus,
 } from '@sagegames/react-headless';
-import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useLand } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
 
 const WHOT_ID = 'game_whot_001';
@@ -178,6 +178,7 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
   const backW = Math.max(14, Math.round(cardW * 0.32));
 
   const top = state.pile[state.pile.length - 1];
+  const pileRef = useLand<HTMLDivElement>(state.pile.length);
   const disabled = paused || ended || table.locked || state.over || state.turn !== 0;
   const status = whotStatus(state, table, labels);
   const picked = findEvent(events, 'cardsPicked');
@@ -253,9 +254,9 @@ export function WhotView({ state, dispatch, theme, labels, paused, ended }: Game
         </div>
       </div>
       <div style={stack(6, { alignItems: 'center' })}>
-        <Pop trigger={state.pile.length}>
+        <div ref={pileRef}>
           <Card id={top} name={whotCardName(top, labels)} width={pileW} theme={theme} ink={ink} playable={false} dim={false} cursor={false} disabled testId="whot-pile" />
-        </Pop>
+        </div>
         <div style={row(4, { ...typeStyle(theme, theme.typography.caption), color: c.textMuted, fontWeight: 700, minHeight: 18, alignItems: 'center' })}>
           {state.call ? (
             <>

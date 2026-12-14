@@ -174,6 +174,10 @@ export const defaultLabels = {
     'rules.mozambican': 'Mozambican 8×8',
     'rules.international': 'International 10×10',
   } as Record<string, string>,
+  // Animations switch (intro card and pause screen)
+  animations: 'Animations',
+  animationsOn: 'On',
+  animationsOff: 'Off',
   // Screen reader descriptions of boards and cards
   a11yYourPit: 'Your pit {pit}, {n, plural, one {# seed} other {# seeds}}',
   a11yComputerPit: 'Computer pit {pit}, {n, plural, one {# seed} other {# seeds}}',

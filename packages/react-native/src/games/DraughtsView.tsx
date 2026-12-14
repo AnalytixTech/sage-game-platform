@@ -17,7 +17,7 @@ import {
   fmt,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, gradientStyle, Land, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const DRAUGHTS_ID = 'game_draughts_001';
 const BOARD_MAX = 720;
@@ -67,6 +67,7 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
         backgroundColor: last ? mix(dark, last === 'cpu' ? c.text : c.primary, 0.3) : dark,
       }}
     >
+      <Land present={piece !== 0} from={mine ? 'below' : 'above'}>
       {piece !== 0 && (
         <View
           style={[
@@ -84,9 +85,12 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
             mine ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
           ]}
         >
-          {king && <Text style={{ color: mine ? '#ffffff' : '#1f2937', fontSize: Math.round(pieceSize * 0.5), lineHeight: Math.round(pieceSize * 0.62) }}>♛</Text>}
+          <Land present={king}>
+            {king && <Text style={{ color: mine ? '#ffffff' : '#1f2937', fontSize: Math.round(pieceSize * 0.5), lineHeight: Math.round(pieceSize * 0.62) }}>♛</Text>}
+          </Land>
         </View>
       )}
+      </Land>
       {target && piece === 0 && (
         <View style={{ width: Math.max(10, size * 0.3), height: Math.max(10, size * 0.3), borderRadius: size, backgroundColor: alpha(c.primary, 0.75) }} />
       )}

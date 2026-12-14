@@ -1,6 +1,6 @@
 import React, { CSSProperties, memo } from 'react';
 import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
-import { gradientCss } from '../ui';
+import { gradientCss, useLand } from '../ui';
 
 /**
  * A board of points joined by lines, shared by Tsoro Yematatu, Dara, Morabaraba and Fanorona.
@@ -85,6 +85,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
     placeItems: 'center',
     cursor: !disabled && (source || target || picked) ? 'pointer' : 'default',
   };
+  const pieceRef = useLand<HTMLSpanElement>(cell !== 0, { from: cell > 0 ? 'below' : 'above' });
   const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   return (
     <button
@@ -100,6 +101,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
     >
       {cell !== 0 ? (
         <span
+          ref={pieceRef}
           aria-hidden
           style={{
             width: piece,

@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
 import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
-import { gradientStyle } from '../ui/primitives';
+import { gradientStyle, Land } from '../ui/primitives';
 
 /**
  * A board of points joined by lines, shared by Tsoro Yematatu, Dara, Morabaraba and Fanorona.
@@ -68,6 +68,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
       onPress={() => onTap(point)}
       style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
     >
+      <Land present={cell !== 0} from={cell > 0 ? 'below' : 'above'}>
       {cell !== 0 ? (
         <View
           style={[
@@ -93,6 +94,7 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
           }}
         />
       )}
+      </Land>
     </Pressable>
   );
 });

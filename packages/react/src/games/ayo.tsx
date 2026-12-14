@@ -1,7 +1,7 @@
 import React, { CSSProperties, memo } from 'react';
 import type { AyoState } from '@sagegames/game-ayo';
 import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useBump } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const AYO_ID = 'game_ayo_001';
@@ -21,6 +21,8 @@ const PIT_CSS = `
 
 interface PitProps {
   labels?: SageLabels;
+  /** Wait before the seeds bump, so a sowing move ripples from pit to pit (ms). */
+  sowDelay?: number;
   pit: number;
   seeds: number;
   size: number;
@@ -33,7 +35,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ labels = defaultLabels, pit, seeds, size, theme, playable, lastBy, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels = defaultLabels, sowDelay = 0, pit, seeds, size, theme, playable, lastBy, focused, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const mine = pit < 6;
   const ring = lastBy === 'cpu' ? c.text : lastBy === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -53,10 +55,11 @@ const Pit = memo(function Pit({ labels = defaultLabels, pit, seeds, size, theme,
     cursor: mine && playable && !disabled ? 'pointer' : 'default',
     opacity: mine && !playable && !disabled ? 0.55 : 1,
   };
+  const seedsRef = useBump<HTMLSpanElement>(seeds, sowDelay);
   const label = fmt(labels, mine ? labels.a11yYourPit : labels.a11yComputerPit, { pit: mine ? pit + 1 : pit - 5, n: seeds });
   const content = (
     <>
-      <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
+      <span ref={seedsRef} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
         {Array.from({ length: Math.min(seeds, 8) }, (_, i) => (
           <span key={i} style={{ width: dot, height: dot, borderRadius: '50%', background: mine ? gradientCss([c.primary, c.primaryAlt]) : '#f7f6f8' }} />
         ))}
@@ -125,6 +128,7 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const board = useAyo(state, dispatch, { paused, ended });
   const { events, seq } = useGameEvents(state, ayoEvents, 'sow');
+  const sowFrom = (board.lastCpu ?? board.lastYou)?.pit ?? null;
   // Room for the board (shared with the other games): its width, and the height left once the
   // launcher header, stats and status line are drawn. `wide` puts the stats beside the board
   // on wide, short screens such as a landscape phone or a laptop.
@@ -200,6 +204,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
                 theme={theme}
                 playable={p < 6 && board.playable.has(p)}
                 lastBy={board.lastCpu?.pit === p ? 'cpu' : board.lastYou?.pit === p ? 'you' : null}
+                sowDelay={sowFrom === null ? 0 : ((p - sowFrom + 12) % 12) * 55}
                 focused={p < 6 && p === board.focus && !disabled && board.playable.size > 0}
                 disabled={disabled}
                 onSow={board.sow}

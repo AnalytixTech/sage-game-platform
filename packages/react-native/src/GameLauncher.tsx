@@ -246,6 +246,41 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
   );
 }
 
+/** The player's Animations switch: on or off, remembered for them. Shown on the intro card and pause screen. */
+export function AnimationToggle({ accent }: { accent?: string }) {
+  const { theme, labels, animations, setAnimations } = useSage();
+  const motion = useMotion();
+  const c = theme.colors;
+  const on = animations ?? !motion.reduced;
+  const color = accent ?? c.primary;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{labels.animations}</Text>
+      <Pressable
+        testID="animations-toggle"
+        accessibilityRole="switch"
+        accessibilityLabel={labels.animations}
+        accessibilityState={{ checked: on }}
+        onPress={() => setAnimations(!on)}
+        hitSlop={4}
+        style={{
+          minHeight: 36,
+          minWidth: 64,
+          paddingHorizontal: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: theme.radii.pill,
+          borderWidth: 1.5,
+          borderColor: on ? color : c.border,
+          backgroundColor: on ? alpha(color, 0.16) : 'transparent',
+        }}
+      >
+        <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: '700' }]}>{on ? labels.animationsOn : labels.animationsOff}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function IntroCard({
   plugin,
   timed,
@@ -284,6 +319,7 @@ function IntroCard({
           <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={11} color={c.success} />} />
         </View>
         {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onPress={onPlay} style={{ marginTop: 4 }} />
       </View>
     </Surface>
@@ -454,6 +490,7 @@ function PlayingView({
                       <Heading>{labels.paused}</Heading>
                     </View>
                     <Button label={labels.resume} icon="play" onPress={launcher.resume} />
+                    <AnimationToggle />
                   </>
                 )}
               </Surface>

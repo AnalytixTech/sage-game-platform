@@ -16,7 +16,7 @@ import {
   fmt,
   SageLabels,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
+import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useLand } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const DRAUGHTS_ID = 'game_draughts_001';
@@ -73,6 +73,8 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
     cursor: !disabled && (movable || target || selected) ? 'pointer' : 'default',
     position: 'relative',
   };
+  const pieceRef = useLand<HTMLSpanElement>(piece !== 0, { from: mine ? 'below' : 'above' });
+  const crownRef = useLand<HTMLSpanElement>(king);
   const who =
     piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
   return (
@@ -89,6 +91,7 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
     >
       {piece !== 0 && (
         <span
+          ref={pieceRef}
           className="sg-dr-piece"
           aria-hidden
           style={{
@@ -108,7 +111,7 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
             lineHeight: 1,
           }}
         >
-          {king ? '♛' : null}
+          {king ? <span ref={crownRef}>♛</span> : null}
         </span>
       )}
       {target && piece === 0 && (
