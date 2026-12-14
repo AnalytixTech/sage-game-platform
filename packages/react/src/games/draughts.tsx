@@ -18,6 +18,8 @@ import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const DRAUGHTS_ID = 'game_draughts_001';
 const BOARD_MAX = 720;
+/** Smallest square side, so pieces stay easy to tap on a 10x10 board. */
+const MIN_SQUARE = 30;
 const PEARL = '#f7f6f8';
 
 /**
@@ -123,9 +125,9 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
 
   const n = state.size;
   const frame = 6;
-  // A square board that fits both across and down. Below BOARD_MIN of height the page scrolls
-  // instead, like the other games, so squares never get too small to tap.
-  const side = room.width ? Math.min(room.width, Math.max(BOARD_MIN, room.height)) : 0;
+  // A square board that fits both across and down. Below BOARD_MIN of height, or below
+  // MIN_SQUARE per square, the page scrolls instead, so squares never get too small to tap.
+  const side = room.width ? Math.min(room.width, Math.max(BOARD_MIN, n * MIN_SQUARE + frame * 2, room.height)) : 0;
   const cell = side ? Math.max(24, Math.floor((side - frame * 2) / n)) : 0;
   const boardSide = cell * n + frame * 2;
   const light = mix(accent, c.surface, 0.82);

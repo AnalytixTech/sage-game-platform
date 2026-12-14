@@ -14,10 +14,12 @@ import {
   useDraughts,
   useGameEvents,
 } from '@sagegames/react-headless';
-import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, squareFit, typeStyle, useBoardFit } from '../ui/primitives';
+import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const DRAUGHTS_ID = 'game_draughts_001';
 const BOARD_MAX = 720;
+/** Smallest square side, so pieces stay easy to tap on a 10x10 board. */
+const MIN_SQUARE = 30;
 const PEARL = '#f7f6f8';
 
 interface SquareProps {
@@ -49,6 +51,7 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${who}${target ? ', move here' : ''}`}
       accessibilityState={{ disabled, selected }}
+      aria-selected={selected}
       disabled={disabled}
       onPress={() => onTap(sq)}
       style={{
@@ -95,7 +98,10 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
 
   const n = state.size;
   const frame = 6;
-  const cell = Math.max(24, Math.floor((squareFit(room) - frame * 2) / n));
+  // A square board that fits both across and down, but squares never go below MIN_SQUARE:
+  // on a short landscape phone the page scrolls a little instead.
+  const side = Math.min(room.width, Math.max(room.height, n * MIN_SQUARE + frame * 2));
+  const cell = Math.max(24, Math.floor((side - frame * 2) / n));
   const boardSide = cell * n + frame * 2;
   const light = mix(accent, c.surface, 0.82);
   const dark = mix(accent, c.surfaceAlt, 0.42);

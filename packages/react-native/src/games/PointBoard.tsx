@@ -60,6 +60,7 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${who}${target ? (cell ? ', take this piece' : ', move here') : ''}`}
       accessibilityState={{ disabled, selected: picked }}
+      aria-selected={picked}
       disabled={disabled}
       onPress={() => onTap(point)}
       style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}

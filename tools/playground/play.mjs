@@ -320,7 +320,12 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   await page.getByTestId('draughts-sq-61').click();
   await page.waitForTimeout(80);
   await shot('draughts_0_selected');
-  check((await page.getByTestId('draughts-sq-61').getAttribute('aria-pressed')) === 'true', 'draughts: tapping a piece picks it up');
+  // The web build marks the picked piece with aria-pressed; the React Native build with aria-selected.
+  const picked = async (id) => {
+    const el = page.getByTestId(id);
+    return (await el.getAttribute('aria-pressed')) === 'true' || (await el.getAttribute('aria-selected')) === 'true';
+  };
+  check(await picked('draughts-sq-61'), 'draughts: tapping a piece picks it up');
   await page.getByTestId('draughts-sq-52').click();
   let state = draughtsRules.reduce(draughtsRules.init(SEED, draughtsRules.parseConfig({})), { type: 'MOVE', payload: { from: 61, path: [52] } }, 0);
   // Straight away, a second move: it lands while the computer's reply is showing and is ignored.
@@ -573,11 +578,20 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   check(/MOVES\s*1\b/i.test(await text()), 'fanorona: tapping a piece and its landing plays one move, and a quick tap after it does not');
   if (next && !state.over && !state.chain) {
     await page.waitForTimeout(600);
-    await page.getByTestId(`fano-pt-${next[0]}`).click();
+    // Tap the piece, wait until it shows as picked up, then tap where it goes.
+    const from = page.getByTestId(`fano-pt-${next[0]}`);
+    await from.click();
+    let up = false;
+    for (let i = 0; i < 20 && !up; i++) {
+      up = (await from.getAttribute('aria-pressed')) === 'true' || (await from.getAttribute('aria-selected')) === 'true';
+      if (!up) await page.waitForTimeout(50);
+    }
+    await shot('fano_1_picked');
     await page.getByTestId(`fano-pt-${next[1]}`).click();
     await page.waitForTimeout(150);
     await shot('fano_1_second_move');
-    check(/MOVES\s*2\b/i.test(await text()), 'fanorona: the next move plays');
+    const after = (await text()).match(/MOVES\s*(\d+)/i);
+    check(after && after[1] === '2', `fanorona: the next move plays (${next.join('-')}, picked ${up}, moves ${after && after[1]})`);
   }
 }
 

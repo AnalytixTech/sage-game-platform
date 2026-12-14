@@ -217,6 +217,7 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
               testID={`option-${option.key}-${ch.value}`}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${option.label}: ${ch.label}`}
               onPress={() => !on && onChoose(option.key, ch.value)}
               hitSlop={4}
