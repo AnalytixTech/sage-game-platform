@@ -29,6 +29,9 @@
       "@sagegames/game-draughts": [
         "games/draughts/src/index.ts"
       ],
+      "@sagegames/game-whot": [
+        "games/whot/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -61,6 +64,9 @@
     },
     {
       "path": "../../games/draughts"
+    },
+    {
+      "path": "../../games/whot"
     },
     {
       "path": "../../games/ayo"
