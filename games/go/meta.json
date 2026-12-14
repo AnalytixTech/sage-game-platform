@@ -1,0 +1,13 @@
+{
+  "name": "Go",
+  "description": "Go (description to come).",
+  "blurb": "Go (blurb to come).",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🎮",
+  "color": "#10b981",
+  "shade": "#334155",
+  "accentDark": "#10b981",
+  "accentLight": "#334155",
+  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

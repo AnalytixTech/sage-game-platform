@@ -4,6 +4,7 @@
  * through `labels.guides` (by game id); whatever they leave out stays in English.
  */
 import type { SageLabels } from './labels';
+import { MODERN_GUIDES } from './modern/guides';
 
 export interface GuideStep {
   title: string;
@@ -25,7 +26,7 @@ export interface GameGuide {
   switches?: Record<string, GuideStep>;
 }
 
-export const defaultGuides: Record<string, GameGuide> = {
+const AFRICAN_GUIDES: Record<string, GameGuide> = {
   game_ayo_001: {
     goal: 'Capture more than half of the 48 seeds.',
     steps: [
@@ -156,6 +157,9 @@ export const defaultGuides: Record<string, GameGuide> = {
     },
   },
 };
+
+/** Every game's how-to-play guide, by game id: the African games, then the modern set. */
+export const defaultGuides: Record<string, GameGuide> = { ...AFRICAN_GUIDES, ...MODERN_GUIDES };
 
 /** Games with a how-to-play guide. */
 export function hasGuide(gameId: string): boolean {

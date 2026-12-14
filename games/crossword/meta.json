@@ -1,0 +1,13 @@
+{
+  "name": "Crossword",
+  "description": "Crossword (description to come).",
+  "blurb": "Crossword (blurb to come).",
+  "category": "word",
+  "portalCategory": "Word",
+  "glyph": "🎮",
+  "color": "#22c55e",
+  "shade": "#334155",
+  "accentDark": "#22c55e",
+  "accentLight": "#334155",
+  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

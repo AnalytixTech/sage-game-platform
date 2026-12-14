@@ -28,3 +28,4 @@ export * from './tsoro';
 export * from './fanorona';
 export * from './playback';
 export * from './frames';
+export * from './modern';

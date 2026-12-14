@@ -16,6 +16,7 @@ export const defaultLabels = {
   // Catalog filter
   catalogAll: 'All',
   catalogAfrican: 'African board games',
+  catalogBoard: 'Board games',
   catalogCards: 'Cards',
   catalogWord: 'Word',
   catalogPuzzle: 'Puzzles',
@@ -199,6 +200,11 @@ export const defaultLabels = {
   guidePracticeBoard: 'Practice board: not ranked',
   /** Translations of the guides, by game id; anything left out stays in English (see guides.ts). */
   guides: {} as Record<string, Partial<GameGuide>>,
+  /**
+   * Words used by one game only, by game id then key (see gameText). Each game keeps its English
+   * words beside its view; a language pack can replace any of them here.
+   */
+  gameText: {} as Record<string, Record<string, string>>,
   // Choices on the intro card: names by option key, and choice names by "key.value".
   // A key or choice with no entry here keeps the game's own wording.
   optionNames: {
@@ -320,6 +326,15 @@ export function fmt(labels: Pick<SageLabels, 'locale'> | string, template: strin
 }
 
 /** The name of an intro-card option and of one of its choices, from the labels when they have one. */
+/**
+ * One game's own words: its English defaults with any the labels replace (labels.gameText[gameId]).
+ * Fill values with fmt, like any label.
+ */
+export function gameText<T extends Record<string, string>>(labels: Pick<SageLabels, 'gameText'>, gameId: string, defaults: T): T {
+  const local = labels.gameText?.[gameId];
+  return local ? ({ ...defaults, ...local } as T) : defaults;
+}
+
 export function optionName(labels: SageLabels, option: { key: string; label: string }): string {
   return labels.optionNames?.[option.key] ?? option.label;
 }

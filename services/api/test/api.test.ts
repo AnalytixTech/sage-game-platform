@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GameRuntime } from '@sagegames/core';
 import { memoryMatchRules, MemoryMatchState } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
+import { ALL_GAME_IDS, CATALOG } from '../src/catalog';
 import { dispatchDue } from '../src/webhooks/dispatcher';
 import { verifyWebhookSignature } from '../src/webhooks/outbox';
 import { createTestEnv, TestEnv } from './support/setup';
@@ -95,7 +96,7 @@ describe('SageGames API', () => {
       const me = await env.api.get('/portal/api/me').set(auth(dev.token));
       expect(me.body.apps).toHaveLength(1);
       expect(me.body.apps[0]).toMatchObject({ id: appId, name: 'Japabudz', role: 'owner' });
-      expect(me.body.apps[0].gameIds).toHaveLength(13);
+      expect(me.body.apps[0].gameIds).toHaveLength(ALL_GAME_IDS.length);
 
       const keys = await env.api.get(`/portal/api/apps/${appId}/keys`).set(auth(dev.token));
       expect(keys.body).toHaveLength(1);
@@ -432,7 +433,9 @@ describe('SageGames API', () => {
 
     it('serves the public catalog', async () => {
       const res = await env.api.get('/v1/games?category=word');
-      expect(res.body.map((g: { slug: string }) => g.slug).sort()).toEqual(['word-rush', 'word-search']);
+      const words = CATALOG.filter((e) => e.game.category === 'word').map((e) => e.game.slug);
+      expect(res.body.map((g: { slug: string }) => g.slug).sort()).toEqual(words.sort());
+      expect(words).toEqual(expect.arrayContaining(['word-rush', 'word-search']));
     });
   });
 
