@@ -1,16 +1,18 @@
 import React, { CSSProperties, ReactNode } from 'react';
-import { alpha, gameArt, gameGlyph, isHex, SageTheme, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, gameArt, gameGlyph, isHex, SageTheme, SCRIPT_FONTS, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Icon, IconName } from './icons';
 import { FadeSlide, Pop, Pulse, useMotion } from './motion';
 
 export * from './icons';
 export * from './motion';
 
-const FALLBACK_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+/** Script fonts follow the Latin ones, so Amharic (Ge'ez), Arabic and tone-marked letters find a font. */
+const SCRIPT_FALLBACK = [...SCRIPT_FONTS.latinExtended, ...SCRIPT_FONTS.ethiopic, ...SCRIPT_FONTS.arabic].map((f) => `"${f}"`).join(', ');
+const FALLBACK_FONT = `system-ui, -apple-system, "Segoe UI", Roboto, ${SCRIPT_FALLBACK}, sans-serif`;
 
 export function font(theme: SageTheme, weight: 'regular' | 'medium' | 'bold'): CSSProperties {
   return {
-    fontFamily: theme.fonts[weight] || FALLBACK_FONT,
+    fontFamily: theme.fonts[weight] ? `${theme.fonts[weight]}, ${FALLBACK_FONT}` : FALLBACK_FONT,
     fontWeight: weight === 'bold' ? 700 : weight === 'medium' ? 600 : 400,
   };
 }
@@ -367,3 +369,18 @@ export function Body({ children, muted, center, style }: { children: ReactNode; 
 
 export const stack = (gap: number, extra?: CSSProperties): CSSProperties => ({ display: 'flex', flexDirection: 'column', gap, ...extra });
 export const row = (gap: number, extra?: CSSProperties): CSSProperties => ({ display: 'flex', flexDirection: 'row', gap, ...extra });
+
+/**
+ * Keeps a game board laid out left to right in a right-to-left language (Arabic), so pits, rows
+ * and sowing directions stay where the rules put them. The text around the board still reads
+ * right to left.
+ */
+export function BoardDirection({ children }: { children: ReactNode }) {
+  const { labels } = useSage();
+  if (labels.direction !== 'rtl') return <>{children}</>;
+  return (
+    <div dir="ltr" style={{ display: 'contents' }}>
+      {children}
+    </div>
+  );
+}

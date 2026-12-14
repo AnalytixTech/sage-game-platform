@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-n
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
 import { fmt, friendLabels, gameAccent, GamePlugin, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
-import { Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
+import { BoardDirection, directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
 
 export interface TurnGameProps {
   /** Your seat (POST /v2/matches/:id/tokens on your backend)… */
@@ -146,7 +146,7 @@ export function TurnGame(props: TurnGameProps) {
   }
 
   return (
-    <ScrollView style={[{ backgroundColor: c.background }, props.style]} contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+    <ScrollView style={[{ backgroundColor: c.background }, directionStyle(labels.direction), props.style]} contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
       {state.reconnecting && (
         <FadeSlide from="top" style={{ alignSelf: 'center' }}>
           <View accessibilityRole="alert" style={{ backgroundColor: c.warning, borderRadius: theme.radii.pill, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -181,7 +181,7 @@ function Board({ runtime, plugin, labels, over }: { runtime: RemoteRuntime; plug
   const snap = useRuntimeSnapshot(runtime);
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
-  return <GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} />;
+  return <BoardDirection><GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} /></BoardDirection>;
 }
 
 function Reactions({ reactions }: { reactions: { emoji: string; at: number; name: string | null }[] }) {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { fmt, guideFor, GamePlugin, useLocalGame, useRuntimeDispatch, useSage } from '@sagegames/react-headless';
-import { Body, Button, Chip, Heading, Surface, typeStyle } from './ui/primitives';
+import { BoardDirection, directionStyle, Body, Button, Chip, Heading, Surface, typeStyle } from './ui/primitives';
 
 /**
  * How to play: short steps above a practice board the player can try moves on. The practice game
@@ -20,7 +20,7 @@ export function HowToPlay({ plugin, config, onDone }: { plugin: GamePlugin; conf
   const last = step === guide.steps.length - 1;
   const current = guide.steps[step];
   return (
-    <View testID="how-to-play" style={{ gap: theme.spacing.md }}>
+    <View testID="how-to-play" style={[{ gap: theme.spacing.md }, directionStyle(labels.direction)]}>
       <Surface style={{ gap: theme.spacing.sm }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <Heading size={20}>{labels.howToPlay}</Heading>
@@ -49,7 +49,7 @@ export function HowToPlay({ plugin, config, onDone }: { plugin: GamePlugin; conf
       </Surface>
       <View style={{ gap: theme.spacing.sm }}>
         <Chip label={labels.guidePracticeBoard} tone="neutral" />
-        <GameView state={snapshot.state} dispatch={dispatch} elapsedMs={snapshot.elapsedMs} paused={snapshot.paused} ended={snapshot.ended} theme={theme} labels={labels} />
+        <BoardDirection><GameView state={snapshot.state} dispatch={dispatch} elapsedMs={snapshot.elapsedMs} paused={snapshot.paused} ended={snapshot.ended} theme={theme} labels={labels} /></BoardDirection>
       </View>
     </View>
   );

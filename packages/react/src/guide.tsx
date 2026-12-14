@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { fmt, guideFor, GamePlugin, useLocalGame, useRuntimeDispatch, useSage } from '@sagegames/react-headless';
-import { Body, Button, Chip, Heading, Surface, row, stack, typeStyle } from './ui';
+import { BoardDirection, Body, Button, Chip, Heading, Surface, row, stack, typeStyle } from './ui';
 
 /**
  * How to play: short steps beside a practice board the player can try moves on. The practice game
@@ -28,7 +28,7 @@ export function HowToPlay({
   const last = step === guide.steps.length - 1;
   const current = guide.steps[step];
   return (
-    <div data-testid="how-to-play" style={stack(theme.spacing.md)}>
+    <div data-testid="how-to-play" dir={labels.direction} style={stack(theme.spacing.md)}>
       <Surface style={stack(theme.spacing.sm)}>
         <div style={row(8, { justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' })}>
           <Heading size={20}>{labels.howToPlay}</Heading>
@@ -59,7 +59,7 @@ export function HowToPlay({
       </Surface>
       <div style={stack(theme.spacing.sm)}>
         <Chip label={labels.guidePracticeBoard} tone="neutral" />
-        <GameView
+        <BoardDirection><GameView
           state={snapshot.state}
           dispatch={dispatch}
           elapsedMs={snapshot.elapsedMs}
@@ -67,7 +67,7 @@ export function HowToPlay({
           ended={snapshot.ended}
           theme={theme}
           labels={labels}
-        />
+        /></BoardDirection>
       </div>
     </div>
   );

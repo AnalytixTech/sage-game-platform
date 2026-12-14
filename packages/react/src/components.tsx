@@ -36,7 +36,7 @@ import {
   useSessionChallenge,
 } from '@sagegames/react-headless';
 import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
-import {
+import { BoardDirection,
   Body,
   Button,
   Card,
@@ -220,6 +220,8 @@ export function GameLauncher(props: GameLauncherProps) {
   return (
     <div
       className={`sg-root ${props.className ?? ''}`}
+      dir={labels.direction}
+      lang={labels.locale}
       style={{ background: c.background, padding: theme.spacing.lg, color: c.text, ...stack(theme.spacing.lg), ...props.style }}
     >
       <SageStyles />
@@ -424,7 +426,7 @@ function LauncherReview({
   const GameView = plugin.View;
   const board = (
     <div style={boardStyle}>
-      <GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />
+      <BoardDirection><GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>
     </div>
   );
   const status =
@@ -490,7 +492,7 @@ function PlayingView({
     <div style={stack(theme.spacing.lg)}>
       {header}
       <div style={{ position: 'relative', ...boardStyle }}>
-        <GameView
+        <BoardDirection><GameView
           state={snap.state}
           dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
@@ -498,7 +500,7 @@ function PlayingView({
           ended={snap.ended}
           theme={theme}
           labels={labels}
-        />
+        /></BoardDirection>
         {(snap.paused || confirmQuit) && (
           <div
             style={{
@@ -684,9 +686,9 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
-    <div className="sg-root" style={{ background: theme.colors.background, padding: theme.spacing.lg }}>
+    <div className="sg-root" dir={labels.direction} lang={labels.locale} style={{ background: theme.colors.background, padding: theme.spacing.lg }}>
       <SageStyles />
-      <GameView
+      <BoardDirection><GameView
         state={snapshot.state}
         dispatch={dispatch}
         elapsedMs={snapshot.elapsedMs}
@@ -694,7 +696,7 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
         ended={snapshot.ended}
         theme={theme}
         labels={labels}
-      />
+      /></BoardDirection>
     </div>
   );
 }
@@ -747,7 +749,7 @@ export function GameCatalog({ onSelectGame, category, filters = true }: { onSele
   if (loading) return <Loading label={labels.loading} />;
   if (error) return <Body muted>{error.message}</Body>;
   return (
-    <div className="sg-root" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: theme.spacing.md }}>
+    <div className="sg-root" dir={labels.direction} lang={labels.locale} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: theme.spacing.md }}>
       <SageStyles />
       {filters && groups.length > 0 && <CatalogFilter groups={groups} group={group} onChoose={setGroup} />}
       {games.map((g, i) => {

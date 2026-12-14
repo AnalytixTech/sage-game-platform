@@ -3,7 +3,7 @@ import { ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
 import { alpha, formatDuration, gameAccent, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
-import {
+import { BoardDirection, directionStyle,
   Avatar,
   Body,
   Button,
@@ -146,7 +146,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
 
   return (
     <ScrollView
-      style={[{ flex: 1, backgroundColor: c.background }, props.style]}
+      style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.md }}
       scrollEnabled={m.view !== 'playing' || plugin?.input !== 'drag'}
     >
@@ -269,7 +269,7 @@ function RaceView({
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
-    <GameView
+    <BoardDirection><GameView
       state={snap.state}
       dispatch={dispatch}
       elapsedMs={snap.elapsedMs}
@@ -277,7 +277,7 @@ function RaceView({
       ended={snap.ended}
       theme={theme}
       labels={labels}
-    />
+    /></BoardDirection>
   );
 }
 
@@ -297,7 +297,7 @@ function MatchReview({
   const { theme, labels } = useSage();
   const snap = useRuntimeSnapshot(runtime);
   const GameView = plugin.View;
-  const board = <GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />;
+  const board = <BoardDirection><GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>;
   return (
     <ReviewView
       board={board}

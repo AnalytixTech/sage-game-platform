@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { GamePlugin, useLocalGame, useSage, useRuntimeDispatch } from '@sagegames/react-headless';
+import { BoardDirection } from './ui/primitives';
 
 /**
  * Renders a game locally with no session (demos, tutorials, design work).
@@ -13,7 +14,7 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
   const View_ = plugin.View;
   return (
     <View style={{ padding: theme.spacing.lg, backgroundColor: theme.colors.background }}>
-      <View_
+      <BoardDirection><View_
         state={snapshot.state}
         dispatch={dispatch}
         elapsedMs={snapshot.elapsedMs}
@@ -21,7 +22,7 @@ export function GamePreview({ plugin, seed = 'preview', config }: { plugin: Game
         ended={snapshot.ended}
         theme={theme}
         labels={labels}
-      />
+      /></BoardDirection>
     </View>
   );
 }

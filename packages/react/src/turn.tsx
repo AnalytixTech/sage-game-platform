@@ -2,7 +2,7 @@ import React, { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'r
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
 import { fmt, friendLabels, gameAccent, GamePlugin, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
-import { Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, row, SageStyles, stack, typeStyle } from './ui';
+import { BoardDirection, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, row, SageStyles, stack, typeStyle } from './ui';
 
 export interface TurnGameProps {
   /** Your seat (POST /v2/matches/:id/tokens on your backend)… */
@@ -146,7 +146,7 @@ export function TurnGame(props: TurnGameProps) {
   }
 
   return (
-    <div className={`sg-root ${props.className ?? ''}`} style={{ background: c.background, color: c.text, padding: theme.spacing.lg, ...stack(theme.spacing.md), ...props.style }}>
+    <div className={`sg-root ${props.className ?? ''}`} dir={labels.direction} lang={labels.locale} style={{ background: c.background, color: c.text, padding: theme.spacing.lg, ...stack(theme.spacing.md), ...props.style }}>
       <SageStyles />
       {state.reconnecting && (
         <FadeSlide from="top" style={{ alignSelf: 'center' }}>
@@ -182,7 +182,7 @@ function Board({ runtime, plugin, labels, over }: { runtime: RemoteRuntime; plug
   const snap = useRuntimeSnapshot(runtime);
   const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
-  return <GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} />;
+  return <BoardDirection><GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} /></BoardDirection>;
 }
 
 function Reactions({ reactions }: { reactions: { emoji: string; at: number; name: string | null }[] }) {

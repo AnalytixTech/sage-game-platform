@@ -30,7 +30,7 @@ import {
   useSessionChallenge,
 } from '@sagegames/react-headless';
 import { PracticeToggle } from './ui/ProgressViews';
-import {
+import { BoardDirection, directionStyle,
   Body,
   Button,
   Card,
@@ -214,7 +214,7 @@ export function GameLauncher(props: GameLauncherProps) {
 
   return (
     <ScrollView
-      style={[{ flex: 1, backgroundColor: c.background }, props.style]}
+      style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.lg }}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={launcher.view !== 'playing' || plugin?.input !== 'drag'}
@@ -419,7 +419,7 @@ function LauncherReview({
   const View_ = plugin.View;
   const board = (
     <View style={boardStyle}>
-      <View_ state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} />
+      <BoardDirection><View_ state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>
     </View>
   );
   const status =
@@ -494,7 +494,7 @@ function PlayingView({
       {header}
 
       <View style={boardStyle}>
-        <View_
+        <BoardDirection><View_
           state={snap.state}
           dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
@@ -502,7 +502,7 @@ function PlayingView({
           ended={snap.ended}
           theme={theme}
           labels={labels}
-        />
+        /></BoardDirection>
         {(snap.paused || confirmQuit) && (
           <View
             style={{
