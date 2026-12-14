@@ -18,7 +18,7 @@ Run `npm run db:migrate` before starting the new server: migration `0002_play_an
 - `GET /v2/games/:gameId/thumbnail.svg` serves the Game Tiles pictures; the catalogue no longer links outside pictures.
 - CI: a new push to a pull request cancels its older runs, changes to only the README, CHANGELOG or LICENSE skip CI and Docker, and npm packages publish from version tags.
 
-## Unreleased (SDK)
+## 2.4.0
 
 Additive: nothing breaks, and the game rules and replays are unchanged.
 
