@@ -52,6 +52,9 @@
       "@sagegames/game-morabaraba": [
         "games/morabaraba/src/index.ts"
       ],
+      "@sagegames/game-tsoro": [
+        "games/tsoro/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -103,6 +106,9 @@
     },
     {
       "path": "./games/morabaraba"
+    },
+    {
+      "path": "./games/tsoro"
     },
     {
       "path": "./games/ayo"

@@ -17,6 +17,7 @@ const { whotRules, whotPlayableCards, WHOT_DECK } = require('../../games/whot/di
 const { tsoroYematatuRules } = require('../../games/tsoro-yematatu/dist/index.js');
 const { daraRules, daraPlayerMoves } = require('../../games/dara/dist/index.js');
 const { morabarabaRules, moraPlayerMoves } = require('../../games/morabaraba/dist/index.js');
+const { tsoroRules, tsoro4PlayableHoles } = require('../../games/tsoro/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -502,6 +503,45 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   await page.waitForTimeout(150);
   await shot('mora_1_second_place');
   check(/MOVES\s*2\b/i.test(await text()), 'morabaraba: the next tap places another piece');
+}
+
+// ---- Tsoro: the four rows fit phone, landscape phone and laptop screens; tap a hole to sow;
+// a quick second tap is ignored; the next tap sows again; Enter sows on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro4&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('tsoro4-board').boundingBox();
+    const pit = await page.getByTestId('tsoro4-pit-0').boundingBox();
+    await page.screenshot({ path: `${out}/tsoro4_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `tsoro: the board fits a ${w}x${h} screen`);
+    check(pit && pit.width >= 34, `tsoro: holes are at least 34 px at ${w}x${h} (got ${pit && Math.round(pit.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro4`, { waitUntil: 'networkidle' });
+  let state = tsoroRules.init(SEED, tsoroRules.parseConfig({}));
+  const first = tsoro4PlayableHoles(state)[0];
+  await page.getByTestId(`tsoro4-pit-${first}`).click();
+  state = tsoroRules.reduce(state, { type: 'SOW', payload: { hole: first } }, 0);
+  const next = tsoro4PlayableHoles(state)[0];
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`tsoro4-pit-${next}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('tsoro4_0_after_sow');
+  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a hole sows it, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  await page.getByTestId(`tsoro4-pit-${next}`).click();
+  await page.waitForTimeout(150);
+  await shot('tsoro4_1_second_sow');
+  check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap sows again');
+  state = tsoroRules.reduce(state, { type: 'SOW', payload: { hole: next } }, 0);
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'tsoro: Enter sows the hole under the cursor');
+  }
 }
 
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');

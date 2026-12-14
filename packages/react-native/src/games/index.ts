@@ -9,6 +9,7 @@ import { sudokuRules } from '@sagegames/game-sudoku';
 import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { morabarabaRules } from '@sagegames/game-morabaraba';
+import { tsoroRules } from '@sagegames/game-tsoro';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './AyoView';
 import { DraughtsView } from './DraughtsView';
@@ -21,6 +22,7 @@ import { SudokuView } from './SudokuView';
 import { WordRushView } from './WordRushView';
 import { WordSearchView } from './WordSearchView';
 import { MorabarabaView } from './MorabarabaView';
+import { TsoroView } from './TsoroView';
 
 export const quizMaster = definePlugin({
   rules: quizMasterRules,
@@ -103,7 +105,14 @@ export const morabaraba = definePlugin({
   View: MorabarabaView,
 });
 
-/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara, morabaraba];
+export const tsoro = definePlugin({
+  rules: tsoroRules,
+  title: "Tsoro",
+  instructions: "Pick one of your holes to sow its seeds anticlockwise around your two rows. Land in a full hole and you keep sowing. End in a full inner hole facing two full computer holes and you capture them. Leave the computer with no seeds to move to win.",
+  View: TsoroView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView, MorabarabaView };
+/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara, morabaraba, tsoro];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView, MorabarabaView, TsoroView };

@@ -80,6 +80,7 @@ export const defaultLabels = {
   threeInLine: 'Three in a line!',
   pickCapture: 'Three in a row! Tap a computer piece to take',
   flyAnywhere: 'Down to three: tap any empty point',
+  tsoroKeysHint: 'Arrows to move between your holes, Enter to sow',
   // Whot
   cards: 'Cards',
   whotShapes: { circle: 'Circle', triangle: 'Triangle', cross: 'Cross', square: 'Square', star: 'Star', whot: 'Whot' },

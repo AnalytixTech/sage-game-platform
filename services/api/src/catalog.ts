@@ -10,6 +10,7 @@ import { sudokuRules } from '@sagegames/game-sudoku';
 import { wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { morabarabaRules } from '@sagegames/game-morabaraba';
+import { tsoroRules } from '@sagegames/game-tsoro';
 import { Db, json, onConflictUpdate } from './db/db';
 
 export interface CatalogEntry {
@@ -162,6 +163,19 @@ export const CATALOG: CatalogEntry[] = [
       slug: 'morabaraba',
       name: "Morabaraba",
       description: "The South African mill game on three squares: place twelve cows, make mills of three to shoot the computer's pieces, and fly when you are down to three.",
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: tsoroRules,
+    game: {
+      slug: 'tsoro',
+      name: "Tsoro",
+      description: "Zimbabwe's four-row sowing game. Sow, relay and capture across the middle until the computer runs out of seeds.",
       version: '2.0.0',
       category: 'strategy',
       status: 'published',

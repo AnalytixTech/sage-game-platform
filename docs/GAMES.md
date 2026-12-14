@@ -15,6 +15,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Tsoro Yematatu](#tsoro-yematatu) | `game_tsoro_yematatu_001` | Yes | Highest score, then fastest |
 | [Dara](#dara) | `game_dara_001` | Yes | Highest score, then fastest |
 | [Morabaraba](#morabaraba) | `game_morabaraba_001` | Yes | Highest score, then fastest |
+| [Tsoro](#tsoro) | `game_tsoro_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -252,3 +253,23 @@ The computer answers inside the same move, so the server's replay reproduces it.
 `result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
 
 Tap an empty point to place a piece. Once all pieces are down, tap one of yours and then where it should go. When you make a mill, tap the computer piece to shoot. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.
+
+## Tsoro
+
+<!-- preview:game_tsoro_001 -->
+
+The four-row sowing game of Zimbabwe, a cousin of Ayo, played against the computer. Each side owns two rows of eight holes, the outer row nearest the player and the inner row facing the other side, and every hole starts with two seeds. You go first. A turn picks one of your holes, lifts its seeds and sows them one by one anticlockwise around your own two rows. A sowing that goes all the way round skips the hole it started from. You must sow from a hole with two or more seeds while you have one; only when you don't may you move a single seed.
+
+If the last seed lands in a hole that already had seeds, you lift that hole too and keep sowing. If it lands in one of your inner holes and both of the computer's holes in that column hold seeds, you capture them: those seeds leave the game and your turn ends. A side with no seeds left to move loses. After 100 of your moves the game is settled by counting the seeds each side still holds.
+
+The computer answers inside the same move, so the server's replay reproduces it. It looks 1, 2 or 6 moves ahead on easy, medium and hard, and on easy and medium it sometimes plays a random move. Checking a whole hard game on the server takes well under a tenth of a second.
+
+**Scoring.** A win scores 800, plus up to 400 for a quick win (5 less for each of your moves), plus 5 for each seed you still hold. A draw scores 250 plus 2 for each seed you captured. A loss scores 5 for each seed you captured. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
+
+Tap one of your holes to sow from it. Your two rows are at the bottom. On the web, the arrow keys move between your holes and Enter sows.

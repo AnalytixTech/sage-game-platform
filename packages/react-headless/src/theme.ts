@@ -105,6 +105,7 @@ const GAME_GLYPHS: Record<string, string> = {
   game_tsoro_yematatu_001: '🔺',
   game_dara_001: '⚫',
   game_morabaraba_001: '🐄',
+  game_tsoro_001: '🫘',
 };
 
 /**
@@ -118,6 +119,7 @@ const EXTRA_ACCENTS: Record<string, Record<'dark' | 'light', string>> = {
   game_tsoro_yematatu_001: { dark: '#06b6d4', light: '#0e7490' },
   game_dara_001: { dark: '#eab308', light: '#a16207' },
   game_morabaraba_001: { dark: '#84cc16', light: '#4d7c0f' },
+  game_tsoro_001: { dark: '#d9603b', light: '#b4441f' },
 };
 
 /** An emoji that stands for a game (intro headers, catalog tiles). */
