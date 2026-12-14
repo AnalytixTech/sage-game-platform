@@ -64,6 +64,17 @@ export const LEVEL_OPTION: GameOption = {
 };
 
 /**
+ * The choices to show on the intro card. Every game played against the computer shows its level
+ * by default; `gameOptions: true` shows all of a game's choices (rule set, board size…), and
+ * `false` shows none. Choices need a way to ask for a new session (`getSession`).
+ */
+export function introChoices(plugin: GamePlugin | undefined, gameOptions: boolean | undefined, canPick: boolean): ReadonlyArray<GameOption> | undefined {
+  if (!plugin?.options?.length || !canPick || gameOptions === false) return undefined;
+  const list = gameOptions ? plugin.options : plugin.options.filter((o) => o.key === 'level');
+  return list.length ? list : undefined;
+}
+
+/**
  * The value of each option in a parsed config, or the first choice where the config holds none of them.
  */
 export function chosenOptions(options: ReadonlyArray<GameOption>, config: Record<string, unknown> | undefined): Record<string, string | number> {

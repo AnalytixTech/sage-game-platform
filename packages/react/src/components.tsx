@@ -6,6 +6,7 @@ import {
   catalogGroupLabel,
   CatalogGroup,
   chosenOptions,
+  introChoices,
   formatClock,
   formatDuration,
   gameAccent,
@@ -62,8 +63,10 @@ export interface GameLauncherProps extends UseLauncherOptions {
   /** 3-2-1 before timed games (Quiz, Word Rush). Default true. */
   showCountdown?: boolean;
   /**
-   * Let the player pick the game's options (level, rule set) on the intro card. Needs `getSession`:
-   * a pick calls it again with `{ config }`, which your backend passes to the session API.
+   * The player's choices on the intro card. Needs `getSession`: a pick calls it again with
+   * `{ config }`, which your backend passes to the session API. By default players pick the level
+   * of every game against the computer; true adds the game's other choices (rule set, board size),
+   * false hides them all.
    */
   gameOptions?: boolean;
   /** Replace or wrap the intro card (receives the default element). */
@@ -121,7 +124,7 @@ export function GameLauncher(props: GameLauncherProps) {
           />
         );
       } else if (plugin) {
-        const choices = props.gameOptions && launcher.canPlayAgain && plugin.options?.length ? plugin.options : undefined;
+        const choices = introChoices(plugin, props.gameOptions, launcher.canPlayAgain);
         const intro = (
           <IntroCard
             plugin={plugin}

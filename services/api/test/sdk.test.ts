@@ -238,6 +238,7 @@ describe('SDK SessionController against the real API', () => {
       now: env.clock.ms,
     });
     await controller.load();
+    expect(controller.getSnapshot().error).toBeNull();
     expect(asked).toEqual([memoryMatchRules.gameId]);
     expect(controller.getSnapshot()).toMatchObject({ phase: 'ready', rules: memoryMatchRules });
   });

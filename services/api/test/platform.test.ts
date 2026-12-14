@@ -238,6 +238,19 @@ describe('platform fixes', () => {
   });
 });
 
+describe('player choices', () => {
+  it('every game against the computer lets the player pick easy, medium or hard', async () => {
+    const { rulesFor } = await import('../src/catalog');
+    const computerGames = ['game_ayo_001', 'game_draughts_001', 'game_whot_001', 'game_tsoro_yematatu_001', 'game_dara_001', 'game_morabaraba_001', 'game_tsoro_001', 'game_fanorona_001'];
+    for (const id of computerGames) {
+      const level = rulesFor(id)!.options?.find((o) => o.key === 'level');
+      expect(level?.choices.map((c) => c.value), id).toEqual(['easy', 'medium', 'hard']);
+      // Each level is one the rules accept.
+      for (const c of level!.choices) expect(() => rulesFor(id)!.parseConfig({ level: c.value }), id).not.toThrow();
+    }
+  });
+});
+
 describe('replay worker pool', () => {
   it('spreads jobs over workers, and replaces a worker that crashes', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-'));

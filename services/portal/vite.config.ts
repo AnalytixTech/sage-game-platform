@@ -5,6 +5,7 @@ import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { parse } from 'yaml';
 import { PAGE_META } from './src/docs/pages';
+import { sourceAliases } from '../../tools/build/source-aliases.mjs';
 
 /** `import spec from '…/openapi.yaml'` gives the parsed object (the browser gets JSON, no YAML parser). */
 function yamlAsJson(): Plugin {
@@ -95,7 +96,7 @@ function markdownDocs(): Plugin {
 export default defineConfig({
   base: '/portal/',
   plugins: [react(), yamlAsJson(), markdownDocs()],
-  resolve: { tsconfigPaths: true },
+  resolve: { tsconfigPaths: true, alias: sourceAliases() },
   server: {
     port: 5173,
     proxy: { '/portal/api': 'http://localhost:4000', '/v2': 'http://localhost:4000' },
