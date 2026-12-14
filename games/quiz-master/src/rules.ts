@@ -1,6 +1,7 @@
 import { GameRules, QuizGameResult, RulesAction } from '@sagegames/types';
 import { asConfigRecord, ConfigError, createRng, difficultyOption, isNonNegativeInt, isRecord, readEnum, readInt } from '@sagegames/engine';
 import { BankQuestion, DEFAULT_QUESTION_BANK, QuizDifficulty } from './content/bank';
+import { QUIZ_PACKS, QuizPackId } from './content/packs';
 
 export const QUIZ_MASTER_GAME_ID = 'game_quiz_001';
 
@@ -25,6 +26,8 @@ export interface QuizRulesConfig {
   /** Host-supplied questions. When present they replace the default bank unless includeDefaultQuestions is true. */
   questions: QuizCustomQuestion[] | null;
   includeDefaultQuestions: boolean;
+  /** Which ready-made questions to draw from: the default world bank, or an Africa or Nigeria pack. */
+  pack: 'world' | QuizPackId;
 }
 
 export interface QuizQuestionState {
@@ -97,20 +100,32 @@ function buildPool(config: QuizRulesConfig): BankQuestion[] {
     return custom; // host questions are used as-is, without difficulty/category filters
   }
 
-  const bank = DEFAULT_QUESTION_BANK.filter(
+  const source = config.pack === 'world' ? DEFAULT_QUESTION_BANK : QUIZ_PACKS[config.pack].questions;
+  const bank = source.filter(
     (q) =>
       (config.categories.length === 0 || config.categories.includes(q.category)) &&
       (config.difficulty === 'mixed' || q.difficulty === config.difficulty)
   );
   // Widen the filters when they leave too few questions.
-  const pool = bank.length >= config.questionCount ? bank : DEFAULT_QUESTION_BANK.slice();
+  const pool = bank.length >= config.questionCount ? bank : source.slice();
   return [...custom, ...pool];
 }
 
 export const quizMasterRules: GameRules<QuizRulesConfig, QuizState, QuizAction, QuizGameResult> = {
   gameId: QUIZ_MASTER_GAME_ID,
   rulesVersion: 1,
-  options: [difficultyOption('difficulty', [{ value: 'mixed', label: 'Mixed' }])],
+  options: [
+    difficultyOption('difficulty', [{ value: 'mixed', label: 'Mixed' }]),
+    {
+      key: 'pack',
+      label: 'Questions',
+      choices: [
+        { value: 'world', label: 'World' },
+        { value: 'africa', label: 'Africa' },
+        { value: 'nigeria', label: 'Nigeria' },
+      ],
+    },
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
@@ -124,6 +139,7 @@ export const quizMasterRules: GameRules<QuizRulesConfig, QuizState, QuizAction, 
       timePerQuestionSec: readInt(config, 'timePerQuestionSec', 20, 5, 120),
       questions: parseCustomQuestions(config.questions),
       includeDefaultQuestions: config.includeDefaultQuestions === true,
+      pack: readEnum(config, 'pack', ['world', 'africa', 'nigeria'] as const, 'world'),
     };
   },
 
