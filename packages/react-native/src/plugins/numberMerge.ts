@@ -6,7 +6,7 @@ import { NumberMergeView } from '../games/NumberMergeView';
 export const numberMerge = definePlugin({
   rules: numberMergeRules,
   title: 'Number Merge',
-  instructions: 'Rules to come.',
+  instructions: 'Swipe to slide the tiles. Equal numbers merge and double; make the target tile to win.',
   View: NumberMergeView,
 });
 
