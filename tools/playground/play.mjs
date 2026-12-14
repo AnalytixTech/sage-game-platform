@@ -11,6 +11,7 @@ const { quizMasterRules } = require('../../games/quiz-master/dist/index.js');
 const { sudokuRules } = require('../../games/sudoku/dist/index.js');
 const { wordSearchRules } = require('../../games/word-search/dist/index.js');
 const { wordRushRules, isDictionaryWord, areAdjacent } = require('../../games/word-rush/dist/index.js');
+const { ayoRules, ayoPlayablePits } = require('../../games/ayo/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -249,6 +250,43 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   await page.waitForTimeout(150);
   await shot('wordrush_2_scored');
   check(/WORDS\s*2/i.test(await text()), `word rush: tapping "${second.w}" + Submit scores it (2 words)`);
+}
+
+// ---- Ayo: fits phone, landscape phone and laptop screens; a double tap plays once; keys on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=ayo&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('ayo-board').boundingBox();
+    const pit = await page.getByTestId('ayo-pit-0').boundingBox();
+    await page.screenshot({ path: `${out}/ayo_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `ayo: the board fits a ${w}x${h} screen`);
+    check(pit && pit.width >= 40, `ayo: pits are at least 40 px at ${w}x${h} (got ${pit && Math.round(pit.width)})`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=ayo`, { waitUntil: 'networkidle' });
+  let state = ayoRules.reduce(ayoRules.init(SEED, ayoRules.parseConfig({})), { type: 'SOW', payload: { pit: 2 } }, 0);
+  const second = ayoPlayablePits(state).find((p) => p !== 2);
+  const target = await page.getByTestId(`ayo-pit-${second}`).boundingBox();
+  // Two quick taps: the second lands while the computer's reply is showing and is ignored.
+  await page.getByTestId('ayo-pit-2').click();
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+  await page.waitForTimeout(150);
+  await shot('ayo_1_after_move');
+  check(/MOVES\s*1\b/i.test(await text()), 'ayo: a quick second tap does not play a second move');
+  await page.waitForTimeout(600);
+  await page.getByTestId(`ayo-pit-${second}`).click();
+  await page.waitForTimeout(150);
+  check(/MOVES\s*2\b/i.test(await text()), 'ayo: a tap after the reply plays the next move');
+  state = ayoRules.reduce(state, { type: 'SOW', payload: { pit: second } }, 0);
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    await page.keyboard.press(String(ayoPlayablePits(state)[0] + 1));
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'ayo: a number key sows that pit');
+  }
 }
 
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');

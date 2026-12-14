@@ -1,9 +1,11 @@
+import { ayoRules } from '@sagegames/game-ayo';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
 import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
+import { AyoView } from './AyoView';
 import { MemoryView } from './MemoryView';
 import { QuizView } from './QuizView';
 import { SudokuView } from './SudokuView';
@@ -49,7 +51,14 @@ export const wordRush = definePlugin({
   prepare: preloadDictionary,
 });
 
-/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush];
+export const ayo = definePlugin({
+  rules: ayoRules,
+  title: 'Ayo Olopon',
+  instructions: 'Pick one of your six pits to sow its seeds around the board. End in the computer\'s row making 2 or 3 to capture. Take more than 24 seeds to win.',
+  View: AyoView,
+});
 
-export { MemoryView, QuizView, SudokuView, WordRushView, WordSearchView };
+/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo];
+
+export { AyoView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView };

@@ -22,6 +22,9 @@
       "path": "../react-headless"
     },
     {
+      "path": "../../games/ayo"
+    },
+    {
       "path": "../../games/memory-match"
     },
     {

@@ -74,7 +74,7 @@ The repo includes a [`Dockerfile`](../Dockerfile) and a [`railway.json`](../rail
 
    ```bash
    curl https://sagegames.sageanalytix.cloud/healthz    # {"ok":true,"database":"postgres","migrations":"current"}
-   curl https://sagegames.sageanalytix.cloud/v2/games   # the five games
+   curl https://sagegames.sageanalytix.cloud/v2/games   # the six games
    ```
 
    Then open `https://sagegames.sageanalytix.cloud/portal/`, sign up and confirm the email (or [create the first account](#6-the-first-account) without email).

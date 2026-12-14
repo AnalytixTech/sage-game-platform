@@ -37,6 +37,9 @@
       "@sagegames/game-memory-match": [
         "games/memory-match/src/index.ts"
       ],
+      "@sagegames/game-ayo": [
+        "games/ayo/src/index.ts"
+      ],
       "@sagegames/game-word-search": [
         "games/word-search/src/index.ts"
       ],
@@ -70,6 +73,9 @@
     },
     {
       "path": "./games/memory-match"
+    },
+    {
+      "path": "./games/ayo"
     },
     {
       "path": "./games/word-search"

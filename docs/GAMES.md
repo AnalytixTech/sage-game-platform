@@ -1,6 +1,6 @@
 # Games
 
-Five games, the same on React Native and the web. Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
+Six games, the same on React Native and the web. Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
 
 | Game | `gameId` | Pause | Battle winner |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ Five games, the same on React Native and the web. Every game is deterministic: t
 | [Sudoku Arena](#sudoku-arena) | `game_sudoku_001` | Yes | First to finish, then score |
 | [Word Search](#word-search) | `game_word_search_001` | Yes | First to finish, then score |
 | [Word Rush](#word-rush) | `game_word_001` | No (timed) | Highest score, then fastest |
+| [Ayo Olopon](#ayo-olopon) | `game_ayo_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -103,3 +104,22 @@ Make as many words as possible from a grid of letter tiles before time runs out.
 | `durationSeconds` | 90 | 30–300 |
 
 `result`: `wordsFound`, `longestWord`, `bonusPoints`, `invalidAttempts`.
+
+## Ayo Olopon
+
+<!-- preview:game_ayo_001 -->
+
+The Yoruba two-row seed-sowing game (mancala), played against a computer opponent. Twelve pits hold four seeds each. The player picks one of their six pits and sows its seeds one by one, counter-clockwise; a lap of 12 or more skips the pit it started from. If the last seed lands in the computer's row and makes 2 or 3, those seeds are captured, along with the computer's pits just before it that also hold 2 or 3. A player whose opponent has no seeds must give them some if they can. More than 24 captured seeds wins.
+
+The computer answers inside the same move, so the server's replay reproduces it.
+
+**Scoring.** 10 per seed you capture, +500 for a win or +200 for a draw, multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `variant` | `ayo` | `ayo`, or `oware` (Akan rules: a move that would capture every seed the opponent has captures nothing) |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `seedsCaptured`, `opponentSeeds`, `moves`, `variant`, `level`.
+
+On the web, keys 1 to 6 sow a pit, or use the arrow keys and Enter.
