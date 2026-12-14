@@ -124,7 +124,7 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 
 export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const board = useAyo(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, ayoEvents);
+  const { events, seq } = useGameEvents(state, ayoEvents, 'sow');
   // Room for the board (shared with the other games): its width, and the height left once the
   // launcher header, stats and status line are drawn. `wide` puts the stats beside the board
   // on wide, short screens such as a landscape phone or a laptop.

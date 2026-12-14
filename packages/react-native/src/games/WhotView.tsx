@@ -152,7 +152,7 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
 
 export function WhotView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
   const table = useWhot(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, whotEvents);
+  const { events, seq } = useGameEvents(state, whotEvents, 'card');
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, WHOT_ID);

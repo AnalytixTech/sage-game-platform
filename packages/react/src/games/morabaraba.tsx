@@ -15,7 +15,7 @@ export function MorabarabaView({ state, dispatch, theme, labels, paused, ended }
   const moves = useMemo(() => (off ? [] : moraPlayerMoves(state)), [state, off]);
   const play = useCallback((path: number[]) => dispatch('MOVE', { path }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, MORA_LAYOUT);
-  const { events, seq } = useGameEvents(state, morabarabaEvents);
+  const { events, seq } = useGameEvents(state, morabarabaEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, MORA_ID);

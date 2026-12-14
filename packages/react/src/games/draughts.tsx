@@ -120,7 +120,7 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
 
 export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
   const board = useDraughts(state, dispatch, { paused, ended });
-  const { events, seq } = useGameEvents(state, draughtsEvents);
+  const { events, seq } = useGameEvents(state, draughtsEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, DRAUGHTS_ID);

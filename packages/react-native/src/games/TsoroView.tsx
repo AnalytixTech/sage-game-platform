@@ -88,7 +88,7 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
   const play = useCallback((path: number[]) => dispatch('SOW', { hole: path[0] }), [dispatch]);
   const pick = usePointPick(moves, play, state.moves, TSORO_KEY_LAYOUT);
   const sow = useCallback((hole: number) => pick.tap(hole), [pick]);
-  const { events, seq } = useGameEvents(state, tsoroEvents);
+  const { events, seq } = useGameEvents(state, tsoroEvents, 'sow');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
