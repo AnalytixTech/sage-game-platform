@@ -4,6 +4,8 @@
  * forms of the labels' `locale` (Intl.PluralRules: zero, one, two, few, many, other). Fill them
  * with fmt(labels, labels.key, { n: 3 }).
  */
+import type { GameGuide } from './guides';
+
 export const defaultLabels = {
   /** The language of these labels (BCP 47), for plural forms and number formats. */
   locale: 'en',
@@ -186,6 +188,16 @@ export const defaultLabels = {
   watchersCount: '{n, plural, one {# watching} other {# watching}}',
   moveRefused: "That move isn't allowed",
   opponent: 'Opponent',
+  // How to play (two-player games)
+  howToPlay: 'How to play',
+  guideGoal: 'Goal',
+  guideStepOf: 'Step {n} of {total}',
+  guideNext: 'Next',
+  guideBack: 'Back',
+  guideDone: 'Got it, play',
+  guidePracticeBoard: 'Practice board: not ranked',
+  /** Translations of the guides, by game id; anything left out stays in English (see guides.ts). */
+  guides: {} as Record<string, Partial<GameGuide>>,
   // Choices on the intro card: names by option key, and choice names by "key.value".
   // A key or choice with no entry here keeps the game's own wording.
   optionNames: {

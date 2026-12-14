@@ -9,6 +9,7 @@ export * from './slots';
 export * from './review';
 export * from './labels';
 export * from './share';
+export * from './guides';
 export * from './plugin';
 export * from './catalog';
 export * from './gameOptions';

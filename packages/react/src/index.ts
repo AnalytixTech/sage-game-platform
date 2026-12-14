@@ -9,6 +9,7 @@ export * from './components';
 export * from './match';
 export * from './turn';
 export * from './review';
+export { HowToPlay } from './guide';
 export { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
 export * from './games';
 

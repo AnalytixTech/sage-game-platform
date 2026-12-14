@@ -10,6 +10,7 @@ import {
   gameAccent,
   GameOption,
   GamePlugin,
+  hasGuide,
   mix,
   RenderOverride,
   reviewStat,
@@ -49,6 +50,7 @@ import {
 import { ResultView } from './ui/ResultView';
 import { RenderReview, ReviewView } from './ui/ReviewView';
 import { TileArt } from './ui/TileArt';
+import { HowToPlay } from './HowToPlay';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   /** Called when the player taps Close (on the result or error screen). */
@@ -75,6 +77,8 @@ export interface GameLauncherProps extends UseLauncherOptions {
   practiceMode?: boolean;
   /** Show "Challenge a friend" on the result screen; you build the link it shares. */
   share?: ShareOptions;
+  /** "How to play" on the intro card of the two-player games: steps above a practice board. Default true. */
+  howToPlay?: boolean;
   /** Replace or wrap the intro card (receives the default element). */
   renderIntro?: RenderOverride<{ plugin: GamePlugin; play: () => void }>;
   /** Replace or wrap the result screen. */
@@ -101,6 +105,7 @@ export function GameLauncher(props: GameLauncherProps) {
   const { state, plugin } = launcher;
   const c = theme.colors;
   const [counting, setCounting] = useState(false);
+  const [guiding, setGuiding] = useState(false);
 
   // Pause when the app goes to the background (games that allow pausing).
   useEffect(() => {
@@ -130,6 +135,8 @@ export function GameLauncher(props: GameLauncherProps) {
             }}
           />
         );
+      } else if (plugin && guiding) {
+        body = <HowToPlay plugin={plugin} config={parsedConfig(plugin, state.play?.config)} onDone={() => setGuiding(false)} />;
       } else if (plugin) {
         const choices = introChoices(plugin, props.gameOptions, launcher.canPlayAgain);
         const intro = (
@@ -142,6 +149,7 @@ export function GameLauncher(props: GameLauncherProps) {
             onChoose={(key, value) => void launcher.choose({ [key]: value })}
             practice={props.practiceMode && launcher.canPlayAgain && !state.play?.challengeId ? { on: launcher.practice, set: (on) => void launcher.setPractice(on) } : undefined}
             challenge={challenge}
+            onHowToPlay={props.howToPlay !== false && hasGuide(plugin.rules.gameId) ? () => setGuiding(true) : undefined}
           />
         );
         body = props.renderIntro ? props.renderIntro({ plugin, play }, intro) : intro;
@@ -312,6 +320,7 @@ function IntroCard({
   onChoose,
   practice,
   challenge,
+  onHowToPlay,
 }: {
   plugin: GamePlugin;
   timed: boolean;
@@ -321,6 +330,7 @@ function IntroCard({
   onChoose?: (key: string, value: string | number) => void;
   practice?: { on: boolean; set: (on: boolean) => void };
   challenge?: SessionChallenge | null;
+  onHowToPlay?: () => void;
 }) {
   const { theme, labels } = useSage();
   const Custom = useSlot('IntroCard');
@@ -354,6 +364,7 @@ function IntroCard({
         {practice && <PracticeToggle on={practice.on} accent={accent} onChange={practice.set} />}
         <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onPress={onPlay} style={{ marginTop: 4 }} />
+        {onHowToPlay && <Button variant="ghost" label={labels.howToPlay} onPress={onHowToPlay} testID="how-to-play-open" />}
       </View>
     </Surface>
   );

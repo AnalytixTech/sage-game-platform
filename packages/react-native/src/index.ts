@@ -9,6 +9,7 @@ export * from './GameLauncher';
 export * from './MatchLauncher';
 export * from './TurnGame';
 export * from './GamePreview';
+export { HowToPlay } from './HowToPlay';
 export * from './GameCatalog';
 export { LeaderboardList, ResultView } from './ui/ResultView';
 export { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './ui/ProgressViews';
