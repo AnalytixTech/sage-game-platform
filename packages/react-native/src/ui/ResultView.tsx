@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
-import { CompletionResult, SessionCredentials } from '@sagegames/types';
+import { CompletionResult, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { alpha, formatDuration, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
 import { TileArt } from './TileArt';
+import { ChallengeCard, ProgressCard, ShareButton } from './ProgressViews';
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
@@ -62,6 +63,9 @@ export function ResultView({
   showLeaderboard,
   onPlayAgain,
   onClose,
+  practice,
+  challenge,
+  onShare,
 }: {
   result: CompletionResult;
   title: string;
@@ -70,13 +74,19 @@ export function ResultView({
   showLeaderboard: boolean;
   onPlayAgain?: () => void;
   onClose?: () => void;
+  /** A practice game: says so in place of the ranked status. */
+  practice?: boolean;
+  /** The challenge this game played, when it was one. */
+  challenge?: SessionChallenge | null;
+  /** Makes the share text and link for "Challenge a friend". */
+  onShare?: () => Promise<{ text: string; url: string }>;
 }) {
   const { theme, labels } = useSage();
   const feedback = useFeedback();
   const CustomHero = useSlot('ResultHero');
   const heroStyle = useSlotStyle<StyleProp<ViewStyle>>('resultHero');
   const c = theme.colors;
-  const status = result.status === 'rejected' ? labels.rejected : result.valid ? labels.verified : labels.notRanked;
+  const status = result.status === 'rejected' ? labels.rejected : practice ? labels.practiceChip : result.valid ? labels.verified : labels.notRanked;
   const top = result.valid && result.rank === 1;
   // Fire the confetti once the card is on screen.
   const [fire, setFire] = useState(0);
@@ -120,6 +130,10 @@ export function ResultView({
         />
       </View>
 
+      {result.progress && <ProgressCard progress={result.progress} />}
+
+      {challenge && <ChallengeCard challenge={challenge} />}
+
       {showLeaderboard && session && (
         <Card style={{ gap: theme.spacing.sm }}>
           <Heading size={17}>{labels.leaderboard}</Heading>
@@ -129,6 +143,7 @@ export function ResultView({
 
       <View style={{ gap: theme.spacing.sm }}>
         {onPlayAgain && <Button label={labels.playAgain} icon="play" onPress={onPlayAgain} />}
+        {onShare && <ShareButton make={onShare} />}
         {onClose && <Button variant="ghost" label={labels.close} onPress={onClose} />}
       </View>
     </View>

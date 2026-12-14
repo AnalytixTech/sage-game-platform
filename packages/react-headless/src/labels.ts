@@ -44,6 +44,27 @@ export const defaultLabels = {
   pauseAnytime: 'Pause anytime',
   newBest: 'Top of the board!',
   battleChip: 'Battle',
+  // Practice
+  practice: 'Practice',
+  practiceHint: "Practice games aren't ranked and don't count toward streaks or badges.",
+  practiceChip: 'Practice, not ranked',
+  // Progress on the result screen
+  streakDays: '{n, plural, one {# day in a row} other {# days in a row}}',
+  levelN: 'Level {n}',
+  xpGained: '+{n} XP',
+  xpToNext: '{n} XP to level {level}',
+  levelUp: 'Level up!',
+  personalBest: 'Personal best!',
+  newBadges: '{n, plural, one {New badge} other {# new badges}}',
+  // Challenges and sharing
+  dailyChallenge: 'Daily challenge',
+  beatScoreOf: 'Beat {name}’s {score}',
+  challengeBeaten: 'You beat {name}’s {score}!',
+  challengeMissed: '{name} scored {score}. Try again?',
+  challengeFriend: 'Challenge a friend',
+  shareText: 'I scored {score} in {game}. Can you beat it?',
+  shareCopied: 'Link copied',
+  yourPlace: 'You placed #{n}',
   // Review (after a game ends)
   continue: 'Continue',
   reviewFinished: 'Finished!',

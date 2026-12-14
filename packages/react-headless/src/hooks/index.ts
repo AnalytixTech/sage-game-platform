@@ -14,7 +14,7 @@ import {
   TurnController,
   WebSocketLike,
 } from '@sagegames/core';
-import type { TurnMatchView } from '@sagegames/types';
+import type { SessionChallenge, TurnMatchView } from '@sagegames/types';
 import { useSage } from '../provider';
 import { preparePlugin } from '../plugin';
 import { EndReason, initialReview, launcherView, reviewReducer } from '../review';
@@ -150,7 +150,34 @@ export function useLauncher(options: UseLauncherOptions) {
     resume: () => controller.resume(),
     playAgain: () => controller.playAgain(),
     canPlayAgain: controller.canPlayAgain,
+    /** The game being played is a practice game (not ranked, no progress). */
+    practice: !!state.play?.practice,
+    /** Switch practice on or off before play starts (needs getSession). */
+    setPractice: (on: boolean) => controller.setPractice(on),
+    /** Beat my score: make a challenge from the finished game to share. */
+    createChallenge: () => controller.createChallenge(),
   };
+}
+
+/** The daily or "beat my score" challenge a session plays: its board and the player's place. */
+export function useSessionChallenge(session: SessionCredentials | null, challengeId: string | null | undefined, refreshKey?: unknown) {
+  const { client } = useSage();
+  const [data, setData] = useState<SessionChallenge | null>(null);
+  useEffect(() => {
+    if (!session || !challengeId) return;
+    let cancelled = false;
+    client
+      .forSession(session.sessionToken)
+      .challenge(session.sessionId)
+      .then((c) => {
+        if (!cancelled) setData(c);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [client, session?.sessionId, session?.sessionToken, challengeId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return data;
 }
 
 /** Leaderboard for a session's chat/group (scope 'context', default) or the whole app ('game'). */

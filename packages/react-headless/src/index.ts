@@ -8,6 +8,7 @@ export * from './motion';
 export * from './slots';
 export * from './review';
 export * from './labels';
+export * from './share';
 export * from './plugin';
 export * from './catalog';
 export * from './gameOptions';

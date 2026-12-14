@@ -1,4 +1,4 @@
-import { ActionLog, AnyGameRules, CompletionResult, PlayInfo, SessionCredentials } from '@sagegames/types';
+import { ActionLog, AnyGameRules, ChallengeView, CompletionResult, PlayInfo, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { SageApiError, SageGameClient, SessionClient } from '../api/client';
 import { GameRuntime } from '../runtime/GameRuntime';
 import { clearPending, PendingStore, pendingFlushFor, readPendingLog, savePending } from './pendingResults';
@@ -43,6 +43,11 @@ export interface SessionRequest {
    * to the session API as `config`. Only sent when the launcher shows game options.
    */
   config?: Record<string, unknown>;
+  /**
+   * The player chose practice: create the session with `ranked: false`. The game is checked and
+   * kept but never ranked and earns no streak, XP or badges.
+   */
+  practice?: boolean;
 }
 
 export interface SessionControllerOptions {
@@ -237,8 +242,34 @@ export class SessionController {
    */
   public async choose(config: Record<string, unknown>): Promise<void> {
     if (!this.options.getSession || (this.state.phase !== 'ready' && this.state.phase !== 'error')) return;
-    this.request = { config: { ...(this.request?.config ?? this.state.play?.config ?? {}), ...config } };
+    this.request = { ...(this.request ?? {}), config: { ...(this.request?.config ?? this.state.play?.config ?? {}), ...config } };
     return this.playAgain();
+  }
+
+  /** Switch practice on or off before play starts (needs getSession); Play again keeps it. */
+  public async setPractice(practice: boolean): Promise<void> {
+    if (!this.options.getSession || (this.state.phase !== 'ready' && this.state.phase !== 'error')) return;
+    if (!!this.request?.practice === practice) return;
+    this.request = { ...(this.request ?? {}), practice: practice || undefined };
+    if (!this.request.practice && !this.request.config) this.request = undefined;
+    return this.playAgain();
+  }
+
+  /** Whether the game being played is a practice game (from the server). */
+  public get practice(): boolean {
+    return !!this.state.play?.practice;
+  }
+
+  /** Beat my score: a challenge from this finished game, for the player to share. */
+  public async createChallenge(): Promise<ChallengeView> {
+    if (!this.api || !this.state.play || this.state.phase !== 'result') throw new Error('Finish the game first');
+    return this.api.createChallenge(this.state.play.sessionId);
+  }
+
+  /** The challenge this game plays (null when it isn't a challenge game). */
+  public async challenge(): Promise<SessionChallenge | null> {
+    if (!this.api || !this.state.play?.challengeId) return null;
+    return this.api.challenge(this.state.play.sessionId);
   }
 
   /** Ask the host for a new session and load it (needs getSession). */

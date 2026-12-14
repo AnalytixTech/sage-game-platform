@@ -11,6 +11,7 @@ export * from './TurnGame';
 export * from './GamePreview';
 export * from './GameCatalog';
 export { LeaderboardList, ResultView } from './ui/ResultView';
+export { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './ui/ProgressViews';
 export { ReviewView } from './ui/ReviewView';
 export type { RenderReview, ReviewInfo } from './ui/ReviewView';
 export * from './games';

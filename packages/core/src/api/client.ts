@@ -1,5 +1,7 @@
 import {
   ActionLog,
+  ChallengeView,
+  SessionChallenge,
   ApiErrorBody,
   CompletionResult,
   Game,
@@ -147,6 +149,16 @@ export class SessionClient {
       {},
       this.token
     );
+  }
+
+  /** The daily or "beat my score" challenge this game plays, its board and the player's place. */
+  challenge(sessionId: string): Promise<SessionChallenge> {
+    return request<SessionChallenge>(this.fetchImpl, this.url(sessionId, '/challenge'), {}, this.token);
+  }
+
+  /** Beat my score: turn this finished game into a challenge friends can take on. */
+  createChallenge(sessionId: string): Promise<ChallengeView> {
+    return request<ChallengeView>(this.fetchImpl, this.url(sessionId, '/challenge'), { method: 'POST', body: '{}' }, this.token);
   }
 
   /** Play a friend: the game as this seat sees it. */

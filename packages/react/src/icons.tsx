@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   bolt: 'M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z',
   back: 'M15 5l-7 7 7 7',
   sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18',
+  share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
 };
 
 const EMOJI: Record<string, string> = { trophy: '🏆', bulb: '💡', fire: '🔥', medal1: '🥇', medal2: '🥈', medal3: '🥉' };

@@ -26,6 +26,7 @@ export const ICONS = {
   medal2: '🥈',
   medal3: '🥉',
   sparkle: '✦',
+  share: '⇪',
 } as const;
 
 export type IconName = keyof typeof ICONS;

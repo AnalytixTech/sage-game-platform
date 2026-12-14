@@ -1,5 +1,5 @@
 import React, { CSSProperties, ReactNode, useEffect, useState } from 'react';
-import { CompletionResult, Game, GameCategory, SessionCredentials } from '@sagegames/types';
+import { CompletionResult, Game, GameCategory, SessionChallenge, SessionCredentials } from '@sagegames/types';
 import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
@@ -29,7 +29,12 @@ import {
   useRuntimeDispatch,
   choiceName,
   optionName,
+  challengeLine,
+  shareMessage,
+  ShareOptions,
+  useSessionChallenge,
 } from '@sagegames/react-headless';
+import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
 import {
   Body,
   Button,
@@ -71,6 +76,13 @@ export interface GameLauncherProps extends UseLauncherOptions {
    * false hides them all.
    */
   gameOptions?: boolean;
+  /**
+   * Show a Practice switch on the intro card. Needs `getSession`: switching it on calls it again
+   * with `{ practice: true }`, and your backend creates the session with `ranked: false`.
+   */
+  practiceMode?: boolean;
+  /** Show "Challenge a friend" on the result screen; you build the link it shares. */
+  share?: ShareOptions;
   /** Replace or wrap the intro card (receives the default element). */
   renderIntro?: RenderOverride<{ plugin: GamePlugin; play: () => void }>;
   /** Replace or wrap the result screen. */
@@ -108,6 +120,7 @@ export function GameLauncher(props: GameLauncherProps) {
   }, [launcher.pause]);
 
   const timed = !!plugin && !plugin.rules.limits.allowPause;
+  const challenge = useSessionChallenge(state.session, state.play?.challengeId, launcher.view === 'result');
   const play = () => (timed && props.showCountdown !== false ? setCounting(true) : launcher.begin());
 
   let body: ReactNode = null;
@@ -135,6 +148,8 @@ export function GameLauncher(props: GameLauncherProps) {
             options={choices}
             chosen={choices ? chosenOptions(choices, parsedConfig(plugin, state.play?.config)) : undefined}
             onChoose={(key, value) => void launcher.choose({ [key]: value })}
+            practice={props.practiceMode && launcher.canPlayAgain && !state.play?.challengeId ? { on: launcher.practice, set: (on) => void launcher.setPractice(on) } : undefined}
+            challenge={challenge}
           />
         );
         body = props.renderIntro ? props.renderIntro({ plugin, play }, intro) : intro;
@@ -158,9 +173,16 @@ export function GameLauncher(props: GameLauncherProps) {
           title={plugin?.title ?? ''}
           gameId={plugin?.rules.gameId}
           session={state.session}
-          showLeaderboard={props.showLeaderboard !== false}
+          showLeaderboard={props.showLeaderboard !== false && !state.play?.practice && !state.play?.challengeId}
           onPlayAgain={launcher.canPlayAgain ? launcher.playAgain : undefined}
           onClose={props.onClose}
+          practice={!!state.play?.practice}
+          challenge={challenge}
+          onShare={
+            props.share && state.result?.status === 'verified' && !state.play?.practice
+              ? async () => shareMessage(labels, props.share!, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
+              : undefined
+          }
         />
       );
       body =
@@ -296,6 +318,8 @@ function IntroCard({
   options,
   chosen,
   onChoose,
+  practice,
+  challenge,
 }: {
   plugin: GamePlugin;
   timed: boolean;
@@ -303,6 +327,8 @@ function IntroCard({
   options?: ReadonlyArray<GameOption>;
   chosen?: Record<string, string | number>;
   onChoose?: (key: string, value: string | number) => void;
+  practice?: { on: boolean; set: (on: boolean) => void };
+  challenge?: SessionChallenge | null;
 }) {
   const { theme, labels } = useSage();
   const Custom = useSlot('IntroCard');
@@ -322,9 +348,16 @@ function IntroCard({
         <Body muted>{plugin.instructions}</Body>
         <div style={row(8, { flexWrap: 'wrap' })}>
           <Chip label={timed ? labels.timed : labels.pauseAnytime} color={accent} icon={<Icon name="clock" size={12} color={accent} />} />
-          <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
+          {practice?.on ? (
+            <Chip label={labels.practiceChip} tone="neutral" />
+          ) : (
+            <Chip label={labels.verified} tone="success" icon={<Icon name="check" size={12} color={c.success} />} />
+          )}
+          {challenge && <Chip label={challenge.challenge.kind === 'daily' ? labels.dailyChallenge : challengeLine(labels, challenge) ?? labels.challengeFriend} color={accent} icon={<Icon name="trophy" size={12} />} />}
         </div>
-        {options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {/* A challenge sets its own options. */}
+        {!challenge && options && chosen && onChoose && options.map((o) => <OptionPicker key={o.key} option={o} value={chosen[o.key]} accent={accent} onChoose={onChoose} />)}
+        {practice && <PracticeToggle on={practice.on} accent={accent} onChange={practice.set} />}
         <AnimationToggle accent={accent} />
         <Button label={labels.play} icon="play" onClick={onPlay} style={{ marginTop: 4 }} />
       </div>
@@ -555,6 +588,9 @@ export function ResultView({
   showLeaderboard,
   onPlayAgain,
   onClose,
+  practice,
+  challenge,
+  onShare,
 }: {
   result: CompletionResult;
   title: string;
@@ -563,13 +599,19 @@ export function ResultView({
   showLeaderboard: boolean;
   onPlayAgain?: () => void;
   onClose?: () => void;
+  /** A practice game: says so in place of the ranked status. */
+  practice?: boolean;
+  /** The challenge this game played, when it was one. */
+  challenge?: SessionChallenge | null;
+  /** Makes the share text and link for "Challenge a friend". */
+  onShare?: () => Promise<{ text: string; url: string }>;
 }) {
   const { theme, labels } = useSage();
   const feedback = useFeedback();
   const CustomHero = useSlot('ResultHero');
   const heroStyle = useSlotStyle<CSSProperties>('resultHero');
   const c = theme.colors;
-  const status = result.status === 'rejected' ? labels.rejected : result.valid ? labels.verified : labels.notRanked;
+  const status = result.status === 'rejected' ? labels.rejected : practice ? labels.practiceChip : result.valid ? labels.verified : labels.notRanked;
   const top = result.valid && result.rank === 1;
   const [fire, setFire] = useState(0);
   useEffect(() => {
@@ -604,6 +646,10 @@ export function ResultView({
         <Chip label={status} tone={result.valid ? 'success' : result.status === 'rejected' ? 'danger' : 'neutral'} icon={result.valid ? <Icon name="check" size={13} color={c.success} /> : undefined} />
       </div>
 
+      {result.progress && <ProgressCard progress={result.progress} />}
+
+      {challenge && <ChallengeCard challenge={challenge} />}
+
       {showLeaderboard && session && (
         <Card style={stack(theme.spacing.sm)}>
           <Heading size={17}>{labels.leaderboard}</Heading>
@@ -613,6 +659,7 @@ export function ResultView({
 
       <div style={stack(theme.spacing.sm)}>
         {onPlayAgain && <Button label={labels.playAgain} icon="play" onClick={onPlayAgain} />}
+        {onShare && <ShareButton make={onShare} />}
         {onClose && <Button variant="ghost" label={labels.close} onClick={onClose} />}
       </div>
     </div>

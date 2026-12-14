@@ -17,9 +17,16 @@ export interface CreateSessionV2Request {
   contextId?: string;
   config?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
+  /** 'daily': today's daily challenge for the game (leave config out). */
+  challenge?: 'daily';
+  /** Play a "beat my score" (or daily) challenge by id (leave config out). */
+  challengeId?: string;
+  /** False for practice: kept, never ranked, earns no progress. */
+  ranked?: boolean;
 }
 
 export interface CreateSessionV2Response extends SessionCredentials {
+  challengeId?: string;
   gameId: string;
   expiresAt: string;
   rulesVersion: number;
@@ -38,6 +45,12 @@ export interface PlayInfo {
   expiresAt: string;
   startedAt: string | null;
   serverNow: string;
+  /** False keeps the result off public boards (practice, solo Naija Whot, challenge games). */
+  ranked?: boolean;
+  /** A practice game: checked and kept, but not ranked and earns no progress. */
+  practice?: boolean;
+  /** The daily or "beat my score" challenge this game plays. */
+  challengeId?: string | null;
 }
 
 /** POST /v2/sessions/:id/complete: the server's verdict after replaying the action log. */
@@ -95,6 +108,42 @@ export interface PlayerProgress {
   level: number;
   xpToNextLevel: number;
   achievements: Array<Achievement & { earnedAt: string; sessionId: string | null }>;
+}
+
+/** A daily or "beat my score" challenge. The seed is never sent. */
+export interface ChallengeView {
+  challengeId: string;
+  kind: 'daily' | 'friend';
+  gameId: string;
+  /** Daily: the day in the app's time zone (YYYY-MM-DD). */
+  day: string | null;
+  /** Beat my score: the score to beat. */
+  targetScore: number | null;
+  createdBy: { externalUserId: string; displayName: string | null } | null;
+  config: Record<string, unknown>;
+  expiresAt: string | null;
+}
+
+export interface ChallengeEntry {
+  rank: number;
+  externalUserId: string;
+  displayName: string | null;
+  score: number;
+  durationMs: number;
+  completedAt: string;
+}
+
+/** GET /v2/challenges/:id/leaderboard */
+export interface ChallengeBoard {
+  challenge: ChallengeView;
+  entries: ChallengeEntry[];
+}
+
+/** GET /v2/sessions/:id/challenge: the challenge, its board and where the player stands. */
+export interface SessionChallenge extends ChallengeBoard {
+  you: ChallengeEntry | null;
+  /** Beat my score: whether this game beat the target (null before it ends). */
+  beat: boolean | null;
 }
 
 export interface ApiErrorBody {

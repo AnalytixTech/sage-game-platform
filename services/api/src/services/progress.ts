@@ -77,14 +77,16 @@ function dayBefore(day: string): string {
 }
 
 /**
- * Practice games (unranked by the player's choice) earn nothing. Solo Naija Whot is unranked by
+ * Practice games (unranked by the player's choice) earn nothing, and test keys earn nothing. Solo Naija Whot is unranked by
  * the game's own rules and challenge games are ranked on their own board, so both still count.
  */
+export function isPractice(s: Pick<SessionRow, 'ranked' | 'challenge_id' | 'mode' | 'game_id'>): boolean {
+  if (s.ranked || s.challenge_id || s.mode === 'match') return false;
+  return rulesFor(s.game_id)?.soloRanked !== false;
+}
+
 export function countsForProgress(s: SessionRow): boolean {
-  if (s.is_test) return false;
-  if (s.ranked) return true;
-  if (s.challenge_id || s.mode === 'match') return true;
-  return rulesFor(s.game_id)?.soloRanked === false;
+  return !s.is_test && !isPractice(s);
 }
 
 /** Look up a badge's display text (game badges come from the game's rules). */

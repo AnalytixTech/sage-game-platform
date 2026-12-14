@@ -305,4 +305,51 @@ describe('SDK SessionController against the real API', () => {
     await waitFor(() => controller.getSnapshot().phase === 'result');
     expect(controller.getSnapshot().result).toMatchObject({ status: 'verified', score: 0 });
   });
+  it('switches practice on and off, and shares a beat-my-score challenge friends can play', async () => {
+    const requests: (SessionRequest | undefined)[] = [];
+    const getSession = (externalUserId: string, challengeId?: string) => async (request?: SessionRequest) => {
+      requests.push(request);
+      const res = await fetch(`${baseUrl}/v2/sessions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId: memoryMatchRules.gameId, externalUserId, challengeId, ranked: request?.practice ? false : undefined }),
+      });
+      return res.json();
+    };
+    const controller = new SessionController({ client: new SageGameClient({ baseUrl }), resolveRules: (id) => RULES[id], getSession: getSession('ada'), now: env.clock.ms });
+    await controller.load();
+    expect(controller.practice).toBe(false);
+
+    await controller.setPractice(true);
+    expect(requests[1]).toEqual({ practice: true });
+    expect(controller.practice).toBe(true);
+    await controller.begin();
+    playPerfectMemory(controller);
+    await waitFor(() => controller.getSnapshot().phase === 'result');
+    expect(controller.getSnapshot().result).toMatchObject({ valid: true, progress: null });
+
+    // Play again keeps practice; switching it off brings back ranked games with progress.
+    await controller.playAgain();
+    expect(controller.practice).toBe(true);
+    await controller.setPractice(false);
+    expect(controller.practice).toBe(false);
+    await controller.begin();
+    playPerfectMemory(controller);
+    await waitFor(() => controller.getSnapshot().phase === 'result');
+    expect(controller.getSnapshot().result!.progress).toMatchObject({ streak: 1, xpGained: 10 });
+
+    const made = await controller.createChallenge();
+    expect(made).toMatchObject({ kind: 'friend', targetScore: 900 });
+
+    const friend = new SessionController({ client: new SageGameClient({ baseUrl }), resolveRules: (id) => RULES[id], getSession: getSession('ben', made.challengeId), now: env.clock.ms });
+    await friend.load();
+    expect(friend.getSnapshot().play!.challengeId).toBe(made.challengeId);
+    await friend.begin();
+    playPerfectMemory(friend);
+    await waitFor(() => friend.getSnapshot().phase === 'result');
+    const board = await friend.challenge();
+    expect(board!.challenge.targetScore).toBe(900);
+    expect(board!.beat).toBe(false);
+    expect(board!.entries.map((e) => e.externalUserId).sort()).toEqual(['ada', 'ben']);
+  });
 });

@@ -12,7 +12,7 @@ import { invalidateBoards, rankFor } from './leaderboards';
 import { inlineJudge, judgeJob, Verdict } from './judge';
 import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
-import { applyProgress, countsForProgress, ProgressGain } from './progress';
+import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
@@ -152,6 +152,9 @@ export function playPayload(ctx: AppContext, s: SessionRow) {
     expiresAt: new Date(s.expires_at).toISOString(),
     startedAt: s.started_at ? new Date(s.started_at).toISOString() : null,
     serverNow: ctx.now().toISOString(),
+    ranked: s.ranked,
+    practice: isPractice(s),
+    challengeId: s.challenge_id,
   };
 }
 
