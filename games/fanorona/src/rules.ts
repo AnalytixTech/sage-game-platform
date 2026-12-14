@@ -390,6 +390,12 @@ export const fanoronaRules: GameRules<FanoronaConfig, FanoronaState, FanoronaAct
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, Math.max(state.moves / FANO_MAX_MOVES, (state.captured[0] + state.captured[1]) / (2 * FANO_PIECES)))),
 
+  achievements: [
+    { id: 'fanorona_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'fanorona_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'fanorona_flawless', name: 'Flawless', description: 'Win without losing a piece', earned: (r) => r.outcome === 'win' && r.lost === 0 },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, captured: state.captured[0], lost: state.captured[1], level: state.level }),
 
   limits: {

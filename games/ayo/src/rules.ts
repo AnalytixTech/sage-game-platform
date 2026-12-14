@@ -294,6 +294,12 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
 
   progress: (state) => (state.over ? 1 : Math.min(1, Math.max(state.stores[0], state.stores[1]) / (MAJORITY + 1))),
 
+  achievements: [
+    { id: 'ayo_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'ayo_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'ayo_big_harvest', name: 'Big harvest', description: 'Capture 30 seeds or more', earned: (r) => r.seedsCaptured >= 30 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? (state.stores[0] > state.stores[1] ? 'win' : state.stores[0] < state.stores[1] ? 'loss' : 'draw'),
     seedsCaptured: state.stores[0],

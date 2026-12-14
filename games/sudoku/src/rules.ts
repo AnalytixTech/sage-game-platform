@@ -238,6 +238,12 @@ export const sudokuRules: GameRules<SudokuRulesConfig, SudokuState, SudokuAction
     return open === 0 ? 1 : solved / open;
   },
 
+  achievements: [
+    { id: 'sudoku_solved', name: 'Solved', description: 'Finish a puzzle', earned: (r) => !!r.solved },
+    { id: 'sudoku_clean', name: 'No mistakes', description: 'Finish a puzzle with no mistakes and no hints', earned: (r) => !!r.solved && r.mistakesCount === 0 && r.hintsUsed === 0 },
+    { id: 'sudoku_speedy', name: 'Speedy', description: 'Finish a puzzle in under 5 minutes', earned: (r) => !!r.solved && r.completedInSeconds < 300 },
+  ],
+
   result: (state) => ({
     variant: state.variant,
     movesCount: state.moves,

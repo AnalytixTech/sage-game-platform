@@ -520,6 +520,12 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
 
   progress: (state) => (state.over ? 1 : Math.min(0.99, Math.max(state.captured[0], state.captured[1]) / piecesPerSide(state.size))),
 
+  achievements: [
+    { id: 'draughts_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'draughts_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'draughts_flawless', name: 'Flawless', description: 'Win without losing a piece', earned: (r) => r.outcome === 'win' && r.piecesLost === 0 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? 'draw',
     piecesCaptured: state.captured[0],

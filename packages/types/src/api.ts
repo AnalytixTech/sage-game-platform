@@ -56,6 +56,45 @@ export interface CompletionResult<TResult = Record<string, unknown>> {
   /** All-time rank in the session's context (or game) when valid. */
   rank: number | null;
   completedAt: string;
+  /** Streak, XP and new badges from this game; null for practice and test games. */
+  progress?: ProgressGain | null;
+}
+
+/** A badge, from the game's rules or the platform's own (streaks, first game…). */
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  /** Null for platform badges. */
+  gameId: string | null;
+}
+
+/** What one game added to the player's progress. */
+export interface ProgressGain {
+  /** Days in a row with at least one counted game, in the app's time zone. */
+  streak: number;
+  bestStreak: number;
+  xp: number;
+  xpGained: number;
+  level: number;
+  levelUp: boolean;
+  xpToNextLevel: number;
+  /** A new highest score in this game. */
+  personalBest: boolean;
+  /** Badges earned for the first time. */
+  achievements: Achievement[];
+}
+
+/** GET /v2/users/:externalUserId/progress */
+export interface PlayerProgress {
+  externalUserId: string;
+  streak: number;
+  bestStreak: number;
+  lastPlayDay: string | null;
+  xp: number;
+  level: number;
+  xpToNextLevel: number;
+  achievements: Array<Achievement & { earnedAt: string; sessionId: string | null }>;
 }
 
 export interface ApiErrorBody {

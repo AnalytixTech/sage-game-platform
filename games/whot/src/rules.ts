@@ -440,6 +440,12 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
 
   progress: (state) => (state.over ? 1 : Math.min(0.99, state.played / Math.max(1, state.played + state.hands[0].length))),
 
+  achievements: [
+    { id: 'whot_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'whot_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'whot_full_table', name: 'Full table', description: 'Win against three computer players', earned: (r) => r.outcome === 'win' && r.opponents >= 3 },
+  ],
+
   result: (state) => ({
     outcome: state.outcome ?? 'draw',
     cardsPlayed: state.played,

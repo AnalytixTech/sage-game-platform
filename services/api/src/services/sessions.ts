@@ -11,6 +11,8 @@ import { enqueueWebhook } from '../webhooks/outbox';
 import { invalidateBoards, rankFor } from './leaderboards';
 import { inlineJudge, judgeJob, Verdict } from './judge';
 import { checkOptions, splitGameSettings, variantOf } from './options';
+import { challengeForSession } from './challenges';
+import { applyProgress, countsForProgress, ProgressGain } from './progress';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
@@ -23,6 +25,12 @@ export interface CreateSessionInput {
   contextId?: string;
   config?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
+  /** 'daily': today's daily challenge for the game. */
+  challenge?: 'daily';
+  /** A "beat my score" (or daily) challenge to play. */
+  challengeId?: string;
+  /** False for practice: played and verified as usual, but kept off leaderboards and streaks. */
+  ranked?: boolean;
 }
 
 export interface CreatedSession {
@@ -31,6 +39,7 @@ export interface CreatedSession {
   gameId: string;
   expiresAt: string;
   rulesVersion: number;
+  challengeId?: string;
 }
 
 const QUIZ_GAME_ID = 'game_quiz_001';
@@ -77,7 +86,17 @@ export async function resolveGame(ctx: AppContext, host: HostAuth, gameIdOrSlug:
 }
 
 export async function createSession(ctx: AppContext, host: HostAuth, input: CreateSessionInput): Promise<CreatedSession> {
-  const { gameId, rules, resolved, variant } = await resolveGame(ctx, host, input.gameId, input.config);
+  let challenge: Awaited<ReturnType<typeof challengeForSession>> | null = null;
+  let picked: { gameId: string; rules: ReturnType<typeof rulesFor> & object; resolved: unknown; variant: string | null };
+  if (input.challenge || input.challengeId) {
+    if (input.config) throw new HttpError(400, 'A challenge sets its own config; leave config out', 'invalid_request');
+    challenge = await challengeForSession(ctx, host, input);
+    const rules = rulesFor(challenge.game_id)!;
+    picked = { gameId: challenge.game_id, rules, resolved: challenge.resolved_config, variant: variantOf(rules, challenge.resolved_config) };
+  } else {
+    picked = await resolveGame(ctx, host, input.gameId, input.config);
+  }
+  const { gameId, rules, resolved, variant } = picked;
   const game = { id: gameId };
   const sessionId = randomId('sess');
   const { token, hash } = generateSessionToken();
@@ -94,19 +113,29 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
       context_id: input.contextId ?? null,
       game_id: game.id,
       session_token_hash: hash,
-      seed: crypto.randomBytes(16).toString('hex'),
+      seed: challenge ? challenge.seed : crypto.randomBytes(16).toString('hex'),
       rules_version: rules.rulesVersion,
       resolved_config: json(resolved),
       metadata: json(input.metadata ?? {}),
       expires_at: expiresAt,
       created_at: ctx.now(),
       variant,
-      // Games whose solo play leaves hidden information on the device stay off public boards.
-      ranked: rules.soloRanked !== false,
+      challenge_id: challenge?.id ?? null,
+      // Games whose solo play leaves hidden information on the device stay off public boards, and
+      // so do practice games. Challenge games are ranked on their own board, not the game's
+      // (players there all had the same puzzle).
+      ranked: rules.soloRanked !== false && input.ranked !== false && !challenge,
     })
     .execute();
 
-  return { sessionId, sessionToken: token, gameId: game.id, expiresAt: expiresAt.toISOString(), rulesVersion: rules.rulesVersion };
+  return {
+    sessionId,
+    sessionToken: token,
+    gameId: game.id,
+    expiresAt: expiresAt.toISOString(),
+    rulesVersion: rules.rulesVersion,
+    ...(challenge ? { challengeId: challenge.id } : {}),
+  };
 }
 
 /** What the SDK needs to build the game locally. Never includes metadata. */
@@ -161,6 +190,8 @@ export interface CompletionResult {
   rejectCode: string | null;
   rank: number | null;
   completedAt: string;
+  /** Streak, XP and new badges from this game; null for practice and test games. */
+  progress: ProgressGain | null;
 }
 
 /** A session by id (it must exist). */
@@ -216,11 +247,14 @@ export function judge(s: SessionRow, log: unknown, serverElapsedMs?: number): Ve
 
 /**
  * Store a session's result (solo or match) inside the caller's transaction: completes the
- * session, keeps the log, writes the result and stats, and queues the session.completed webhook.
+ * session, keeps the log, writes the result, stats and progress, and queues the
+ * session.completed webhook.
  */
 export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: Verdict, now: Date): Promise<void> {
   const { status, score, durationMs, result, flags, rejectCode } = verdict;
   const isValid = status === 'verified' && flags.length === 0 && !s.is_test;
+  // Before the stats upsert, so a personal best compares against earlier games only.
+  const progress = isValid && countsForProgress(s) ? await applyProgress(q, s, score, result, now) : null;
 
   await q.updateTable('sagegames_game_sessions').set({ status: 'completed', completed_at: now }).where('id', '=', s.id).execute();
   await q
@@ -249,6 +283,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       completed_at: now,
       ranked: s.ranked,
       variant: s.variant,
+      progress: progress ? json(progress) : null,
     })
     .execute();
 
@@ -294,10 +329,14 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       rejectCode,
       completedAt: now.toISOString(),
       matchId: s.match_id,
+      challengeId: s.challenge_id,
+      ranked: s.ranked,
+      progress,
     }, now);
   }
 }
 
+/** The stored verdict for a completed session. */
 export async function loadCompletion(q: Db, sessionId: string): Promise<CompletionResult> {
   const r = await q.selectFrom('sagegames_game_results').selectAll().where('session_id', '=', sessionId).executeTakeFirst();
   if (!r) throw new HttpError(404, 'Result not found', 'result_not_found');
@@ -316,5 +355,6 @@ export async function loadCompletion(q: Db, sessionId: string): Promise<Completi
     rejectCode: r.reject_code,
     rank,
     completedAt: r.completed_at.toISOString(),
+    progress: (r.progress as ProgressGain | null) ?? null,
   };
 }

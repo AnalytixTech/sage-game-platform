@@ -227,6 +227,11 @@ export const quizMasterRules: GameRules<QuizRulesConfig, QuizState, QuizAction, 
   score: (state) => state.score,
   progress: (state) => (state.questions.length === 0 ? 1 : state.index / state.questions.length),
 
+  achievements: [
+    { id: 'quiz_full_marks', name: 'Full marks', description: 'Answer every question right', earned: (r) => r.totalQuestions > 0 && r.correctAnswers === r.totalQuestions },
+    { id: 'quiz_ten_right', name: 'Brainbox', description: 'Get 10 answers right in one quiz', earned: (r) => r.correctAnswers >= 10 },
+  ],
+
   result: (state) => ({
     correctAnswers: state.correctAnswers,
     totalQuestions: state.questions.length,

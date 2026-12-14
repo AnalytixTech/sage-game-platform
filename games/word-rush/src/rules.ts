@@ -152,6 +152,11 @@ export const wordRushRules: GameRules<WordRushRulesConfig, WordRushState, WordRu
   score: (state) => state.score,
   progress: (state) => Math.min(1, state.elapsedMs / state.durationMs),
 
+  achievements: [
+    { id: 'word_rush_twenty', name: 'Word hoard', description: 'Find 20 words in one game', earned: (r) => r.wordsFound >= 20 },
+    { id: 'word_rush_long', name: 'Long word', description: 'Find a word of 7 letters or more', earned: (r) => (r.longestWord?.length ?? 0) >= 7 },
+  ],
+
   result: (state) => ({
     wordsFound: state.found.length,
     longestWord: state.longestWord,

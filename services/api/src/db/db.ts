@@ -176,6 +176,7 @@ const JSON_COLUMNS = new Set([
   'payload',
   'standings',
   'action',
+  'progress',
 ]);
 const BOOLEAN_COLUMNS = new Set(['is_test', 'is_valid', 'is_enabled', 'allow_join', 'ranked', 'allow_spectators']);
 

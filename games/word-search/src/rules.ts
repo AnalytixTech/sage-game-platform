@@ -228,6 +228,11 @@ export const wordSearchRules: GameRules<WordSearchRulesConfig, WordSearchState, 
   score: (state) => Math.max(0, state.score),
   progress: (state) => (state.words.length === 0 ? 1 : state.foundCount / state.words.length),
 
+  achievements: [
+    { id: 'word_search_all', name: 'Found them all', description: 'Find every word', earned: (r) => r.totalWords > 0 && r.wordsFound === r.totalWords },
+    { id: 'word_search_fast', name: 'Eagle eye', description: 'Find every word in under 2 minutes', earned: (r) => r.totalWords > 0 && r.wordsFound === r.totalWords && r.completedInSeconds < 120 },
+  ],
+
   result: (state) => ({
     wordsFound: state.foundCount,
     totalWords: state.words.length,

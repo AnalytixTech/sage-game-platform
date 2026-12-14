@@ -393,6 +393,12 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, (state.captured[0] + state.captured[1]) / 20 + state.placed[0] / 60)),
 
+  achievements: [
+    { id: 'morabaraba_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'morabaraba_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'morabaraba_flawless', name: 'Flawless', description: 'Win without losing a piece', earned: (r) => r.outcome === 'win' && r.lost === 0 },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, captured: state.captured[0], lost: state.captured[1], level: state.level }),
 
   limits: {

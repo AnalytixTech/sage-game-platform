@@ -290,6 +290,11 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, Math.max(state.moves / TSORO4_MAX_MOVES, (state.captured[0] + state.captured[1]) / (TSORO4_LOOP * TSORO4_START_SEEDS)))),
 
+  achievements: [
+    { id: 'tsoro_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'tsoro_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, captured: state.captured[0], lost: state.captured[1], level: state.level }),
 
   limits: {

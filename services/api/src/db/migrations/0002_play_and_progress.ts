@@ -59,6 +59,8 @@ export async function up(db: AnyDb): Promise<void> {
   await addColumns('sagegames_game_results', [
     ['ranked', 'boolean', (c) => c.notNull().defaultTo(true)],
     ['variant', 'varchar(128)'],
+    // Streak, XP and badges this game brought, for the result screen.
+    ['progress', JSON_T],
   ]);
   await index(
     'sagegames_game_results_context_board',

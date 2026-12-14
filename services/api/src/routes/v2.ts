@@ -9,6 +9,8 @@ import { isTimeZone, PERIODS } from '../services/periods';
 import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
+import { challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
+import { playerProgress } from '../services/progress';
 import { COMPLETE_GRACE_MS, completeSession, createSession, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
@@ -21,6 +23,12 @@ const createSessionBody = z.object({
   contextId: id.optional(),
   config: jsonObject.optional(),
   metadata: jsonObject.optional(),
+  /** 'daily': today's daily challenge for the game. */
+  challenge: z.literal('daily').optional(),
+  /** Play a "beat my score" (or daily) challenge by id. */
+  challengeId: id.optional(),
+  /** False for practice: the game is kept but never ranked and earns no progress. */
+  ranked: z.boolean().optional(),
 });
 
 const boardQuery = z.object({
@@ -151,6 +159,35 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     })
   );
 
+  router.get(
+    '/users/:externalUserId/progress',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await playerProgress(ctx.db, (res.locals.host as HostAuth).tenantId, req.params.externalUserId, ctx.now()));
+    })
+  );
+
+  // ---- Challenges (host) ----
+
+  router.get(
+    '/challenges/daily/:gameId',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(challengeView(await dailyChallenge(ctx, res.locals.host, req.params.gameId)));
+    })
+  );
+
+  router.get(
+    '/challenges/:challengeId/leaderboard',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await hostChallengeBoard(ctx, res.locals.host, req.params.challengeId));
+    })
+  );
+
   // ---- Quiz banks (host) ----
 
   const tenantOf = (res: { locals: Record<string, unknown> }) => (res.locals.host as HostAuth).tenantId;
@@ -247,6 +284,26 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
           ctx.now()
         )
       );
+    })
+  );
+
+  router.get(
+    '/sessions/:sessionId/challenge',
+    playerLimit,
+    auth.requireSession(COMPLETE_GRACE_MS),
+    asyncHandler(async (_req, res) => {
+      res.json(await sessionChallenge(ctx, res.locals.session));
+    })
+  );
+
+  /** Beat my score: turn this finished game into a challenge for friends. */
+  router.post(
+    '/sessions/:sessionId/challenge',
+    playerLimit,
+    auth.requireSession(COMPLETE_GRACE_MS),
+    asyncHandler(async (_req, res) => {
+      const s: SessionRow = res.locals.session;
+      res.status(201).json(challengeView(await createFriendChallenge(ctx, s)));
     })
   );
 

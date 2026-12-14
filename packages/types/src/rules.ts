@@ -146,10 +146,25 @@ export interface GameRules<TConfig, TState, TAction extends RulesAction, TResult
   versus?: VersusRules<TState, TAction>;
 
   /**
-   * Set puzzle positions for the daily challenge on board games: each is a config the game accepts
-   * (an opening, a midgame), picked by the day's seed so every player gets the same one.
+   * Settings for the daily challenge, one picked per day so every player gets the same game (a
+   * rule set, a level, a board). Without it, the daily challenge rotates through the game's own
+   * level and rule-set choices.
    */
   dailyConfigs?: ReadonlyArray<Record<string, unknown>>;
+  /**
+   * Badges a player earns in this game, read from a verified result. Each is earned once per
+   * player and app; the platform adds its own (first game, streaks, challenges, Play a friend).
+   */
+  achievements?: ReadonlyArray<GameAchievement<TResult>>;
+}
+
+export interface GameAchievement<TResult = unknown> {
+  /** Stable id, unique within the game (stored per player). */
+  id: string;
+  /** English name and one-line description; the SDKs look up `achievement.<id>` labels first. */
+  name: string;
+  description: string;
+  earned: (result: TResult, score: number) => boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -18,6 +18,10 @@ tags:
     description: Online matches (API key); players connect to the WebSocket at /v2/ws.
   - name: Play a friend
     description: Two people on one board, live or one move at a time. Create with POST /v2/matches and kind turns.
+  - name: Challenges
+    description: Daily challenges (the same game for every player all day) and "beat my score" challenges.
+  - name: Progress
+    description: Streaks, XP levels and badges. Practice games (ranked false) and test keys earn nothing.
   - name: Quiz banks
   - name: Catalog
 components:
@@ -47,9 +51,13 @@ components:
         contextId: { type: string, description: 'Groups a leaderboard, e.g. "group:42" or "dm:7".' }
         config: { type: object, description: Game options (see Games). }
         metadata: { type: object, description: Stored with the session, returned only to your backend. }
+        challenge: { type: string, enum: [daily], description: "Play today's daily challenge for the game. Leave config out." }
+        challengeId: { type: string, description: 'Play a "beat my score" (or daily) challenge by id. Leave config out.' }
+        ranked: { type: boolean, description: False for practice. The game is checked and kept, but never ranked and earns no progress. }
     CreatedSession:
       type: object
       properties:
+        challengeId: { type: string, description: Present when the session plays a challenge. }
         sessionId: { type: string }
         sessionToken: { type: string, description: Give this (and sessionId) to the app. Never the API key. }
         gameId: { type: string }
@@ -68,6 +76,71 @@ components:
         result: { type: object, description: Game-specific stats. }
         flags: { type: array, items: { type: string } }
         rejectCode: { type: [string, 'null'] }
+        completedAt: { type: string, format: date-time }
+        progress:
+          description: What this game added to the player's progress; null for practice and test games.
+          oneOf: [{ $ref: '#/components/schemas/ProgressGain' }, { type: 'null' }]
+    Achievement:
+      type: object
+      properties:
+        id: { type: string, example: streak_7 }
+        name: { type: string, example: Week strong }
+        description: { type: string }
+        gameId: { type: [string, 'null'], description: Null for platform badges (first game, streaks, challenges). }
+    ProgressGain:
+      type: object
+      properties:
+        streak: { type: integer, description: "Days in a row with a counted game, in the app's time zone." }
+        bestStreak: { type: integer }
+        xp: { type: integer }
+        xpGained: { type: integer, description: 10 a game, 5 more for a win, 5 more for a personal best. }
+        level: { type: integer, description: 'Level 1 at 0 XP, 2 at 50, 3 at 200, 4 at 450 (50 × (level − 1)²).' }
+        levelUp: { type: boolean }
+        xpToNextLevel: { type: integer }
+        personalBest: { type: boolean, description: A new highest score in this game. }
+        achievements: { type: array, items: { $ref: '#/components/schemas/Achievement' }, description: Badges earned for the first time. }
+    PlayerProgress:
+      type: object
+      properties:
+        externalUserId: { type: string }
+        streak: { type: integer, description: 0 once a whole day has passed with no counted game. }
+        bestStreak: { type: integer }
+        lastPlayDay: { type: [string, 'null'], format: date }
+        xp: { type: integer }
+        level: { type: integer }
+        xpToNextLevel: { type: integer }
+        achievements:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Achievement'
+              - type: object
+                properties:
+                  earnedAt: { type: string, format: date-time }
+                  sessionId: { type: [string, 'null'] }
+    Challenge:
+      type: object
+      properties:
+        challengeId: { type: string }
+        kind: { type: string, enum: [daily, friend] }
+        gameId: { type: string }
+        day: { type: [string, 'null'], format: date, description: "Daily: the day in the app's time zone." }
+        targetScore: { type: [integer, 'null'], description: 'Beat my score: the score to beat.' }
+        createdBy:
+          type: [object, 'null']
+          properties:
+            externalUserId: { type: string }
+            displayName: { type: [string, 'null'] }
+        config: { type: object, description: The settings every player gets. The seed is never sent. }
+        expiresAt: { type: [string, 'null'], format: date-time, description: 'Beat my score challenges last 14 days.' }
+    ChallengeEntry:
+      type: object
+      properties:
+        rank: { type: integer }
+        externalUserId: { type: string }
+        displayName: { type: [string, 'null'] }
+        score: { type: integer }
+        durationMs: { type: integer }
         completedAt: { type: string, format: date-time }
     Result:
       type: object
@@ -244,6 +317,75 @@ paths:
       parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
       responses:
         '200': { description: Stats }
+  /v2/users/{externalUserId}/progress:
+    get:
+      tags: [Progress]
+      summary: "A player's streak, XP level and badges"
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Progress, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerProgress' } } } }
+  /v2/challenges/daily/{gameId}:
+    get:
+      tags: [Challenges]
+      summary: "Today's daily challenge for a game"
+      description: >-
+        Made on first use and the same for every player until midnight in the app's time zone. Puzzle games
+        get one shared deal; board games rotate through the game's rule sets and levels, kept within the
+        app's allowed settings. Start it with POST /v2/sessions and challenge daily.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The challenge, content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/challenges/{challengeId}/leaderboard:
+    get:
+      tags: [Challenges]
+      summary: "A challenge's board"
+      description: "Daily: each player's first finished attempt. Beat my score: each player's best, the challenger's own game included."
+      security: [{ apiKey: [] }]
+      parameters: [{ name: challengeId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: The board
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge: { $ref: '#/components/schemas/Challenge' }
+                  entries: { type: array, items: { $ref: '#/components/schemas/ChallengeEntry' } }
+        '404': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/challenge:
+    get:
+      tags: [Player, Challenges]
+      summary: "The challenge this game plays, its board and the player's place"
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge: { $ref: '#/components/schemas/Challenge' }
+                  entries: { type: array, items: { $ref: '#/components/schemas/ChallengeEntry' } }
+                  you: { oneOf: [{ $ref: '#/components/schemas/ChallengeEntry' }, { type: 'null' }] }
+                  beat: { type: [boolean, 'null'], description: 'Beat my score: whether this game beat the target.' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Player, Challenges]
+      summary: Turn this finished game into a "beat my score" challenge
+      description: >-
+        Friends get a new game on the same deal and settings and try to beat the score. Asking again returns the
+        same challenge. Battles and Play a friend games answer 409 match_session.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: The challenge, content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } } }
+        '409': { $ref: '#/components/responses/Error' }
   /v2/sessions/{sessionId}/play:
     get:
       tags: [Player]
@@ -465,5 +607,5 @@ x-websocket:
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
-    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats).
+    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, and progress with the streak, XP and any new badges).
     match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).

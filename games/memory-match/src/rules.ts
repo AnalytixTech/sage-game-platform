@@ -141,6 +141,11 @@ export const memoryMatchRules: GameRules<MemoryMatchConfig, MemoryMatchState, Me
   score: (state) => Math.max(0, state.score),
   progress: (state) => state.matchedPairs / state.pairCount,
 
+  achievements: [
+    { id: 'memory_perfect', name: 'Perfect memory', description: 'Never forget a card you have seen in a whole game', earned: (r) => r.matchedPairs > 0 && r.flawlessMatches === r.matchedPairs },
+    { id: 'memory_sharp', name: 'Sharp eye', description: 'Make 5 matches at first sight', earned: (r) => r.flawlessMatches >= 5 },
+  ],
+
   result: (state) => ({
     totalMoves: state.moves,
     matchedPairs: state.matchedPairs,

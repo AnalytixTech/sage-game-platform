@@ -161,6 +161,7 @@ export interface GameResultsTable {
   /** False keeps a valid result off public boards (practice, solo Naija Whot). */
   ranked: Generated<boolean>;
   variant: string | null;
+  progress: Json<unknown> | null;
 }
 
 export interface PlayerStatsTable {

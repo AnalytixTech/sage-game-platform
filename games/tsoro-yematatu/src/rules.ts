@@ -299,6 +299,12 @@ export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction,
 
   progress: (state) => (state.over ? 1 : Math.min(0.95, state.moves / 20)),
 
+  achievements: [
+    { id: 'tsoro_yematatu_first_win', name: 'First win', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'tsoro_yematatu_hard_win', name: 'Master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'tsoro_yematatu_quick', name: 'Quick three', description: 'Win in 6 moves or fewer', earned: (r) => r.outcome === 'win' && r.moves <= 6 },
+  ],
+
   result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, level: state.level }),
 
   limits: {
