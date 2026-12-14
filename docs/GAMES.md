@@ -14,6 +14,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Naija Whot](#naija-whot) | `game_whot_001` | Yes | Highest score, then fastest |
 | [Tsoro Yematatu](#tsoro-yematatu) | `game_tsoro_yematatu_001` | Yes | Highest score, then fastest |
 | [Dara](#dara) | `game_dara_001` | Yes | Highest score, then fastest |
+| [Morabaraba](#morabaraba) | `game_morabaraba_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -231,3 +232,23 @@ The computer answers inside the same move, so the server's replay reproduces it.
 `result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
 
 Tap an empty point to place a piece. Once all pieces are down, tap one of yours and then where it should go. When the move makes a row of three, tap the computer piece to take. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.
+
+## Morabaraba
+
+<!-- preview:game_morabaraba_001 -->
+
+The South African mill game, played against the computer under the Mind Sports South Africa rules. The board is three squares, one inside the other, with 24 points joined by lines along the sides, across the middles and across the corners. You go first. Each side places its 12 pieces ("cows") on empty points, one at a time. After that, each turn moves one piece along a line to the next empty point. A side down to three pieces may fly: move a piece to any empty point.
+
+Three of your pieces along one line make a mill. A placement or move that makes a mill shoots one of the computer's pieces, but not one that is in a mill unless every one of them is. A side left with two pieces, or with no move, loses. The game is a draw when all 24 points fill up with nothing shot, when the same position comes up a third time after both sides have placed, when both sides have three pieces and ten of your moves pass with nothing shot, or after 150 of your moves.
+
+The computer answers inside the same move, so the server's replay reproduces it. It looks 1, 2 or 4 moves ahead on easy, medium and hard, and on easy and medium it sometimes plays a random move. Checking a whole hard game on the server takes about a quarter of a second.
+
+**Scoring.** A win scores 800, plus up to 400 for a quick win (5 less for each of your moves), plus 20 for each of your pieces left. A draw scores 250 plus 10 for each piece you shot. A loss scores 10 for each piece you shot. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
+
+Tap an empty point to place a piece. Once all pieces are down, tap one of yours and then where it should go. When you make a mill, tap the computer piece to shoot. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.

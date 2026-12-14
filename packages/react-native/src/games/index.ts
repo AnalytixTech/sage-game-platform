@@ -8,6 +8,7 @@ import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
 import { preloadDictionary, wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
+import { morabarabaRules } from '@sagegames/game-morabaraba';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './AyoView';
 import { DraughtsView } from './DraughtsView';
@@ -19,6 +20,7 @@ import { QuizView } from './QuizView';
 import { SudokuView } from './SudokuView';
 import { WordRushView } from './WordRushView';
 import { WordSearchView } from './WordSearchView';
+import { MorabarabaView } from './MorabarabaView';
 
 export const quizMaster = definePlugin({
   rules: quizMasterRules,
@@ -94,7 +96,14 @@ export const dara = definePlugin({
   View: DaraView,
 });
 
-/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara];
+export const morabaraba = definePlugin({
+  rules: morabarabaRules,
+  title: "Morabaraba",
+  instructions: "Place your twelve pieces, then move them along the lines. Three in a line is a mill and shoots a computer piece. With three pieces left you can fly to any point. Leave the computer with two pieces, or none that can move, to win.",
+  View: MorabarabaView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView };
+/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara, morabaraba];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView, MorabarabaView };

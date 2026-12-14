@@ -28,6 +28,7 @@
     "@sagegames/game-whot": "2.3.0",
     "@sagegames/game-tsoro-yematatu": "2.3.0",
     "@sagegames/game-dara": "2.3.0",
+    "@sagegames/game-morabaraba": "2.3.0",
     "@sagegames/game-ayo": "2.3.0"
   },
   "peerDependencies": {

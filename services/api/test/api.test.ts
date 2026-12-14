@@ -95,7 +95,7 @@ describe('SageGames API', () => {
       const me = await env.api.get('/portal/api/me').set(auth(dev.token));
       expect(me.body.apps).toHaveLength(1);
       expect(me.body.apps[0]).toMatchObject({ id: appId, name: 'Japabudz', role: 'owner' });
-      expect(me.body.apps[0].gameIds).toHaveLength(10);
+      expect(me.body.apps[0].gameIds).toHaveLength(11);
 
       const keys = await env.api.get(`/portal/api/apps/${appId}/keys`).set(auth(dev.token));
       expect(keys.body).toHaveLength(1);

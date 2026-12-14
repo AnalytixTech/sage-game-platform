@@ -9,6 +9,7 @@ import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
 import { wordRushRules } from '@sagegames/game-word-rush';
 import { wordSearchRules } from '@sagegames/game-word-search';
+import { morabarabaRules } from '@sagegames/game-morabaraba';
 import { Db, json, onConflictUpdate } from './db/db';
 
 export interface CatalogEntry {
@@ -148,6 +149,19 @@ export const CATALOG: CatalogEntry[] = [
       slug: 'dara',
       name: 'Dara',
       description: 'The three-in-a-row capture game of north-west Nigeria and Niger: place twelve pieces, then step them into rows of three to take the computer\'s pieces.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: morabarabaRules,
+    game: {
+      slug: 'morabaraba',
+      name: "Morabaraba",
+      description: "The South African mill game on three squares: place twelve cows, make mills of three to shoot the computer's pieces, and fly when you are down to three.",
       version: '2.0.0',
       category: 'strategy',
       status: 'published',

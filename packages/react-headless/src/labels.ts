@@ -79,6 +79,7 @@ export const defaultLabels = {
   placePiece: 'Your turn: place a piece ({n} left)',
   threeInLine: 'Three in a line!',
   pickCapture: 'Three in a row! Tap a computer piece to take',
+  flyAnywhere: 'Down to three: tap any empty point',
   // Whot
   cards: 'Cards',
   whotShapes: { circle: 'Circle', triangle: 'Triangle', cross: 'Cross', square: 'Square', star: 'Star', whot: 'Whot' },

@@ -50,6 +50,9 @@
       "@sagegames/game-dara": [
         "games/dara/src/index.ts"
       ],
+      "@sagegames/game-morabaraba": [
+        "games/morabaraba/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
