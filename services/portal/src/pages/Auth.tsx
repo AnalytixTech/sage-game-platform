@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { ApiError, auth, getUser } from '../api';
 import { Link, navigate } from '../router';
 import { Icon } from '../ui';
+import { confirmPasswordError, PasswordField } from '../ui/password';
 
 /** Split layout: the product on the left, the form on the right (stacked on phones). */
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -42,15 +43,28 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [confirmTouched, setConfirmTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
 
   useEffect(() => setMode(initialMode), [initialMode]);
+  // A new form starts with an empty confirmation and no mismatch message.
+  useEffect(() => {
+    setConfirm('');
+    setConfirmTouched(false);
+  }, [mode]);
+
+  const mismatch = mode === 'signup' ? confirmPasswordError(password, confirm) : null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mode === 'signup' && password !== confirm) {
+      setConfirmTouched(true); // the browser stops this first; this guards a form sent without its checks
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -122,18 +136,27 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
             <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           {mode !== 'forgot' && (
-            <label>
-              Password
-              <input
-                type="password"
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                required
-                minLength={mode === 'signup' ? 10 : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              {mode === 'signup' && <span className="hint">{PASSWORD_HINT}</span>}
-            </label>
+            <PasswordField
+              label="Password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              minLength={mode === 'signup' ? 10 : undefined}
+              value={password}
+              onChange={setPassword}
+              hint={mode === 'signup' ? PASSWORD_HINT : undefined}
+            />
+          )}
+          {mode === 'signup' && (
+            <PasswordField
+              label="Confirm password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={setConfirm}
+              error={mismatch}
+              showError={confirmTouched}
+              success={confirm !== '' && !mismatch ? 'Passwords match' : null}
+              onBlur={() => setConfirmTouched(true)}
+              onInvalid={() => setConfirmTouched(true)}
+            />
           )}
           <button className="primary" disabled={busy}>
             {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
