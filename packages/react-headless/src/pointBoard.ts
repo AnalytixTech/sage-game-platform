@@ -157,3 +157,17 @@ export function usePointPick(
 
   return { path, sources, targets, cursor, tap, cancel, onKey, locked };
 }
+
+/**
+ * How big to draw each point's tap target on a board `width` by `height` px: most of the gap
+ * between the two closest points, and never under 36 px or over 64 px.
+ */
+export function pointSize(layout: ReadonlyArray<readonly [number, number]>, width: number, height: number): number {
+  // The points sit inside a margin of about half a target, so measure on the inner area.
+  const w = Math.max(1, width - 48);
+  const h = Math.max(1, height - 48);
+  let closest = Infinity;
+  for (let i = 0; i < layout.length; i++)
+    for (let j = i + 1; j < layout.length; j++) closest = Math.min(closest, Math.hypot((layout[i][0] - layout[j][0]) * w, (layout[i][1] - layout[j][1]) * h));
+  return Math.max(36, Math.min(64, Math.round(closest * 0.8)));
+}

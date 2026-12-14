@@ -16,3 +16,4 @@ export * from './draughts';
 export * from './whot';
 export * from './pointBoard';
 export * from './tsoroYematatu';
+export * from './dara';

@@ -33,6 +33,9 @@
       "@sagegames/game-tsoro-yematatu": [
         "games/tsoro-yematatu/src/index.ts"
       ],
+      "@sagegames/game-dara": [
+        "games/dara/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
@@ -75,6 +78,9 @@
     },
     {
       "path": "../../games/tsoro-yematatu"
+    },
+    {
+      "path": "../../games/dara"
     },
     {
       "path": "../../games/ayo"

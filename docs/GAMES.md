@@ -13,6 +13,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Draughts](#draughts) | `game_draughts_001` | Yes | Highest score, then fastest |
 | [Naija Whot](#naija-whot) | `game_whot_001` | Yes | Highest score, then fastest |
 | [Tsoro Yematatu](#tsoro-yematatu) | `game_tsoro_yematatu_001` | Yes | Highest score, then fastest |
+| [Dara](#dara) | `game_dara_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -210,3 +211,23 @@ The computer answers inside the same move, so the server's replay reproduces it.
 `result`: `outcome` (`win`, `loss`, `draw`), `moves`, `level`.
 
 Tap an empty point to place a piece. Once all six pieces are down, tap one of yours and then where it should go; when only one of your pieces can move, it is picked for you. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.
+
+## Dara
+
+<!-- preview:game_dara_001 -->
+
+The three-in-a-row capture game of the Dakarkari people of north-west Nigeria and Niger, played against the computer on a board of 5 rows of 6 points. You go first. Each side places its 12 pieces on empty points, one at a time, and may not place a piece where it makes three or more in a row. After that, each turn moves one piece one step up, down, left or right to an empty point. A move that makes exactly three of your pieces in a row, across or down, takes any one of the computer's pieces. A row of four or more takes nothing, and diagonals don't count.
+
+A side left with fewer than three pieces, or with no move, loses. The game is a draw when the same position comes up a third time after both sides have placed, or after 120 of your moves.
+
+The computer answers inside the same move, so the server's replay reproduces it. It looks 1, 2 or 3 moves ahead on easy, medium and hard, and on easy and medium it sometimes plays a random move. Checking a whole hard game on the server takes about a quarter of a second.
+
+**Scoring.** A win scores 800, plus up to 400 for a quick win (5 less for each of your moves), plus 20 for each of your pieces left. A draw scores 250 plus 10 for each piece you took. A loss scores 10 for each piece you took. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
+
+Tap an empty point to place a piece. Once all pieces are down, tap one of yours and then where it should go. When the move makes a row of three, tap the computer piece to take. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.

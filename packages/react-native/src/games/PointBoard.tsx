@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
-import { alpha, mix, PointPickModel, SageTheme } from '@sagegames/react-headless';
+import { alpha, mix, PointPickModel, pointSize, SageTheme } from '@sagegames/react-headless';
 import { gradientStyle } from '../ui/primitives';
 
 /**
@@ -96,8 +96,8 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
 export function PointBoard({ testID, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
   const c = theme.colors;
   const height = Math.round(width * aspect);
-  const spacing = Math.min(...lines.map(([a, b]) => Math.hypot((layout[a][0] - layout[b][0]) * width, (layout[a][1] - layout[b][1]) * height)));
-  const size = Math.max(36, Math.min(64, Math.round(spacing * 0.8)));
+  // Room around the edge so pieces on the outer points aren't clipped.
+  const size = pointSize(layout, width, height);
   const pad = size / 2 + 4;
   const innerW = width - pad * 2;
   const innerH = height - pad * 2;

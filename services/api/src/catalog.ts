@@ -3,6 +3,7 @@ import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
 import { whotRules } from '@sagegames/game-whot';
 import { tsoroYematatuRules } from '@sagegames/game-tsoro-yematatu';
+import { daraRules } from '@sagegames/game-dara';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -134,6 +135,19 @@ export const CATALOG: CatalogEntry[] = [
       slug: 'tsoro-yematatu',
       name: 'Tsoro Yematatu',
       description: 'The Zimbabwean three-in-a-row game on a triangle: place three pieces, then step or jump to make a line before the computer does.',
+      version: '2.0.0',
+      category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: daraRules,
+    game: {
+      slug: 'dara',
+      name: 'Dara',
+      description: 'The three-in-a-row capture game of north-west Nigeria and Niger: place twelve pieces, then step them into rows of three to take the computer\'s pieces.',
       version: '2.0.0',
       category: 'strategy',
       status: 'published',

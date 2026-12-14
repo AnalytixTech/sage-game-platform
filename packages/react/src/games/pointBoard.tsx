@@ -1,5 +1,5 @@
 import React, { CSSProperties, memo } from 'react';
-import { alpha, mix, PointPickModel, SageTheme } from '@sagegames/react-headless';
+import { alpha, mix, PointPickModel, pointSize, SageTheme } from '@sagegames/react-headless';
 import { gradientCss } from '../ui';
 
 /**
@@ -130,8 +130,7 @@ export function PointBoard({ testId, layout, lines, cells, pick, last, glow, doo
   const c = theme.colors;
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
-  const spacing = Math.min(...lines.map(([a, b]) => Math.hypot((layout[a][0] - layout[b][0]) * width, (layout[a][1] - layout[b][1]) * height)));
-  const size = Math.max(36, Math.min(64, Math.round(spacing * 0.8)));
+  const size = pointSize(layout, width, height);
   const pad = size / 2 + 4;
   const innerW = width - pad * 2;
   const innerH = height - pad * 2;

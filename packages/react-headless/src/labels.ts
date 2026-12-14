@@ -78,6 +78,7 @@ export const defaultLabels = {
   boardKeysHint: 'Arrows to move, Enter to pick and place, Esc to cancel',
   placePiece: 'Your turn: place a piece ({n} left)',
   threeInLine: 'Three in a line!',
+  pickCapture: 'Three in a row! Tap a computer piece to take',
   // Whot
   cards: 'Cards',
   whotShapes: { circle: 'Circle', triangle: 'Triangle', cross: 'Cross', square: 'Square', star: 'Star', whot: 'Whot' },

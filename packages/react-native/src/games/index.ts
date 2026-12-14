@@ -2,6 +2,7 @@ import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
 import { whotRules } from '@sagegames/game-whot';
 import { tsoroYematatuRules } from '@sagegames/game-tsoro-yematatu';
+import { daraRules } from '@sagegames/game-dara';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -12,6 +13,7 @@ import { AyoView } from './AyoView';
 import { DraughtsView } from './DraughtsView';
 import { WhotView } from './WhotView';
 import { TsoroYematatuView } from './TsoroYematatuView';
+import { DaraView } from './DaraView';
 import { MemoryView } from './MemoryView';
 import { QuizView } from './QuizView';
 import { SudokuView } from './SudokuView';
@@ -85,7 +87,14 @@ export const tsoroYematatu = definePlugin({
   View: TsoroYematatuView,
 });
 
-/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu];
+export const dara = definePlugin({
+  rules: daraRules,
+  title: 'Dara',
+  instructions: 'Place your twelve pieces, then move one a step at a time. Make exactly three in a row to take any computer piece. Leave the computer with two pieces, or none that can move, to win.',
+  View: DaraView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView };
+/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu, dara];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView, DaraView };
