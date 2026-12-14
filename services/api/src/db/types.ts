@@ -55,6 +55,8 @@ export interface TenantsTable {
   status: Generated<'active' | 'suspended'>;
   webhook_url: string | null;
   webhook_secret: string | null;
+  /** IANA zone for calendar leaderboard periods (today, this week, this month). */
+  time_zone: Generated<string>;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -123,6 +125,12 @@ export interface GameSessionsTable {
   started_at: Timestamp | null;
   completed_at: Timestamp | null;
   created_at: Timestamp;
+  /** What was played, e.g. "rules=kenyan;level=hard", for portal usage. */
+  variant: string | null;
+  /** Daily or "beat my score" challenge this session plays. */
+  challenge_id: string | null;
+  /** False for practice and solo Naija Whot: kept, but never on a public board. */
+  ranked: Generated<boolean>;
 }
 
 export interface SessionLogsTable {
@@ -150,6 +158,9 @@ export interface GameResultsTable {
   is_test: boolean;
   rules_version: number;
   completed_at: Timestamp;
+  /** False keeps a valid result off public boards (practice, solo Naija Whot). */
+  ranked: Generated<boolean>;
+  variant: string | null;
 }
 
 export interface PlayerStatsTable {
@@ -206,6 +217,129 @@ export interface MatchesTable {
   finished_at: Timestamp | null;
   standings: Json<unknown> | null;
   created_at: Timestamp;
+  /** 'race': everyone plays their own copy; 'turns': Play a friend, one shared game. */
+  kind: Generated<'race' | 'turns'>;
+  /** Turn games: seconds a player has for a move before forfeiting (null: no limit). */
+  turn_timeout_sec: number | null;
+  rematch_of: string | null;
+  tournament_id: string | null;
+  winner_session_id: string | null;
+  allow_spectators: Generated<boolean>;
+}
+
+export interface MatchMovesTable {
+  match_id: string;
+  seq: number;
+  seat: number;
+  session_id: string;
+  action: Json<unknown>;
+  played_at: Timestamp;
+}
+
+export interface ChallengesTable {
+  id: string;
+  tenant_id: string;
+  game_id: string;
+  kind: 'daily' | 'friend';
+  /** YYYY-MM-DD in the app's time zone (daily challenges). */
+  day: string | null;
+  seed: string;
+  rules_version: number;
+  resolved_config: Json<Record<string, unknown>>;
+  source_session_id: string | null;
+  created_by: string | null;
+  created_by_name: string | null;
+  target_score: number | null;
+  context_id: string | null;
+  is_test: Generated<boolean>;
+  expires_at: Timestamp | null;
+  created_at: Timestamp;
+}
+
+export interface PlayerProgressTable {
+  tenant_id: string;
+  external_user_id: string;
+  current_streak: Generated<number>;
+  best_streak: Generated<number>;
+  last_play_day: string | null;
+  xp: Generated<number>;
+  updated_at: Timestamp;
+}
+
+export interface PlayerAchievementsTable {
+  tenant_id: string;
+  external_user_id: string;
+  achievement_id: string;
+  game_id: string | null;
+  session_id: string | null;
+  earned_at: Timestamp;
+}
+
+export interface TournamentsTable {
+  id: string;
+  tenant_id: string;
+  game_id: string;
+  name: string;
+  format: 'knockout' | 'league';
+  status: Generated<'open' | 'running' | 'finished' | 'cancelled'>;
+  resolved_config: Json<Record<string, unknown>>;
+  context_id: string | null;
+  is_test: Generated<boolean>;
+  current_round: Generated<number>;
+  round_hours: Generated<number>;
+  max_players: Generated<number>;
+  winner: string | null;
+  starts_at: Timestamp | null;
+  finished_at: Timestamp | null;
+  created_at: Timestamp;
+}
+
+export interface TournamentPlayersTable {
+  tournament_id: string;
+  external_user_id: string;
+  display_name: string | null;
+  seed_no: number;
+  points: Generated<number>;
+  wins: Generated<number>;
+  draws: Generated<number>;
+  losses: Generated<number>;
+  eliminated_round: number | null;
+  joined_at: Timestamp;
+}
+
+export interface TournamentGamesTable {
+  id: string;
+  tournament_id: string;
+  round: number;
+  slot: number;
+  player_a: string | null;
+  player_b: string | null;
+  match_id: string | null;
+  winner: string | null;
+  status: Generated<'pending' | 'playing' | 'finished' | 'bye' | 'forfeit'>;
+  due_at: Timestamp | null;
+  finished_at: Timestamp | null;
+}
+
+export interface TenantInvitesTable {
+  id: string;
+  tenant_id: string;
+  email: string;
+  role: 'admin';
+  token_hash: string;
+  invited_by: string | null;
+  expires_at: Timestamp;
+  accepted_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  created_at: Timestamp;
+}
+
+export interface V1UsageTable {
+  tenant_id: string;
+  day: string;
+  route: string;
+  calls: number;
+  last_called_at: Timestamp;
 }
 
 export interface MatchPlayersTable {
@@ -246,4 +380,13 @@ export interface Database {
   sagegames_matches: MatchesTable;
   sagegames_match_players: MatchPlayersTable;
   sagegames_instances: InstancesTable;
+  sagegames_match_moves: MatchMovesTable;
+  sagegames_challenges: ChallengesTable;
+  sagegames_player_progress: PlayerProgressTable;
+  sagegames_player_achievements: PlayerAchievementsTable;
+  sagegames_tournaments: TournamentsTable;
+  sagegames_tournament_players: TournamentPlayersTable;
+  sagegames_tournament_games: TournamentGamesTable;
+  sagegames_tenant_invites: TenantInvitesTable;
+  sagegames_v1_usage: V1UsageTable;
 }

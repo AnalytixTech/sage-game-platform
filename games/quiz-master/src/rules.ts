@@ -1,13 +1,5 @@
 import { GameRules, QuizGameResult, RulesAction } from '@sagegames/types';
-import {
-  asConfigRecord,
-  ConfigError,
-  createRng,
-  isNonNegativeInt,
-  isRecord,
-  readEnum,
-  readInt,
-} from '@sagegames/engine';
+import { asConfigRecord, ConfigError, createRng, difficultyOption, isNonNegativeInt, isRecord, readEnum, readInt } from '@sagegames/engine';
 import { BankQuestion, DEFAULT_QUESTION_BANK, QuizDifficulty } from './content/bank';
 
 export const QUIZ_MASTER_GAME_ID = 'game_quiz_001';
@@ -118,6 +110,7 @@ function buildPool(config: QuizRulesConfig): BankQuestion[] {
 export const quizMasterRules: GameRules<QuizRulesConfig, QuizState, QuizAction, QuizGameResult> = {
   gameId: QUIZ_MASTER_GAME_ID,
   rulesVersion: 1,
+  options: [difficultyOption('difficulty', [{ value: 'mixed', label: 'Mixed' }])],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

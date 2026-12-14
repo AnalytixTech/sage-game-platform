@@ -1,14 +1,5 @@
 import { GameRules, RulesAction, WordSearchEntry, WordSearchResult, WordSelectionMode } from '@sagegames/types';
-import {
-  asConfigRecord,
-  ConfigError,
-  createRng,
-  isNonNegativeInt,
-  isRecord,
-  readEnum,
-  readInt,
-  readString,
-} from '@sagegames/engine';
+import { asConfigRecord, ConfigError, createRng, difficultyOption, isNonNegativeInt, isRecord, readEnum, readInt, readString } from '@sagegames/engine';
 
 export const WORD_SEARCH_GAME_ID = 'game_word_search_001';
 
@@ -129,6 +120,7 @@ function selectWords(
 export const wordSearchRules: GameRules<WordSearchRulesConfig, WordSearchState, WordSearchAction, WordSearchResult> = {
   gameId: WORD_SEARCH_GAME_ID,
   rulesVersion: 1,
+  options: [difficultyOption()],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

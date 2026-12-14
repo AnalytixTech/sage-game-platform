@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const DRAUGHTS_GAME_ID = 'game_draughts_001';
 
@@ -442,6 +442,21 @@ function ply(state: DraughtsState, side: DraughtsSide, move: DraughtsMove): Drau
 export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAction, DraughtsResult> = {
   gameId: DRAUGHTS_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'rules',
+      label: 'Rules',
+      choices: [
+        { value: 'african', label: 'African 10×10' },
+        { value: 'ghanaian', label: 'Ghanaian 10×10' },
+        { value: 'tanzanian', label: 'Tanzanian 8×8' },
+        { value: 'kenyan', label: 'Kenyan 8×8' },
+        { value: 'mozambican', label: 'Mozambican 8×8' },
+        { value: 'international', label: 'International 10×10' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

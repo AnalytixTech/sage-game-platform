@@ -1,5 +1,5 @@
 import { GameRules, RulesAction, SudokuResult, SudokuVariantId } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum, readInt } from '@sagegames/engine';
+import { asConfigRecord, createRng, difficultyOption, isNonNegativeInt, isRecord, readEnum, readInt } from '@sagegames/engine';
 import { generatePuzzle } from './solver';
 import { regionsFor, VARIANT_CONFIGS, VARIANT_IDS } from './variants';
 
@@ -65,6 +65,14 @@ export function isWrongEntry(state: SudokuState, cell: number): boolean {
 export const sudokuRules: GameRules<SudokuRulesConfig, SudokuState, SudokuAction, SudokuResult> = {
   gameId: SUDOKU_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'variant',
+      label: 'Grid',
+      choices: VARIANT_IDS.map((id) => ({ value: id, label: VARIANT_CONFIGS[id].name })),
+    },
+    difficultyOption(),
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

@@ -21,6 +21,7 @@ import { startInstanceHeartbeat } from './services/instances';
 import { abortStaleMatches } from './services/matches';
 import { ensureBootstrapTenants } from './services/tenants';
 import { startWebhookWorker } from './webhooks/dispatcher';
+import { createReplayPool } from './workers/replayPool';
 
 // Until the config is loaded, failures go to a plain JSON logger.
 let logger: Logger = createLogger();
@@ -66,7 +67,9 @@ async function main() {
     logger.warn('BREVO_API_KEY is not set: portal sign-up and password reset emails cannot be sent', { component: 'email' });
   }
 
-  const ctx: AppContext = { db, config, mailer, now: () => new Date(), logger };
+  // Score checks (replays) run in worker threads so a long board game never blocks other requests.
+  const replayPool = config.replayWorkers ? createReplayPool(config.replayWorkers, logger.child({ component: 'replay' })) : null;
+  const ctx: AppContext = { db, config, mailer, now: () => new Date(), logger, judge: replayPool?.judge };
 
   const app = createApp(ctx, {
     bootstrapKeys,
@@ -89,19 +92,31 @@ async function main() {
   server.headersTimeout = 66_000;
   const realtime = attachRealtime(server, ctx, app.locals.matchHub as MatchHub);
 
-  const shutdown = (signal: string) => {
-    logger.info('shutting down', { signal });
+  let stopping = false;
+  const shutdown = async (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    const graceMs = (config.shutdownGraceSec ?? 30) * 1000;
+    logger.info('shutting down', { signal, graceSec: graceMs / 1000 });
+    // Hard stop if anything below hangs: the grace period plus time to close connections.
+    setTimeout(() => process.exit(1), graceMs + 10_000).unref();
     stopWebhooks();
-    void realtime.close();
+    // New battles are refused (503, Retry-After) while running races get to finish.
+    const hub = app.locals.matchHub as MatchHub;
+    const drained = await hub.drain(graceMs).catch((err) => {
+      logger.error('battle drain failed', { err });
+      return { finished: false, stillRunning: -1 };
+    });
+    logger.info('battles drained', drained);
+    await realtime.close();
     server.close(() => {
-      Promise.allSettled([instance.stop(), reporter?.flush()])
+      Promise.allSettled([instance.stop(), reporter?.flush(), replayPool?.close()])
         .then(() => db.destroy())
         .finally(() => process.exit(0));
     });
-    setTimeout(() => process.exit(1), 10_000).unref();
   };
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
 }
 
 // Anything that escapes a handler is a bug: log it (and report it) rather than die silently.

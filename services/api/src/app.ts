@@ -35,10 +35,14 @@ function cors(req: Request, res: Response, next: NextFunction) {
 export function createApp(ctx: AppContext, options: AppOptions = {}) {
   const app = express();
   const auth = createAuth(ctx, options.bootstrapKeys ?? []);
-  const hub = new MatchHub(ctx.db, () => ctx.now().getTime(), ctx.logger.child({ component: 'matches' }), {
-    ...DEFAULT_REALTIME,
-    ...options.realtime,
-  });
+  const hub = new MatchHub(
+    ctx.db,
+    () => ctx.now().getTime(),
+    ctx.logger.child({ component: 'matches' }),
+    { ...DEFAULT_REALTIME, ...options.realtime },
+    undefined,
+    ctx.judge
+  );
   // server.ts attaches the WebSocket endpoint to the same hub.
   app.locals.matchHub = hub;
 

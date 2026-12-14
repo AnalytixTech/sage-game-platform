@@ -60,6 +60,26 @@ export function wordForPath(state: Pick<WordRushState, 'size' | 'grid'>, path: r
 export const wordRushRules: GameRules<WordRushRulesConfig, WordRushState, WordRushAction, WordGameResult> = {
   gameId: WORD_RUSH_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'size',
+      label: 'Board',
+      choices: [
+        { value: 4, label: '4×4' },
+        { value: 5, label: '5×5' },
+      ],
+    },
+    {
+      key: 'durationSeconds',
+      label: 'Time',
+      presets: true,
+      choices: [
+        { value: 60, label: '1 min' },
+        { value: 90, label: '1½ min' },
+        { value: 180, label: '3 min' },
+      ],
+    },
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

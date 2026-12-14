@@ -31,6 +31,10 @@ export function matchRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth>
         }),
         req.body
       );
+      if (hub.isDraining) {
+        res.setHeader('Retry-After', '5');
+        throw new HttpError(503, 'This server is restarting; try again in a few seconds', 'server_restarting');
+      }
       if (body.minPlayers && body.maxPlayers && body.minPlayers > body.maxPlayers) {
         throw new HttpError(400, 'minPlayers cannot exceed maxPlayers', 'invalid_request');
       }

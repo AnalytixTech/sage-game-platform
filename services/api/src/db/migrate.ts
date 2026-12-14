@@ -10,10 +10,12 @@ import { Kysely } from 'kysely';
 import { Migration, MigrationResultSet, Migrator } from 'kysely/migration';
 import { Db } from './db';
 import * as m0001 from './migrations/0001_init';
+import * as m0002 from './migrations/0002_play_and_progress';
 
 /** In order. Never edit a released migration: add a new one. */
 const MIGRATIONS: Record<string, Migration> = {
   '0001_init': m0001,
+  '0002_play_and_progress': m0002,
 };
 
 export const MIGRATION_TABLE = 'sagegames_migrations';

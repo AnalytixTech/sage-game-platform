@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const AYO_GAME_ID = 'game_ayo_001';
 
@@ -228,6 +228,17 @@ function ply(state: AyoState, side: AyoSide, pit: number): AyoState {
 export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
   gameId: AYO_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'variant',
+      label: 'Rules',
+      choices: [
+        { value: 'ayo', label: 'Ayo Olopon' },
+        { value: 'oware', label: 'Oware (Abapa)' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

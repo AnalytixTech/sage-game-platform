@@ -41,6 +41,19 @@ const MISS_PENALTY = 5;
 export const memoryMatchRules: GameRules<MemoryMatchConfig, MemoryMatchState, MemoryMatchAction, MemoryGameResult> = {
   gameId: MEMORY_MATCH_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'pairCount',
+      label: 'Pairs',
+      presets: true,
+      choices: [
+        { value: 6, label: '6' },
+        { value: 8, label: '8' },
+        { value: 10, label: '10' },
+        { value: 12, label: '12' },
+      ],
+    },
+  ],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

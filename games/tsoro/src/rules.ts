@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const TSORO4_GAME_ID = 'game_tsoro_001';
 
@@ -232,6 +232,7 @@ function settle(state: Tsoro4State): Tsoro4State {
 export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsoro4Result> = {
   gameId: TSORO4_GAME_ID,
   rulesVersion: 1,
+  options: [LEVEL_RULES_OPTION],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

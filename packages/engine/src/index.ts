@@ -4,3 +4,4 @@ export * from './play';
 export * from './prng';
 export * from './replay';
 export * from './util';
+export * from './options';

@@ -13,16 +13,14 @@ import { asyncHandler, HttpError, parse } from '../http/errors';
 import { leaderboard, playerStats } from '../services/leaderboards';
 import { createSession, loadSession, startSession } from '../services/sessions';
 import { catalogHandlers } from './catalogHandlers';
+import { v1Tracking } from '../services/v1Usage';
 
 export function v1Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): Router {
   const router = Router();
   const catalog = catalogHandlers(ctx);
 
-  router.use((_req, res, next) => {
-    res.setHeader('Deprecation', 'true');
-    res.setHeader('Link', '</v2>; rel="successor-version"');
-    next();
-  });
+  // Deprecation and Sunset headers, and a count of each app's v1 calls for the portal.
+  router.use(v1Tracking({ db: ctx.db, now: ctx.now, logger: ctx.logger, sunsetDate: ctx.config.v1SunsetDate }));
 
   router.get('/games', auth.optionalHost, catalog.list);
   router.get('/games/:gameId', catalog.get);

@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const WHOT_GAME_ID = 'game_whot_001';
 
@@ -331,6 +331,20 @@ function cpuTurns(s: WhotState): WhotState {
 export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult> = {
   gameId: WHOT_GAME_ID,
   rulesVersion: 1,
+  options: [
+    {
+      key: 'opponents',
+      label: 'Computer players',
+      choices: [
+        { value: 1, label: '1' },
+        { value: 2, label: '2' },
+        { value: 3, label: '3' },
+      ],
+    },
+    LEVEL_RULES_OPTION,
+  ],
+  // The device holds the computer's hands in solo play, so solo results stay off public boards.
+  soloRanked: false,
 
   parseConfig(input) {
     const config = asConfigRecord(input);

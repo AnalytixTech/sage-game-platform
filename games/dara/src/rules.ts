@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const DARA_GAME_ID = 'game_dara_001';
 
@@ -298,6 +298,7 @@ function ply(state: DaraState, side: DaraSide, path: DaraPath): DaraState {
 export const daraRules: GameRules<DaraConfig, DaraState, DaraAction, DaraResult> = {
   gameId: DARA_GAME_ID,
   rulesVersion: 1,
+  options: [LEVEL_RULES_OPTION],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

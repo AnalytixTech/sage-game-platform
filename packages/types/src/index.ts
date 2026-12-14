@@ -182,7 +182,11 @@ export interface SudokuResult {
 /**
  * Leaderboard Specs
  */
-export type LeaderboardPeriod = 'all_time' | 'daily' | 'weekly' | 'monthly';
+/**
+ * daily, weekly and monthly are rolling (the last 24 hours, 7 days, 30 days). today, this_week and
+ * this_month are calendar periods that start at midnight in the app's time zone (weeks on Monday).
+ */
+export type LeaderboardPeriod = 'all_time' | 'daily' | 'weekly' | 'monthly' | 'today' | 'this_week' | 'this_month';
 export type LeaderboardScope = 'global' | 'tenant' | 'game';
 
 export interface LeaderboardEntry {
@@ -198,6 +202,9 @@ export interface Leaderboard {
   gameId?: string;
   contextId?: string;
   period: LeaderboardPeriod;
+  /** For calendar periods: the zone the period was counted in, and when it started (ISO). */
+  timeZone?: string;
+  periodStart?: string;
   entries: LeaderboardEntry[];
   totalPlayers: number;
 }

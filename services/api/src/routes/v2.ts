@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { createAuth, SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
-import { leaderboard, playerStats } from '../services/leaderboards';
+import { appTimeZone, leaderboard, playerStats } from '../services/leaderboards';
+import { isTimeZone, PERIODS } from '../services/periods';
 import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
@@ -23,7 +24,9 @@ const createSessionBody = z.object({
 });
 
 const boardQuery = z.object({
-  period: z.enum(['all_time', 'daily', 'weekly', 'monthly']).optional(),
+  period: z.enum(PERIODS).optional(),
+  /** IANA zone for today, this_week and this_month; defaults to the app's time zone. */
+  timeZone: z.string().trim().refine(isTimeZone, 'Unknown time zone').optional(),
   contextId: id.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
@@ -124,7 +127,13 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
       res.json(
         await leaderboard(
           ctx.db,
-          { tenantId: host.tenantId, gameId: req.params.gameId, period: query.period, contextId: query.contextId },
+          {
+            tenantId: host.tenantId,
+            gameId: req.params.gameId,
+            period: query.period,
+            contextId: query.contextId,
+            timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
+          },
           query,
           ctx.now()
         )
@@ -224,7 +233,18 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
       const query = parse(boardQuery.extend({ scope: z.enum(['context', 'game']).default('context') }), req.query);
       const contextId = query.scope === 'context' ? s.context_id : null;
       res.json(
-        await leaderboard(ctx.db, { tenantId: s.tenant_id, gameId: s.game_id, period: query.period, contextId }, query, ctx.now())
+        await leaderboard(
+          ctx.db,
+          {
+            tenantId: s.tenant_id,
+            gameId: s.game_id,
+            period: query.period,
+            contextId,
+            timeZone: query.timeZone ?? (await appTimeZone(ctx.db, s.tenant_id)),
+          },
+          query,
+          ctx.now()
+        )
       );
     })
   );

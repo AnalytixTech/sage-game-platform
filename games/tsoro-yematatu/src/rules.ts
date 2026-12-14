@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const TSORO_YEMATATU_GAME_ID = 'game_tsoro_yematatu_001';
 
@@ -236,6 +236,7 @@ function ply(state: TsoroState, side: TsoroSide, path: TsoroPath): TsoroState {
 export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction, TsoroResult> = {
   gameId: TSORO_YEMATATU_GAME_ID,
   rulesVersion: 1,
+  options: [LEVEL_RULES_OPTION],
 
   parseConfig(input) {
     const config = asConfigRecord(input);

@@ -46,6 +46,24 @@ export interface RulesLimits<TConfig> {
   allowPause: boolean;
 }
 
+/**
+ * One choice a player may make before playing, such as the level or the rule set. Declared once
+ * with the rules, so the launchers draw the picker from it and the server checks each pick.
+ */
+export interface RulesOption {
+  /** The config key the choice sets, as parseConfig reads it (for example `level`). */
+  key: string;
+  /** English name; the SDKs show the label `option.<key>` when the host provides one. */
+  label: string;
+  choices: ReadonlyArray<{ value: string | number; label: string }>;
+  /**
+   * True when the choices are handy presets of a number the game accepts in a range (board size,
+   * round length). The picker shows the presets, and the server accepts any value parseConfig
+   * accepts; an app's limits still apply.
+   */
+  presets?: boolean;
+}
+
 export interface GameRules<TConfig, TState, TAction extends RulesAction, TResult> {
   gameId: string;
   rulesVersion: number;
@@ -87,6 +105,17 @@ export interface GameRules<TConfig, TState, TAction extends RulesAction, TResult
    * fields that change on every tick (elapsedMs), so unchanged views compare equal.
    */
   view?(state: TState): TState;
+
+  /** Choices players may make before playing (level, rule set, size). See RulesOption. */
+  options?: ReadonlyArray<RulesOption>;
+
+  /**
+   * False when a solo game can't be trusted for public boards, because the device holds
+   * information the player must not see (the computer's hand in Naija Whot). Solo results are
+   * still verified and stored, but kept off leaderboards. Battles and Play a friend, where the
+   * server holds the hidden state, are always ranked.
+   */
+  soloRanked?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

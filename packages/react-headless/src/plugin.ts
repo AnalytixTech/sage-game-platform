@@ -85,7 +85,8 @@ export function definePlugin<TState>(plugin: {
   input?: 'tap' | 'drag';
   options?: ReadonlyArray<GameOption>;
 }): GamePlugin {
-  return plugin as GamePlugin;
+  // A game declares its choices once, in its rules, so the picker and the server agree.
+  return { ...plugin, options: plugin.options ?? plugin.rules.options } as GamePlugin;
 }
 
 const prepared = new WeakSet<GamePlugin>();

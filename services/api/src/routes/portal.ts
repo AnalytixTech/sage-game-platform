@@ -20,10 +20,18 @@ import {
   revokeApiKey,
   rotateWebhookSecret,
   setGameAccess,
+  setTimeZone,
   setWebhook,
   usage,
+  usageBreakdown,
   validateWebhookUrl,
 } from '../services/tenants';
+import { acceptInvite, inviteMember, listTeam, removeMember, revokeInvite } from '../services/invites';
+import { allowedChoices, PLAYER_OPTIONS_KEY, splitGameSettings, validateLimits } from '../services/options';
+import { isTimeZone } from '../services/periods';
+import { v1UsageSummary } from '../services/v1Usage';
+import { rulesFor } from '../catalog';
+import { json } from '../db/db';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { listResults } from '../services/results';
 import { authRoutes } from './auth';
@@ -110,12 +118,20 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
     asyncHandler(async (req, res) => {
       const u = user(res);
       await member(req.params.appId, u.id);
-      const body = parse(z.object({ name: appName.optional(), gameIds: gameIds.optional() }), req.body);
+      const body = parse(
+        z.object({
+          name: appName.optional(),
+          gameIds: gameIds.optional(),
+          timeZone: z.string().trim().refine(isTimeZone, 'Unknown time zone, use a name such as Africa/Lagos').optional(),
+        }),
+        req.body
+      );
       await ctx.db.transaction().execute(async (q) => {
         if (body.name) {
           await q.updateTable('sagegames_tenants').set({ name: body.name, updated_at: ctx.now() }).where('id', '=', req.params.appId).execute();
         }
         if (body.gameIds) await setGameAccess(q, req.params.appId, body.gameIds);
+        if (body.timeZone) await setTimeZone(q, req.params.appId, body.timeZone, ctx.now());
       });
       res.json((await listTenantsForUser(ctx.db, u.id)).find((a) => a.id === req.params.appId));
     })
@@ -281,7 +297,112 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
     asyncHandler(async (req, res) => {
       await member(req.params.appId, user(res).id);
       const days = parse(z.coerce.number().int().min(1).max(90).default(30), req.query.days);
-      res.json({ days, daily: await usage(ctx.db, req.params.appId, days, ctx.now()) });
+      res.json({
+        days,
+        daily: await usage(ctx.db, req.params.appId, days, ctx.now()),
+        ...(await usageBreakdown(ctx.db, req.params.appId, days, ctx.now())),
+        v1: await v1UsageSummary(ctx.db, req.params.appId, days, ctx.now(), ctx.config.v1SunsetDate),
+      });
+    })
+  );
+
+  // ---- Player choices (which levels and rule sets players may pick) ----
+
+  const playable = (gameId: string) => {
+    const rules = rulesFor(gameId);
+    if (!rules) throw new HttpError(404, 'Game not found', 'game_not_found');
+    return rules;
+  };
+
+  router.get(
+    '/apps/:appId/games/:gameId/options',
+    asyncHandler(async (req, res) => {
+      await member(req.params.appId, user(res).id);
+      const rules = playable(req.params.gameId);
+      const row = await ctx.db
+        .selectFrom('sagegames_tenant_game_access')
+        .select('allowed_configurations')
+        .where('tenant_id', '=', req.params.appId)
+        .where('game_id', '=', req.params.gameId)
+        .executeTakeFirst();
+      const { limits } = splitGameSettings(row?.allowed_configurations);
+      res.json({ gameId: req.params.gameId, options: rules.options ?? [], allowed: allowedChoices(rules, limits), limits });
+    })
+  );
+
+  router.put(
+    '/apps/:appId/games/:gameId/options',
+    asyncHandler(async (req, res) => {
+      await member(req.params.appId, user(res).id);
+      const rules = playable(req.params.gameId);
+      const body = parse(z.object({ limits: z.record(z.string(), z.array(z.union([z.string(), z.number()])).min(1).max(20)) }), req.body);
+      const limits = validateLimits(rules, body.limits);
+      const row = await ctx.db
+        .selectFrom('sagegames_tenant_game_access')
+        .select('allowed_configurations')
+        .where('tenant_id', '=', req.params.appId)
+        .where('game_id', '=', req.params.gameId)
+        .executeTakeFirst();
+      if (!row) throw new HttpError(404, 'Turn this game on for the app first', 'game_not_enabled');
+      const { defaults } = splitGameSettings(row.allowed_configurations);
+      const stored = Object.keys(limits).length ? { ...defaults, [PLAYER_OPTIONS_KEY]: limits } : defaults;
+      await ctx.db
+        .updateTable('sagegames_tenant_game_access')
+        .set({ allowed_configurations: json(stored) })
+        .where('tenant_id', '=', req.params.appId)
+        .where('game_id', '=', req.params.gameId)
+        .execute();
+      res.json({ gameId: req.params.gameId, options: rules.options ?? [], allowed: allowedChoices(rules, limits), limits });
+    })
+  );
+
+  // ---- Team ----
+
+  router.get(
+    '/apps/:appId/team',
+    asyncHandler(async (req, res) => {
+      await member(req.params.appId, user(res).id);
+      res.json(await listTeam(ctx.db, req.params.appId, ctx.now()));
+    })
+  );
+
+  router.post(
+    '/apps/:appId/invites',
+    perUser(3600_000, 30),
+    asyncHandler(async (req, res) => {
+      const u = user(res);
+      await member(req.params.appId, u.id);
+      const body = parse(z.object({ email: z.string().trim().email().max(320) }), req.body);
+      res.status(201).json(await inviteMember(ctx, req.params.appId, u, body.email));
+    })
+  );
+
+  router.delete(
+    '/apps/:appId/invites/:inviteId',
+    asyncHandler(async (req, res) => {
+      await member(req.params.appId, user(res).id);
+      await revokeInvite(ctx.db, req.params.appId, req.params.inviteId, ctx.now());
+      res.status(204).end();
+    })
+  );
+
+  router.delete(
+    '/apps/:appId/members/:userId',
+    asyncHandler(async (req, res) => {
+      const u = user(res);
+      const role = await member(req.params.appId, u.id);
+      await removeMember(ctx.db, req.params.appId, { id: u.id, role }, req.params.userId);
+      res.status(204).end();
+    })
+  );
+
+  router.post(
+    '/invites/accept',
+    asyncHandler(async (req, res) => {
+      const u = user(res);
+      const body = parse(z.object({ token: z.string().trim().min(10).max(200) }), req.body);
+      const appId = await acceptInvite(ctx, u, body.token);
+      res.json((await listTenantsForUser(ctx.db, u.id)).find((a) => a.id === appId));
     })
   );
 
