@@ -12,6 +12,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Ayo Olopon](#ayo-olopon) | `game_ayo_001` | Yes | Highest score, then fastest |
 | [Draughts](#draughts) | `game_draughts_001` | Yes | Highest score, then fastest |
 | [Naija Whot](#naija-whot) | `game_whot_001` | Yes | Highest score, then fastest |
+| [Tsoro Yematatu](#tsoro-yematatu) | `game_tsoro_yematatu_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -189,3 +190,23 @@ The computer players answer inside the same move, so the server's replay reprodu
 `result`: `outcome` (`win`, `loss`, `draw`), `cardsPlayed`, `cardsLeft`, `opponentPoints`, `moves`, `opponents`, `level`.
 
 Tap a card to play it, or the market to draw. For a Whot card, pick the shape you want. On the web, the arrow keys move along your hand and the market, Enter plays, M goes to market, and keys 1 to 5 pick a shape.
+
+## Tsoro Yematatu
+
+<!-- preview:game_tsoro_yematatu_001 -->
+
+A three-in-a-row game from Zimbabwe, played on a triangle of seven points against the computer. You go first. Each side places its three pieces on empty points, one at a time. After that, each turn moves one of your pieces along a line to the next empty point, or jumps it over any one piece to the empty point beyond. The first to get three pieces in a straight line wins. A side that can't move loses.
+
+The game is a draw when the same position comes up a third time after both sides have placed, or after 60 of your moves.
+
+The computer answers inside the same move, so the server's replay reproduces it. It never misses a winning move. On hard it plays perfectly and can't be beaten, only held to a draw. On medium and easy it looks less far ahead and sometimes plays a random move.
+
+**Scoring.** A win scores 700, plus up to 300 for a quick win (20 less for each of your moves). A draw scores 250. A loss scores 0. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `moves`, `level`.
+
+Tap an empty point to place a piece. Once all six pieces are down, tap one of yours and then where it should go; when only one of your pieces can move, it is picked for you. On the web, the arrow keys move between points, Enter taps, and Esc puts a picked piece back.

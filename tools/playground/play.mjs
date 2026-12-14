@@ -14,6 +14,7 @@ const { wordRushRules, isDictionaryWord, areAdjacent } = require('../../games/wo
 const { ayoRules, ayoPlayablePits } = require('../../games/ayo/dist/index.js');
 const { draughtsRules, draughtsPlayerMoves } = require('../../games/draughts/dist/index.js');
 const { whotRules, whotPlayableCards, WHOT_DECK } = require('../../games/whot/dist/index.js');
+const { tsoroYematatuRules } = require('../../games/tsoro-yematatu/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -404,6 +405,38 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     await page.keyboard.press('m');
     await page.waitForTimeout(150);
     check(/MOVES\s*3\b/i.test(await text()), 'whot: M goes to market from the keyboard');
+  }
+}
+
+// ---- Tsoro Yematatu: the triangle fits phone, landscape phone and laptop screens with tappable points;
+// tap an empty point to place; a quick second tap is ignored; the next tap places again
+{
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro&wide=1`, { waitUntil: 'networkidle' });
+    const board = await page.getByTestId('tsoro-board').boundingBox();
+    const point = await page.getByTestId('tsoro-pt-0').boundingBox();
+    await page.screenshot({ path: `${out}/tsoro_${w}x${h}.png` });
+    check(board && board.x >= 0 && board.x + board.width <= w + 1 && board.y + board.height <= h + 1, `tsoro: the board fits a ${w}x${h} screen`);
+    check(point && point.width >= 36, `tsoro: points are at least 36 px wide at ${w}x${h} (got ${point && Math.round(point.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tsoro`, { waitUntil: 'networkidle' });
+  let state = tsoroYematatuRules.init(SEED, tsoroYematatuRules.parseConfig({}));
+  const empty = (s) => s.board.findIndex((c) => c === 0);
+  await page.getByTestId('tsoro-pt-0').click();
+  state = tsoroYematatuRules.reduce(state, { type: 'MOVE', payload: { path: [0] } }, 0);
+  // A second tap straight away lands inside the input lock and is ignored.
+  await page.getByTestId(`tsoro-pt-${empty(state)}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('tsoro_0_after_place');
+  check(/MOVES\s*1\b/i.test(await text()), 'tsoro: tapping a point places a piece, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  if (!state.over) {
+    await page.getByTestId(`tsoro-pt-${empty(state)}`).click();
+    await page.waitForTimeout(150);
+    await shot('tsoro_1_second_place');
+    check(/MOVES\s*2\b/i.test(await text()), 'tsoro: the next tap places another piece');
   }
 }
 

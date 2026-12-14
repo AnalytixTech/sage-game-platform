@@ -76,6 +76,8 @@ export const defaultLabels = {
   crowned: 'Crowned!',
   computerTook: 'Computer took {n}. Your turn.',
   boardKeysHint: 'Arrows to move, Enter to pick and place, Esc to cancel',
+  placePiece: 'Your turn: place a piece ({n} left)',
+  threeInLine: 'Three in a line!',
   // Whot
   cards: 'Cards',
   whotShapes: { circle: 'Circle', triangle: 'Triangle', cross: 'Cross', square: 'Square', star: 'Star', whot: 'Whot' },

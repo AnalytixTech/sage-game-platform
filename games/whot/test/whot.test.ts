@@ -241,7 +241,9 @@ describe('whot: computer players and replay', () => {
           if (pick < playable.length) runtime.dispatch('PLAY', { card: playable[pick], call: 'star' });
           else runtime.dispatch('DRAW', {});
           expect(allCards(runtime.getSnapshot().state)).toBe(54);
-          expect(runtime.getSnapshot().state.turn).toBe(0);
+          // The computer players answer inside the same move, so it is your turn again unless one of them won.
+          const now = runtime.getSnapshot().state;
+          if (!now.over) expect(now.turn).toBe(0);
         }
         const out = expectReplayMatches(runtime, 'prop', config);
         expect(out.score).toBeGreaterThanOrEqual(0);

@@ -14,3 +14,5 @@ export * from './controllers';
 export * from './ayo';
 export * from './draughts';
 export * from './whot';
+export * from './pointBoard';
+export * from './tsoroYematatu';

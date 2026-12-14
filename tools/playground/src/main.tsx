@@ -1,7 +1,7 @@
 /**
  * Visual playground for the React Native SDK (rendered with react-native-web).
  *
- *   ?view=memory|quiz|sudoku|wordsearch|wordrush|ayo|draughts|whot   a game on its own (local play)
+ *   ?view=memory|quiz|sudoku|wordsearch|wordrush|ayo|draughts|whot|tsoro   a game on its own (local play)
  *   &rules=<rule set>                           draughts rule set (default african)
  *   &wide=1                                     web only: no 480 px column (desktop layouts)
  *   ?view=launcher&game=<gameId>                   the full launcher against a mock server
@@ -32,6 +32,7 @@ import {
   wordRush,
   wordSearch,
   whot,
+  tsoroYematatu,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 
@@ -46,7 +47,7 @@ const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
 const web = params.get('sdk') === 'web';
 
-const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo, draughts, whot };
+const previews = { memory: memoryMatch, quiz: quizMaster, sudoku, wordsearch: wordSearch, wordrush: wordRush, ayo, draughts, whot, tsoro: tsoroYematatu };
 
 /** Config for a game played on its own: ?variant=, ?rules= and ?level= pass straight through. */
 function localConfig(): Record<string, unknown> {
@@ -138,7 +139,7 @@ function mockFetch(gameId: string): typeof fetch {
 }
 
 function WebApp() {
-  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot };
+  const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot, tsoro: Web.tsoroYematatu };
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (

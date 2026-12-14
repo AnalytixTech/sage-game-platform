@@ -1,6 +1,7 @@
 import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
 import { whotRules } from '@sagegames/game-whot';
+import { tsoroYematatuRules } from '@sagegames/game-tsoro-yematatu';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -10,6 +11,7 @@ import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './ayo';
 import { DraughtsView } from './draughts';
 import { WhotView } from './whot';
+import { TsoroYematatuView } from './tsoroYematatu';
 import { MemoryView, QuizView, SudokuView, WordRushView, WordSearchView } from './views';
 
 export const quizMaster = definePlugin({
@@ -72,7 +74,14 @@ export const whot = definePlugin({
   View: WhotView,
 });
 
-/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot];
+export const tsoroYematatu = definePlugin({
+  rules: tsoroYematatuRules,
+  title: 'Tsoro Yematatu',
+  instructions: 'Place your three pieces on the triangle, then move one along a line or jump over any piece to an empty point. Get three in a line to win.',
+  View: TsoroYematatuView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView };
+/** Every game with its web view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot, tsoroYematatu];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView, TsoroYematatuView };

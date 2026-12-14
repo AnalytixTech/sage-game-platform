@@ -12,6 +12,7 @@
     { "path": "../core" },
     { "path": "../../games/draughts" },
     { "path": "../../games/whot" },
+    { "path": "../../games/tsoro-yematatu" },
     { "path": "../../games/ayo" },
     { "path": "../../games/memory-match" },
     { "path": "../../games/quiz-master" },

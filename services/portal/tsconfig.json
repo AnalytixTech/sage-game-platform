@@ -44,6 +44,9 @@
       "@sagegames/game-whot": [
         "games/whot/src/index.ts"
       ],
+      "@sagegames/game-tsoro-yematatu": [
+        "games/tsoro-yematatu/src/index.ts"
+      ],
       "@sagegames/game-ayo": [
         "games/ayo/src/index.ts"
       ],
