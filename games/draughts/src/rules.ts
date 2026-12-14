@@ -141,12 +141,14 @@ export function initialBoard(size: 8 | 10): DraughtsPiece[] {
 
 const at = (size: number, r: number, c: number) => (r >= 0 && c >= 0 && r < size && c < size ? r * size + c : -1);
 
-/** All full capture sequences for the piece on `from`. */
-function captureSequences(board: DraughtsPiece[], size: number, from: number, spec: DraughtsRuleSpec): DraughtsMove[] {
-  const piece = board[from];
+/**
+ * Append every full capture sequence for the piece on `from` to `out`. `work` is a scratch copy
+ * of the board shared by all pieces (one copy per position, not one per piece, keeps the
+ * computer's search cheap on the server's replay); it is left exactly as it was found.
+ */
+function captureSequences(work: DraughtsPiece[], size: number, from: number, spec: DraughtsRuleSpec, out: DraughtsMove[]): void {
+  const piece = work[from];
   const side = sideOf(piece) as DraughtsSide;
-  const out: DraughtsMove[] = [];
-  const work = board.slice();
   work[from] = 0; // the moving piece has left its square
 
   const walk = (sq: number, king: boolean, path: number[], taken: number[]) => {
@@ -196,7 +198,7 @@ function captureSequences(board: DraughtsPiece[], size: number, from: number, sp
   };
 
   walk(from, isKing(piece), [], []);
-  return out;
+  work[from] = piece;
 }
 
 /** Simple (non-capturing) moves for the piece on `from`. */
@@ -227,7 +229,8 @@ const moveKey = (m: { from: number; path: number[] }) => `${m.from}:${m.path.joi
 /** Every legal move for `side`. Captures are compulsory; the rule set decides which ones count. */
 export function legalMoves(board: DraughtsPiece[], size: 8 | 10, side: DraughtsSide, spec: DraughtsRuleSpec): DraughtsMove[] {
   const captures: DraughtsMove[] = [];
-  for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) captures.push(...captureSequences(board, size, sq, spec));
+  const work = board.slice();
+  for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) captureSequences(work, size, sq, spec, captures);
   if (captures.length) {
     let pool = captures;
     if (spec.choice !== 'any') {
@@ -247,6 +250,43 @@ export function legalMoves(board: DraughtsPiece[], size: 8 | 10, side: DraughtsS
   const steps: DraughtsMove[] = [];
   for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) steps.push(...stepMoves(board, size, sq));
   return steps;
+}
+
+/**
+ * Whether `side` has any capture, and whether it has any move at all, without building the move
+ * lists. The search asks this at its leaves, which are most of the positions it visits.
+ */
+function mobility(board: DraughtsPiece[], size: number, side: DraughtsSide, spec: DraughtsRuleSpec): { capture: boolean; any: boolean } {
+  let step = false;
+  for (let sq = 0; sq < board.length; sq++) {
+    const p = board[sq];
+    if (sideOf(p) !== side) continue;
+    const king = isKing(p);
+    const r = Math.floor(sq / size);
+    const c = sq % size;
+    for (const [dr, dc] of DIRS) {
+      const forward = dr === (side === 1 ? -1 : 1);
+      const near = at(size, r + dr, c + dc);
+      if (near >= 0 && board[near] === 0 && (king || forward)) step = true;
+      if (!king && !spec.menCaptureBackward && !forward) continue;
+      let k = 1;
+      let target = -1;
+      for (;;) {
+        const t = at(size, r + dr * k, c + dc * k);
+        if (t < 0) break;
+        if (board[t] !== 0) {
+          target = t;
+          break;
+        }
+        if (!king) break;
+        k++;
+      }
+      if (target < 0 || sideOf(board[target]) !== -side) continue;
+      const land = at(size, r + dr * (k + 1), c + dc * (k + 1));
+      if (land >= 0 && board[land] === 0) return { capture: true, any: true };
+    }
+  }
+  return { capture: false, any: step };
 }
 
 /** The board after `move`. Assumes the move is legal. */
@@ -310,14 +350,21 @@ interface SearchContext {
 
 function negamax(board: DraughtsPiece[], side: DraughtsSide, depth: number, alpha: number, beta: number, ctx: SearchContext, ply: number): number {
   ctx.nodes++;
-  const moves = legalMoves(board, ctx.size, side, ctx.spec);
-  if (moves.length === 0) return -WIN_VALUE + ply;
-  if (ctx.spec.lastPieceLoses) {
+  const lastPiece = () => {
+    if (!ctx.spec.lastPieceLoses) return false;
     const n = count(board);
-    if ((side === 1 ? n.you : n.cpu) === 1) return -WIN_VALUE + ply;
+    return (side === 1 ? n.you : n.cpu) === 1;
+  };
+  const out = ctx.nodes >= ctx.budget;
+  if (depth <= 0 || out) {
+    // A leaf: answer without building the move list unless a capture forces the search on.
+    const m = mobility(board, ctx.size, side, ctx.spec);
+    if (!m.any || lastPiece()) return -WIN_VALUE + ply;
+    // Keep looking while captures are forced, so the search never stops in the middle of an exchange.
+    if (!m.capture || out) return evaluate(board, ctx.size, side);
   }
-  // Keep looking while captures are forced, so the search never stops in the middle of an exchange.
-  if ((depth <= 0 && moves[0].captured.length === 0) || ctx.nodes >= ctx.budget) return evaluate(board, ctx.size, side);
+  const moves = legalMoves(board, ctx.size, side, ctx.spec);
+  if (moves.length === 0 || (depth > 0 && lastPiece())) return -WIN_VALUE + ply;
   let best = -Infinity;
   for (const m of moves) {
     const value = -negamax(applyMove(board, m), -side as DraughtsSide, depth - 1, -beta, -alpha, ctx, ply + 1);
