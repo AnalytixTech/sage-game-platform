@@ -225,6 +225,23 @@ describe('SDK SessionController against the real API', () => {
     expect([...store.data.keys()]).toEqual(['sagegames:pending:old']);
   });
 
+  it("loads a game's rules on demand once the session says which game it is", async () => {
+    const asked: string[] = [];
+    const controller = new SessionController({
+      client: new SageGameClient({ baseUrl }),
+      resolveRules: async (id) => {
+        asked.push(id);
+        await new Promise((r) => setTimeout(r, 5)); // a dynamic import()
+        return RULES[id];
+      },
+      getSession: () => hostCreatesSession(),
+      now: env.clock.ms,
+    });
+    await controller.load();
+    expect(asked).toEqual([memoryMatchRules.gameId]);
+    expect(controller.getSnapshot()).toMatchObject({ phase: 'ready', rules: memoryMatchRules });
+  });
+
   it('retries a failed submission and succeeds', async () => {
     let failures = 2;
     const flaky: typeof fetch = (input, init) => {

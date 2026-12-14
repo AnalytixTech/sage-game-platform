@@ -47,8 +47,8 @@ export interface SessionRequest {
 
 export interface SessionControllerOptions {
   client: SageGameClient;
-  /** Rules for the games this app can render. */
-  resolveRules: (gameId: string) => AnyGameRules | undefined;
+  /** Rules for the games this app can render (a promise when the game's code is loaded on demand). */
+  resolveRules: (gameId: string) => AnyGameRules | undefined | Promise<AnyGameRules | undefined>;
   /** Credentials already obtained from the host backend… */
   session?: SessionCredentials;
   /** …or a function that asks the host backend for a new session (enables playAgain). */
@@ -127,7 +127,8 @@ export class SessionController {
       const play = await this.api.play(creds.sessionId);
       if (this.disposed) return;
 
-      const rules = this.options.resolveRules(play.gameId);
+      const rules = await this.options.resolveRules(play.gameId);
+      if (this.disposed) return;
       if (!rules) {
         return this.fail({ message: `This app cannot render game ${play.gameId}`, code: 'game_not_supported', retryable: false, during: 'load' });
       }

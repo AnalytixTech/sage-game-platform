@@ -1,4 +1,4 @@
-import React, { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionResult } from '@sagegames/types';
 import { flushPendingResults, PendingStore, SageGameClient } from '@sagegames/core';
 import { FeedbackAdapter } from './feedback';
@@ -8,9 +8,19 @@ import { arcadeTheme } from './presets';
 import type { SlotComponents, SlotStyles } from './slots';
 import { mergeTheme, PartialTheme, resolveTheme, SageTheme } from './theme';
 
+/** Loads one game's plugin on demand, e.g. () => import('@sagegames/react/plugins/wordRush'). */
+export type GameLoader = () => Promise<GamePlugin | { default: GamePlugin }>;
+
 export interface SageContextValue {
   client: SageGameClient;
+  /** Games ready to render: `games`, plus lazy games once loaded. */
   plugins: Map<string, GamePlugin>;
+  /** Whether this app can play a game (loaded or loadable). */
+  hasGame: (gameId: string) => boolean;
+  /** The game's plugin, loading it first when it's one of `lazyGames`. */
+  loadPlugin: (gameId: string) => Promise<GamePlugin | undefined>;
+  /** Load every lazy game (battles do this before connecting). */
+  loadAllPlugins: () => Promise<void>;
   theme: SageTheme;
   labels: SageLabels;
   pendingStore?: PendingStore;
@@ -28,6 +38,11 @@ export interface SageGameProviderProps {
   children: ReactNode;
   /** Games this app can render (the UI packages export `allGames`). */
   games: GamePlugin[];
+  /**
+   * Games whose code loads only when a player opens one, keyed by game id, so the app's first
+   * download stays small: { game_word_001: () => import('@sagegames/react/plugins/wordRush') }.
+   */
+  lazyGames?: Record<string, GameLoader>;
   /** SageGames API origin. */
   baseUrl?: string;
   /**
@@ -60,6 +75,7 @@ export interface SageGameProviderProps {
 export function SageGameProvider({
   children,
   games,
+  lazyGames,
   baseUrl,
   theme = arcadeTheme,
   themeOverrides,
@@ -77,7 +93,42 @@ export function SageGameProvider({
   // Keyed on the game ids, so an inline `games={[...]}` array doesn't rebuild the map every render.
   const gameKey = games.map((g) => `${g.rules.gameId}@${g.rules.rulesVersion}`).join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const plugins = useMemo(() => new Map(games.map((g) => [g.rules.gameId, g])), [gameKey]);
+  const basePlugins = useMemo(() => new Map(games.map((g) => [g.rules.gameId, g])), [gameKey]);
+  const [loaded, setLoaded] = useState<GamePlugin[]>([]);
+  const plugins = useMemo(() => {
+    if (!loaded.length) return basePlugins;
+    const all = new Map(basePlugins);
+    for (const p of loaded) if (!all.has(p.rules.gameId)) all.set(p.rules.gameId, p);
+    return all;
+  }, [basePlugins, loaded]);
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const lazyRef = useRef(lazyGames);
+  lazyRef.current = lazyGames;
+  const loading = useRef(new Map<string, Promise<GamePlugin | undefined>>());
+  const loadPlugin = useCallback(async (gameId: string): Promise<GamePlugin | undefined> => {
+    const ready = pluginsRef.current.get(gameId);
+    if (ready) return ready;
+    const loader = lazyRef.current?.[gameId];
+    if (!loader) return undefined;
+    let pending = loading.current.get(gameId);
+    if (!pending) {
+      pending = loader().then((m) => {
+        const plugin = 'default' in m ? m.default : m;
+        setLoaded((list) => [...list, plugin]);
+        return plugin;
+      });
+      pending.catch(() => loading.current.delete(gameId));
+      loading.current.set(gameId, pending);
+    }
+    return pending;
+  }, []);
+  const loadAllPlugins = useCallback(async () => {
+    await Promise.all(Object.keys(lazyRef.current ?? {}).map((id) => loadPlugin(id)));
+  }, [loadPlugin]);
+  const lazyKey = Object.keys(lazyGames ?? {}).sort().join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hasGame = useCallback((gameId: string) => plugins.has(gameId) || !!lazyRef.current?.[gameId], [plugins, lazyKey]);
   const themeKey = JSON.stringify(themeOverrides ?? null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mergedTheme = useMemo(() => mergeTheme(resolveTheme(theme as PartialTheme, arcadeTheme), themeOverrides), [theme, themeKey]);
@@ -101,8 +152,8 @@ export function SageGameProvider({
   }, [client, pendingStore]);
 
   const value = useMemo<SageContextValue>(
-    () => ({ client, plugins, theme: mergedTheme, labels: mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition }),
-    [client, plugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition]
+    () => ({ client, plugins, hasGame, loadPlugin, loadAllPlugins, theme: mergedTheme, labels: mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition }),
+    [client, plugins, hasGame, loadPlugin, loadAllPlugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, components, slotStyles, onWordDefinition]
   );
   return <SageContext.Provider value={value}>{children}</SageContext.Provider>;
 }

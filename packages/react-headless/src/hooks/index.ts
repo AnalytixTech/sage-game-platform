@@ -73,7 +73,7 @@ function endReasonOf(runtime: LauncherState['runtime']): EndReason {
 
 /** Drives one game from session to verified result. */
 export function useLauncher(options: UseLauncherOptions) {
-  const { client, plugins, pendingStore } = useSage();
+  const { client, plugins, pendingStore, loadPlugin } = useSage();
   const callbacks = useRef(options);
   callbacks.current = options;
 
@@ -83,7 +83,8 @@ export function useLauncher(options: UseLauncherOptions) {
     () =>
       new SessionController({
         client,
-        resolveRules: (gameId) => plugins.get(gameId)?.rules,
+        // Lazy games load here, after the session says which game it is.
+        resolveRules: async (gameId) => (await loadPlugin(gameId))?.rules,
         session: options.session,
         getSession: options.getSession ? (request?: SessionRequest) => (request ? callbacks.current.getSession!(request) : callbacks.current.getSession!()) : undefined,
         pendingStore,
@@ -94,7 +95,7 @@ export function useLauncher(options: UseLauncherOptions) {
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, plugins, pendingStore, sessionKey]
+    [client, loadPlugin, pendingStore, sessionKey]
   );
 
   useEffect(() => {
@@ -183,7 +184,7 @@ export function useLeaderboard(session: SessionCredentials | null, query: Leader
 
 /** Public game catalog, limited to games this app can render. */
 export function useGames(filter: { category?: GameCategory } = {}) {
-  const { client, plugins } = useSage();
+  const { client, hasGame } = useSage();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -195,7 +196,7 @@ export function useGames(filter: { category?: GameCategory } = {}) {
       .list({ category: filter.category })
       .then((list) => {
         if (!cancelled) {
-          setGames(list.filter((g) => plugins.has(g.id)));
+          setGames(list.filter((g) => hasGame(g.id)));
           setError(null);
         }
       })
@@ -204,7 +205,7 @@ export function useGames(filter: { category?: GameCategory } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [client, plugins, filter.category]);
+  }, [client, hasGame, filter.category]);
 
   return { games, loading, error };
 }
@@ -223,7 +224,9 @@ export interface UseMatchOptions {
 
 /** Drives one online battle: lobby → countdown → race → standings. */
 export function useMatch(options: UseMatchOptions) {
-  const { client, plugins } = useSage();
+  const { client, plugins, loadAllPlugins } = useSage();
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
   const callbacks = useRef(options);
   callbacks.current = options;
   const seatKey = options.seat ? `${options.seat.matchId}:${options.seat.playerToken}` : 'getSeat';
@@ -232,20 +235,29 @@ export function useMatch(options: UseMatchOptions) {
     () =>
       new MatchController({
         baseUrl: client.baseUrl,
-        resolveRules: (gameId) => plugins.get(gameId)?.rules,
+        resolveRules: (gameId) => pluginsRef.current.get(gameId)?.rules,
         seat: options.seat,
         getSeat: options.getSeat ? () => callbacks.current.getSeat!() : undefined,
         createSocket: options.createSocket,
         onStandings: (s) => callbacks.current.onFinished?.(s),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, plugins, seatKey]
+    [client, seatKey]
   );
 
   useEffect(() => {
-    void controller.connect();
-    return () => controller.dispose();
-  }, [controller]);
+    // A battle's game is only known once connected, so lazy games are all loaded first.
+    let live = true;
+    loadAllPlugins()
+      .catch(() => undefined)
+      .then(() => {
+        if (live) void controller.connect();
+      });
+    return () => {
+      live = false;
+      controller.dispose();
+    };
+  }, [controller, loadAllPlugins]);
 
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useInterval(() => controller.tick(), 250, state.phase === 'playing');
