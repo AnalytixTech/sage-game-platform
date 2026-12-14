@@ -99,7 +99,7 @@ import { allGames, GameLauncher, lightTheme, SageGameProvider } from '@sagegames
 
 ### Letting players pick the level or rules
 
-Games with choices (the level in the African games, Ayo or Oware rules, the Draughts rule set, the number of Whot players) list them as the plugin's `options`. Pass `gameOptions` to `GameLauncher` and the intro card shows them. A pick asks your `getSession` for a new session with `{ config }`; send that `config` to `POST /v2/sessions`. Play again keeps the pick.
+Games with choices (the level in the African games, Ayo or Oware rules, the Draughts rule set, the number of Whot players) list them as the plugin's `options`. The intro card always offers easy, medium and hard for games against the computer; pass `gameOptions` to `GameLauncher` to show the other choices too, or `gameOptions={false}` to hide them all. A pick asks your `getSession` for a new session with `{ config }`; send that `config` to `POST /v2/sessions`. Play again keeps the pick.
 
 ```tsx
 <GameLauncher
@@ -108,7 +108,7 @@ Games with choices (the level in the African games, Ayo or Oware rules, the Drau
 />
 ```
 
-Your backend decides what to allow: it can pass the config through, check it, or ignore it. The server rejects a config the game can't read with `400 invalid_config`.
+Your backend decides what to allow: it can pass the config through, check it, or ignore it. The server checks every pick against the game's rules and the choices you allow in the portal's **Games** tab, and rejects anything else with `400 invalid_config`.
 
 The web views use the DOM, not react-native-web. Grids use CSS grid, drags use pointer events, and Sudoku can be played with the keyboard (arrow keys, digits, Backspace, and N for notes).
 
@@ -118,8 +118,10 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 
 | Export | What it does |
 | --- | --- |
-| `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `fetch`, `onWordDefinition`. |
-| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `renderHeader`, `renderReview`, `hideChrome`. |
+| `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `lazyGames`, `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `playerKey`, `reduceMotion`, `fetch`, `onWordDefinition`. |
+| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
+| `TurnGame` / `useTurnGame` | Play a friend: two people on one board. See [Play a friend](BATTLES.md#play-a-friend). |
+| `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
 | `GamePreview` | Plays a game locally with no session, for demos and tutorials. Scores aren't submitted. |
 | `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). |
@@ -144,7 +146,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 
 ### Reliability
 
-- **Network drops at the end of a game.** The result is retried with backoff. With a `pendingStore` (AsyncStorage or localStorage), an unsent result survives the app closing and is submitted the next time that session loads.
+- **Network drops at the end of a game.** The result is retried with backoff. With a `pendingStore` (AsyncStorage or localStorage), an unsent result survives the app closing and is submitted when the provider next mounts.
 - **App backgrounded or tab hidden.** Games that allow pausing (Memory, Sudoku, Word Search) pause. Timed games (Quiz, Word Rush) keep running, and if time runs out while away, the game ends normally and the result still verifies.
 - **App backgrounded during the review.** The result is already being submitted (or saved to the `pendingStore`), so leaving the app on the review screen loses nothing.
 - **Outdated app.** If the server has newer game rules than the SDK, the launcher shows "Please update the app" instead of a broken game.
@@ -205,18 +207,28 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `POST /v2/sessions` | Start a game (see above). |
 | `GET /v2/sessions/:id` | Session status, metadata and verified result. |
 | `GET /v2/results?externalUserId=&gameId=&contextId=&since=&limit=` | Recent results, for rewards and history. |
-| `GET /v2/leaderboards/:gameId?contextId=&period=all_time\|daily\|weekly\|monthly&limit=&offset=` | Best verified score per player. |
+| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
 | `GET /v2/users/:externalUserId/stats` | Totals and per-game stats. |
+| `GET /v2/users/:externalUserId/progress` | Streak, XP level, personal bests and badges. |
+| `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |
+| `/v2/matches` (`kind: "turns"`), `/v2/tournaments` | Play a friend and tournaments. See [Play a friend](BATTLES.md#play-a-friend). |
 | `PUT/GET/DELETE /v2/quiz-banks/:bankId`, `GET /v2/quiz-banks` | Custom question banks. |
 | `GET /v2/games` | Catalog (public; with a key, only your app's games). |
 
-Webhooks (`session.completed`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
+### Daily challenges, practice and progress
+
+- **Daily challenge:** create the session with `{ gameId, externalUserId, challenge: 'daily' }`. Everyone gets the same game until midnight in the app's time zone, and the board keeps each player's first finished attempt.
+- **Beat my score:** `GameLauncher` with ``share={{ url: (c) => `https://myapp.ng/play?challenge=${c.challengeId}` }}`` adds "Challenge a friend" to the result screen. When a friend opens the link, create their session with `{ challengeId }`. Challenges last 14 days.
+- **Practice:** `practiceMode` adds a switch to the intro card. Switching it on calls `getSession({ practice: true })`; create that session with `ranked: false`. Practice games are checked but never ranked and earn no progress.
+- **Progress:** every ranked game updates the player's streak, XP and badges. The result screen shows them, and `session.completed` carries them as `progress`.
+
+Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
 
 **v1:** `/v1/*` still works for SDK 1.x apps, but its client-reported scores are stored as unverified and never ranked. Move to v2.
 
 ## Online battles
 
-Two to sixteen players race the same puzzle live, and the server applies every move. See the [battles guide](BATTLES.md).
+Two to sixteen players race the same puzzle live, and the server applies every move. Two people can also play one board game against each other (Play a friend), live or a move at a time, and in knockout or league tournaments. See the [battles guide](BATTLES.md).
 
 ## Local development
 

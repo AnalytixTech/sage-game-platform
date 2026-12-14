@@ -57,7 +57,7 @@ All configuration lives in `.env` next to `compose.yml` (copy [`.env.example`](.
 | `AUTH_JWT_SECRET` | runtime | **yes** | 32+ chars. Signs portal sessions |
 | `PUBLIC_BASE_URL` | runtime | **yes** | The public `https://` address. Email links point here, and the portal's cookie is `Secure` |
 | `BREVO_API_KEY`, `EMAIL_FROM` | runtime | for sign-up | Without them, sign-up and password-reset emails fail in production |
-| `DATABASE_SSL`, `DATABASE_POOL_SIZE`, `SAGE_TENANT_KEYS`, `SENTRY_DSN`, `LOG_LEVEL`, `LOG_FORMAT`, `RELEASE` | runtime | no | See [Self-hosting → Configuration](DEPLOYMENT.md#2-configuration) |
+| `DATABASE_SSL`, `DATABASE_POOL_SIZE`, `SAGE_TENANT_KEYS`, `SENTRY_DSN`, `LOG_LEVEL`, `LOG_FORMAT`, `RELEASE`, `REPLAY_WORKERS`, `SHUTDOWN_GRACE_SEC`, `V1_SUNSET_DATE` | runtime | no | See [Self-hosting → Configuration](DEPLOYMENT.md#2-configuration) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | runtime (db) | with the `postgres` profile | The bundled database's credentials |
 
 Nothing is needed at build time: the image contains no secrets, URLs or keys. If a required variable is missing, `docker compose` stops before starting anything and names it.

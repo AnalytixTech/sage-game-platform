@@ -2,9 +2,55 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## Unreleased (platform)
+
+Run `npm run db:migrate` before starting the new server: migration `0002_play_and_progress` adds the tables for Play a friend, challenges, progress and tournaments.
+
+- **Play a friend:** `POST /v2/matches` with `kind: "turns"`. Every move is stored, so these games survive restarts and run on any instance. Turn clocks, rematch, watch tokens and rate-limited reactions; results are ranked and send `match.finished`.
+- **Tournaments:** `/v2/tournaments` (knockout or league, round deadlines, byes, replayed draws) and the `tournament.round_started` and `tournament.finished` webhooks.
+- **Challenges and progress:** `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:id/leaderboard`, `GET/POST /v2/sessions/:id/challenge` and `GET /v2/users/:id/progress`. `POST /v2/sessions` takes `challenge`, `challengeId` and `ranked: false` for practice. `session.completed` adds `challengeId`, `ranked` and `progress`.
+- **Leaderboards:** new periods `today`, `this_week` and `this_month` follow the app's time zone (set in the portal). Boards are cached briefly and the cache is cleared by new results.
+- **Speed:** replays and battle moves are checked in a pool of worker threads (`REPLAY_WORKERS`), so a hard Draughts move no longer holds up other players.
+- **Player choices:** games declare their choices in their rules; the server checks each pick and apps can narrow them in the portal. Stats count games started per game. Solo Naija Whot results stay off public boards.
+- **Deploys:** the server waits for running battles before it stops (`SHUTDOWN_GRACE_SEC`) and refuses new ones meanwhile.
+- **Portal:** a Team tab with invites, a time zone setting, per-game player choices, and usage by game and choice with the remaining v1 calls.
+- **v1:** a `Sunset` header from `V1_SUNSET_DATE`, and a log of who still calls it.
+- `GET /v2/games/:gameId/thumbnail.svg` serves the Game Tiles pictures; the catalogue no longer links outside pictures.
+- CI: a new push to a pull request cancels its older runs, changes to only the README, CHANGELOG or LICENSE skip CI and Docker, and npm packages publish from version tags.
+
 ## Unreleased (SDK)
 
 Additive: nothing breaks, and the game rules and replays are unchanged.
+
+**Play a friend and tournaments**
+
+- Two people can play Ayo, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro and Fanorona against each other, live or one move at a time. New `TurnGame`, `useTurnGame` and `TurnController` (web and React Native): the board is turned so each player's side is at the bottom, takes taps only on their move, and offers resign, rematch, emoji reactions and a watching mode. Whot hides each hand from the other player and from watchers. See [Play a friend](docs/BATTLES.md#play-a-friend).
+- Tournaments: a knockout or a league of Play a friend games with round deadlines. New `client.tournament(sessionId)` reads the tournament a game belongs to. See [Tournaments](docs/BATTLES.md#tournaments).
+
+**Come back tomorrow**
+
+- Daily challenge and "beat my score": a launcher started with a challenge shows its board and the outcome on the result screen. `GameLauncher` `share` adds "Challenge a friend", which makes a challenge and opens the share sheet with the link your app builds (clipboard on the web).
+- The result screen shows the player's streak, XP level, personal best and new badges.
+- `GameLauncher` `practiceMode` adds a Practice switch to the intro card; practice games say "Practice, not ranked" and skip boards and progress.
+- "How to play" on the intro card of the eight two-player games: a few steps beside a practice board (`howToPlay`, default true). New `HowToPlay`, `guideFor` and `labels.guides` for your own wording.
+
+**Animation and sound**
+
+- Pieces drop in, kings get their crown with a bounce, cards slide onto the Whot pile and seeds ripple round Ayo and Tsoro (web and phone). Players turn animations on or off from the intro card or the pause screen; the choice is kept per player (provider `playerKey`), and until a player chooses, the device's reduce motion setting decides. A host's `reduceMotion` still wins.
+- Optional board sounds (sowing, a move, a capture, a crowning, a card played, cards drawn): `webSoundFeedback({ boardSounds: true })` on the web and the WAV files in `@sagegames/react-native/sounds` with `soundPackFeedback`. Off unless you turn them on.
+
+**Choices and languages**
+
+- The intro card shows easy, medium and hard for every game against the computer unless you pass `gameOptions={false}`; `gameOptions` true adds the rule set and other choices.
+- 18 African language packs: French, Portuguese, Arabic, Swahili, Hausa, Yoruba, Igbo, Nigerian Pidgin, Amharic, Somali, Oromo, Kinyarwanda, Zulu, Xhosa, Shona, Akan (Twi), Wolof and Lingala. Each is hidden until a native speaker has checked it: `availableLanguages()` lists reviewed packs, and `labelsFor(locale, { preview: true })` returns an unreviewed one. Arabic lays the screens out right to left while boards stay left to right, and the font stack covers Ge'ez and Arabic script. See [Languages](docs/SDK_REFERENCE.md#languages).
+- The remaining English screen reader text (pits, pieces, squares, cells, cards) moved into labels, and labels can hold plural forms for counts.
+- Two new quiz packs, Africa and Nigeria, 36 questions each, picked with `config.pack`. The world bank stays the default.
+
+**Smaller and steadier**
+
+- Every package also builds as ES modules with `sideEffects: false`, so bundlers drop the games an app doesn't import. Each game has its own entry (`@sagegames/react/plugins/<game>`), and the provider's `lazyGames` loads a game's code when a player opens it.
+- Results saved while offline are all sent when the provider mounts, not only when that game is reopened.
+- The catalogue can be narrowed to African board games, cards, word, puzzle or quiz games. React Native draws the Game Tiles pictures when the app has `react-native-svg`.
 
 **Plays well on every screen**
 

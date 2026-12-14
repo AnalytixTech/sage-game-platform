@@ -16,7 +16,9 @@
 | `themeOverrides` | `PartialTheme` | Deep overrides on top of `theme`. |
 | `labels` | `Partial<SageLabels>` | Rewording and translations. |
 | `feedback` | `FeedbackAdapter` | Haptics and sounds, e.g. `expoHapticsFeedback(Haptics)`. |
-| `reduceMotion` | `boolean` | Force motion off (`true`) or on (`false`); default follows the OS. |
+| `reduceMotion` | `boolean` | Force motion off (`true`) or on (`false`) for everyone. Without it, each player's own choice applies, then the OS setting. |
+| `playerKey` | `string` | Who is playing on this device (your user id), so each player's animations choice is kept apart in `pendingStore`. |
+| `lazyGames` | `Record<string, () => Promise<GamePlugin>>` | Games whose code loads when a player opens them, e.g. `{ game_draughts_001: () => import('@sagegames/react/plugins/draughts').then((m) => m.default) }`. |
 | `components` | `Partial<SlotComponents>` | Replace `Button`, `IntroCard`, `ResultHero`, `LeaderboardRow`, `Countdown`, `WordDefinition`. |
 | `slotStyles` | `SlotStyles` | Extra styles for named parts. |
 | `pendingStore` | `PendingStore` | AsyncStorage / localStorage, keeps unsent results across restarts. |
@@ -27,7 +29,10 @@
 
 | Component | Props |
 | --- | --- |
-| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions`, `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url(challenge), text? }`: "Challenge a friend" on the result screen), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
+| `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
+| `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
 | `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
 | `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `stat`, `status`, `verifying`, `onContinue`, `render` |
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
@@ -66,6 +71,7 @@ When a game ends (completed, time up or quit) the finished board stays on screen
 | --- | --- |
 | `useSage()` | `{ theme, labels, plugins, client, feedback, … }` |
 | `useLauncher(options)` | The launcher's state machine, for a fully custom launcher UI. Also returns `view` (the phase, or `'review'`) and `review { reason, verifying, continue }` |
+| `useTurnGame({ seat \| getSeat \| watchToken, onFinished })` | Play a friend: `{ state, plugin, me, opponent, … }` with moves, resign, rematch and reactions, for your own screen |
 | `useMatch({ seat \| getSeat })` | `{ state, me, plugin, view, review, secondsToStart, ready, forfeit, retry }` |
 | `useLeaderboard(session, { scope, limit })` | `{ board, loading, error }` |
 | `useGames({ category })` | The catalog |
@@ -102,10 +108,11 @@ See the [design guide](DESIGN_GUIDE.md) for every token.
 | `FeedbackAdapter` | `{ haptic?(kind), sound?(kind) }` |
 | `expoHapticsFeedback(Haptics)` | Adapter for `expo-haptics` |
 | `webVibrationFeedback()` | Adapter for the browser vibration API |
-| `webSoundFeedback({ volume, enabled })` | Short tones made with Web Audio, no files to load. Off unless you pass it; `enabled()` is read on every sound, so a mute switch works at once |
+| `webSoundFeedback({ volume, enabled, boardSounds })` | Short tones made with Web Audio, no files to load. Off unless you pass it; `enabled()` is read on every sound, so a mute switch works at once. `boardSounds: true` adds the board game sounds |
+| `soundPackFeedback({ sounds, createPlayer, volume })` | Plays your own sound files. On React Native, `@sagegames/react-native/sounds` has a WAV for each board sound, made by a script, so there is nothing to license |
 | `combineFeedback(...adapters)` | Use several adapters together, e.g. `combineFeedback(webVibrationFeedback(), webSoundFeedback())` |
 
-Kinds: `tap`, `success`, `warning`, `error`, `celebrate`.
+Kinds: `tap`, `success`, `warning`, `error`, `celebrate`. Board games also name their moments: `sow`, `move`, `capture`, `crown`, `card`, `deal`.
 
 On React Native, play sounds from your own adapter's `sound(kind)` with any audio library (for example `expo-audio`), and pass it with `combineFeedback(expoHapticsFeedback(Haptics), yourSoundAdapter)`. Browsers only start audio after the player's first tap, so the very first web sound may be skipped.
 
@@ -136,3 +143,21 @@ Keys are ignored while the player types in a field or a dialog is open. A tap on
 ## Labels
 
 Every user-facing string is in `defaultLabels`. Override any of them with the provider's `labels` prop.
+
+Labels with a count can hold plural forms, picked by `labels.locale`: `'{n, plural, one {# piece} other {# pieces}}'`. `labels.guides` rewords the How to play guides per game.
+
+### Languages
+
+The SDK ships 18 African language packs: French (`fr`), Portuguese (`pt`), Arabic (`ar`), Swahili (`sw`), Hausa (`ha`), Yoruba (`yo`), Igbo (`ig`), Nigerian Pidgin (`pcm`), Amharic (`am`), Somali (`so`), Oromo (`om`), Kinyarwanda (`rw`), Zulu (`zu`), Xhosa (`xh`), Shona (`sn`), Akan (`ak`), Wolof (`wo`) and Lingala (`ln`).
+
+```tsx
+import { availableLanguages, labelsFor } from '@sagegames/react';
+
+availableLanguages();                    // packs a native speaker has checked
+availableLanguages({ preview: true });   // every pack, with reviewed true or false
+<SageGameProvider labels={labelsFor('yo', { preview: true })} … />
+```
+
+- Each pack is hidden until a native speaker has checked it: `labelsFor` returns an unreviewed pack only with `{ preview: true }`, and `{}` otherwise. Packs translate the core labels; anything a pack doesn't cover, such as the How to play steps, stays in English. `missingLabels(locale, defaultLabels)` lists what is left.
+- Arabic lays the screens out right to left, while the game boards stay left to right.
+- The built-in font stack covers Arabic script and Ge'ez (Amharic). With your own theme font, the script fonts are added after it; `scriptFontsFor(locale)` names them.
