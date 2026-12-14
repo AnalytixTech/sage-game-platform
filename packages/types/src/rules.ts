@@ -64,6 +64,31 @@ export interface RulesOption {
   presets?: boolean;
 }
 
+/** A seat in a two-person game (Play a friend): 0 moves first. */
+export type Seat = 0 | 1;
+
+/**
+ * Two-person play (Play a friend). The solo rules already play "you" against the computer; for two
+ * people the server keeps one state oriented to seat 0 and turns it round for seat 1, so each
+ * player sees the board from their own side and the solo views draw it unchanged.
+ */
+export interface VersusRules<TState, TAction extends RulesAction> {
+  /**
+   * The move of the player the state is oriented to ("you"), without the computer's reply.
+   * Null when the move is illegal. `turnOver` false means the same player moves again (a capture
+   * chain, a Whot "hold on").
+   */
+  ply(state: TState, action: TAction): { state: TState; turnOver: boolean } | null;
+  /** The same position seen from the other seat: "you" and the opponent swap. flip(flip(s)) equals s. */
+  flip(state: TState): TState;
+  /** From the oriented player's side; null while the game goes on. */
+  outcome(state: TState): 'win' | 'loss' | 'draw' | null;
+  /** What the oriented player may see. Defaults to the rules' view. */
+  hide?(state: TState): TState;
+  /** Config values two-person play always uses, over the host's (Whot deals two hands). */
+  config?: Readonly<Record<string, unknown>>;
+}
+
 export interface GameRules<TConfig, TState, TAction extends RulesAction, TResult> {
   gameId: string;
   rulesVersion: number;
@@ -116,6 +141,15 @@ export interface GameRules<TConfig, TState, TAction extends RulesAction, TResult
    * server holds the hidden state, are always ranked.
    */
   soloRanked?: boolean;
+
+  /** Two-person play (Play a friend); games without it are solo or race only. */
+  versus?: VersusRules<TState, TAction>;
+
+  /**
+   * Set puzzle positions for the daily challenge on board games: each is a config the game accepts
+   * (an opening, a midgame), picked by the day's seed so every player gets the same one.
+   */
+  dailyConfigs?: ReadonlyArray<Record<string, unknown>>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

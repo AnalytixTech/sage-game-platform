@@ -6,3 +6,4 @@ export * from './replay';
 export * from './util';
 export * from './options';
 export * from './art';
+export * from './versus';

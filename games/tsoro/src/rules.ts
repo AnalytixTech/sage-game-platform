@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const TSORO4_GAME_ID = 'game_tsoro_001';
 
@@ -303,6 +303,25 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const hole = action.payload.hole;
+      if (!tsoro4Moves(state.holes, 0).includes(hole)) return null;
+      const next = ply({ ...state, moves: state.moves + 1 }, 0, hole);
+      // Both players' moves count here, so the limit is twice the solo one.
+      return { state: !next.over && next.plies >= TSORO4_MAX_MOVES * 2 ? settle(next) : next, turnOver: true };
+    },
+    flip: (state) => ({
+      ...state,
+      holes: [state.holes[1], state.holes[0]],
+      captured: [state.captured[1], state.captured[0]],
+      lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+      outcome: flipOutcome(state.outcome),
+    }),
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
 
 /** The holes the player may sow from now (empty when the game is over). */

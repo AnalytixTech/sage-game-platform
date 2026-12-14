@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const DARA_GAME_ID = 'game_dara_001';
 
@@ -384,9 +384,44 @@ export const daraRules: GameRules<DaraConfig, DaraState, DaraAction, DaraResult>
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const path = action.payload.path;
+      if (!daraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
+      if (next.over) return { state: next, turnOver: true };
+      if (next.placed[0] === DARA_PIECES && next.placed[1] === DARA_PIECES) {
+        // Positions are kept with whose turn it is: O when the opponent is to move.
+        const key = `O${positionKey(next.board)}`;
+        const repeats = next.seen.filter((k) => k === key).length;
+        next = { ...next, seen: [...next.seen, key] };
+        if (repeats >= 2) next = { ...next, over: true, outcome: 'draw', endReason: 'repetition' };
+      }
+      if (!next.over && next.plies >= DARA_MAX_MOVES * 2) next = { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+      return { state: next, turnOver: true };
+    },
+    flip: flipDara,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight points. */
+/** The game from the other player's side: the colours swap. */
+export function flipDara(state: DaraState): DaraState {
+  const flipKey = (k: string) => k.replace(/[02OY]/g, (ch) => ({ '0': '2', '2': '0', O: 'Y', Y: 'O' })[ch] as string);
+  return {
+    ...state,
+    board: state.board.map((c) => (c === 0 ? 0 : -c)) as DaraCell[],
+    placed: [state.placed[1], state.placed[0]],
+    captured: [state.captured[1], state.captured[0]],
+    seen: state.seen.map(flipKey),
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
+
 export function daraPlayerMoves(state: DaraState): DaraPath[] {
   return state.over ? [] : daraMoves(state.board, state.placed, 1);
 }

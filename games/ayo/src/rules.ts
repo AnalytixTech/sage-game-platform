@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const AYO_GAME_ID = 'game_ayo_001';
 
@@ -314,7 +314,29 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const { pit } = action.payload;
+      if (!legalMoves({ pits: state.pits, stores: state.stores, toMove: 0 }).includes(pit)) return null;
+      return { state: ply({ ...state, moves: state.moves + 1 }, 0, pit), turnOver: true };
+    },
+    flip: flipAyo,
+    outcome: (state) => (state.over ? state.outcome ?? null : null),
+  },
 };
+
+/** The board from the other row's side: rows swap, stores swap, "you" and the opponent swap. */
+export function flipAyo(state: AyoState): AyoState {
+  return {
+    ...state,
+    pits: state.pits.map((_, i) => state.pits[(i + 6) % AYO_PITS]),
+    stores: [state.stores[1], state.stores[0]],
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by), pit: (m.pit + 6) % AYO_PITS })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** Which of the player's pits (0..5) can be sown now; the views use it to enable buttons. */
 export function ayoPlayablePits(state: AyoState): number[] {

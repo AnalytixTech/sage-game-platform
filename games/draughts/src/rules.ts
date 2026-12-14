@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const DRAUGHTS_GAME_ID = 'game_draughts_001';
 
@@ -540,7 +540,32 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const key = moveKey(action.payload);
+      const move = legalMoves(state.board, state.size, 1, DRAUGHTS_RULES[state.rules]).find((m) => moveKey(m) === key);
+      if (!move) return null;
+      return { state: ply({ ...state, moves: state.moves + 1 }, 1, move), turnOver: true };
+    },
+    flip: flipDraughts,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/** The board turned round for the other player: squares rotate half a turn and the colours swap. */
+export function flipDraughts(state: DraughtsState): DraughtsState {
+  const last = state.board.length - 1;
+  const sq = (i: number) => last - i;
+  return {
+    ...state,
+    board: state.board.map((_, i) => (state.board[sq(i)] === 0 ? 0 : -state.board[sq(i)]) as DraughtsPiece),
+    captured: [state.captured[1], state.captured[0]],
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by), from: sq(m.from), path: m.path.map(sq), captured: m.captured.map(sq) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight squares. */
 export function draughtsPlayerMoves(state: DraughtsState): DraughtsMove[] {

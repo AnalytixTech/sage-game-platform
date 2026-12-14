@@ -467,4 +467,44 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
     hands: state.hands.map((h, i) => (i === 0 ? h.slice() : h.map(() => -1))),
     stock: state.stock.map(() => -1),
   }),
+
+  versus: {
+    config: { opponents: 1 },
+    ply(state, action) {
+      if (state.over || state.turn !== 0 || state.opponents !== 1) return null;
+      let next: WhotState;
+      if (action.type === 'DRAW') {
+        next = goToMarket(state, 0);
+      } else {
+        const { card, call } = action.payload as { card: number; call?: WhotSuit };
+        if (!state.hands[0].includes(card) || !canPlay(state, card)) return null;
+        if (WHOT_DECK[card].shape === 'whot' && !call) return null;
+        next = playCard(state, 0, card, call);
+      }
+      next = { ...next, moves: state.moves + 1 };
+      // Both players' moves count here, so the limit is twice the solo one.
+      if (!next.over && next.moves >= WHOT_MAX_MOVES * 2) next = tender(next);
+      // Hold on, Suspension and General Market (with two players) give the same player another go.
+      return { state: next, turnOver: next.over || next.turn !== 0 };
+    },
+    flip: flipWhot,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/** Two players: the game from the other player's side, their hand first. */
+export function flipWhot(state: WhotState): WhotState {
+  const swap = (p: number) => (p === 0 ? 1 : p === 1 ? 0 : p);
+  const hands = [state.hands[1], state.hands[0]];
+  const outcome = state.outcome === 'win' ? 'loss' : state.outcome === 'loss' ? 'win' : state.outcome;
+  const known = !hands[1].includes(-1);
+  return {
+    ...state,
+    hands,
+    turn: swap(state.turn),
+    log: state.log.map((e) => ({ ...e, by: swap(e.by) })),
+    winner: state.winner === undefined ? undefined : swap(state.winner),
+    outcome,
+    opponentPoints: state.over && outcome === 'win' && known ? handPoints(hands[1]) : state.over ? 0 : state.opponentPoints,
+  };
+}

@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const TSORO_YEMATATU_GAME_ID = 'game_tsoro_yematatu_001';
 
@@ -312,6 +312,34 @@ export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction,
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      const path = action.payload.path;
+      if (!tsoroMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
+      if (next.over) return { state: next, turnOver: true };
+      if (next.placed[0] === TSORO_PIECES && next.placed[1] === TSORO_PIECES) {
+        // Positions are kept with whose turn it is: O when the opponent is to move.
+        const key = `O${positionKey(next.board)}`;
+        const repeats = next.seen.filter((k) => k === key).length;
+        next = { ...next, seen: [...next.seen, key] };
+        if (repeats >= 2) return { state: { ...next, over: true, outcome: 'draw', endReason: 'repetition' }, turnOver: true };
+      }
+      if (next.plies >= TSORO_MAX_MOVES * 2) next = { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+      return { state: next, turnOver: true };
+    },
+    flip: (state) => ({
+      ...state,
+      board: state.board.map((c) => (c === 0 ? 0 : -c)) as TsoroCell[],
+      placed: [state.placed[1], state.placed[0]],
+      seen: state.seen.map((k) => k.replace(/[02OY]/g, (ch) => ({ '0': '2', '2': '0', O: 'Y', Y: 'O' })[ch] as string)),
+      lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+      outcome: flipOutcome(state.outcome),
+    }),
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight points. */

@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
 
 export const FANORONA_GAME_ID = 'game_fanorona_001';
 
@@ -403,7 +403,55 @@ export const fanoronaRules: GameRules<FanoronaConfig, FanoronaState, FanoronaAct
 
   // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
   view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      if (action.type === 'STOP') return state.chain ? { state: endVersusTurn(state), turnOver: true } : null;
+      const s = fanoronaSteps(state.board, 1, state.chain).find((x) => sameStep(x.path, action.payload.path));
+      if (!s) return null;
+      // The game's very first move takes one capture only.
+      const first = state.plies === 0;
+      const next = logStep(state.chain ? state : { ...state, moves: state.moves + 1 }, s, 'you');
+      if (s.taken.length === 0 || first) return { state: endVersusTurn(next), turnOver: true };
+      const chain: FanoronaChain = {
+        at: s.path[1],
+        dir: s.dir,
+        visited: state.chain ? [...state.chain.visited, s.path[1]] : [s.path[0], s.path[1]],
+      };
+      if (count(next.board, -1) > 0 && fanoronaSteps(next.board, 1, chain).length > 0) return { state: { ...next, chain }, turnOver: false };
+      return { state: endVersusTurn(next), turnOver: true };
+    },
+    flip: flipFanorona,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/**
+ * Two people: a turn ends and the game checks for an end. Turns of both players count here, so
+ * the quiet-play and length limits are twice the solo ones (which count only your turns).
+ */
+function endVersusTurn(state: FanoronaState): FanoronaState {
+  const next: FanoronaState = { ...state, chain: null };
+  if (count(next.board, -1) === 0) return { ...next, over: true, outcome: 'win', endReason: 'no_pieces' };
+  if (fanoronaSteps(next.board, -1).length === 0) return { ...next, over: true, outcome: 'win', endReason: 'no_moves' };
+  if (next.moves - next.lastCapture >= FANO_QUIET_MOVES * 2) return { ...next, over: true, outcome: 'draw', endReason: 'no_captures' };
+  if (next.moves >= FANO_MAX_MOVES * 2) return { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+  return next;
+}
+
+/** The board turned half round for the other player: points rotate, colours and step directions swap. */
+export function flipFanorona(state: FanoronaState): FanoronaState {
+  const pt = (p: number) => FANO_POINTS - 1 - p;
+  return {
+    ...state,
+    board: state.board.map((_, p) => (state.board[pt(p)] === 0 ? 0 : -state.board[pt(p)])) as FanoronaCell[],
+    captured: [state.captured[1], state.captured[0]],
+    chain: state.chain && { at: pt(state.chain.at), dir: opposite(state.chain.dir), visited: state.chain.visited.map(pt) },
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by), from: pt(m.from), to: pt(m.to), taken: m.taken.map(pt) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** The steps you may tap now (empty when the game is over). */
 export function fanoronaPlayerMoves(state: FanoronaState): FanoronaPath[] {
