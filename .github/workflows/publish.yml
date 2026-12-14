@@ -1,12 +1,11 @@
 name: Publish NPM Packages
 
-# Publishes on every push to main (a merged PR), on version tags (e.g. v2.1.0), and on demand from
-# the Actions tab. Only versions that aren't on npm yet are published, so a merge publishes exactly
-# the packages whose version was bumped, and nothing otherwise.
+# Publishes on version tags (e.g. v2.1.0) and on demand from the Actions tab, not on every merge:
+# CI has already built and tested main, so a merge no longer pays for a second full build. To
+# release, bump the versions, merge, then push a tag (git tag v2.1.0 && git push origin v2.1.0).
+# Only versions that aren't on npm yet are published; versions already there are skipped.
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
   workflow_dispatch:

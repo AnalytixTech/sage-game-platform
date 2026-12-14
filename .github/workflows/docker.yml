@@ -7,9 +7,26 @@ name: Docker
 
 on:
   pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - '**/README.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - '**/README.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+
+# A new push to a pull request cancels its older run. Runs on main and tags are never cancelled.
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

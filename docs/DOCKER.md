@@ -157,7 +157,9 @@ Every merge to `main` goes through the following:
 
    If the new version doesn't become healthy, the previous image is started again and the run fails. The last 3 images are kept for rollback.
 
-The same merge publishes any bumped package versions to npm (the **Publish NPM Packages** workflow).
+Packages are published to npm from a version tag, not from every merge: bump the versions, merge, then push a tag such as `v2.1.0` (the **Publish NPM Packages** workflow). Only versions that aren't on npm yet are published.
+
+To keep GitHub Actions use low, a new push to a pull request cancels that pull request's older runs, and changes that only touch `README.md`, `CHANGELOG.md` or `LICENSE` skip CI and Docker.
 
 **The deploy key can only deploy.** It's a dedicated key whose `authorized_keys` entry forces `/usr/local/bin/sagegames-deploy`, a copy of `deploy/remote-deploy.sh` installed on the server. It has no shell, port forwarding or agent forwarding. When `remote-deploy.sh` changes, reinstall it by hand (it isn't updated automatically, so a commit can't change what the key is allowed to do):
 
