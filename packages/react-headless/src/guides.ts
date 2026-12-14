@@ -45,6 +45,7 @@ const AFRICAN_GUIDES: Record<string, GameGuide> = {
     ruleSets: {
       ayo: { title: 'Ayo Olopon', text: 'The Yoruba rules: a move may capture every seed the other player has left.' },
       oware: { title: 'Oware (Abapa)', text: 'The Akan rules: a move that would take every seed from the other player’s row captures nothing, so you leave them something to play.' },
+      store: { title: 'Six-pit store', text: 'Each player also has a store: yours is at your right-hand end. Sowing drops a seed in your own store as it passes and skips the other player’s. If your last seed lands in your store, play again. If it lands in an empty pit on your side, take it and every seed in the pit facing it. When either row runs out, each player banks the seeds left on their own row and the bigger store wins. The feeding, skipping and row-capture switches don’t apply here.' },
     },
   },
   game_draughts_001: {
