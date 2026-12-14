@@ -27,6 +27,8 @@ COPY examples ./examples
 COPY docs ./docs
 COPY CHANGELOG.md README.md ./
 COPY deploy/assemble-runtime.sh ./deploy/
+# The build script and source aliases (ES module builds; the portal's Vite config).
+COPY tools/build ./tools/build
 
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --include=dev --legacy-peer-deps
