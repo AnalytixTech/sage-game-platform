@@ -54,7 +54,8 @@ const message = (err: unknown) => (err instanceof Error ? err.message : 'Somethi
 
 export type AuthMode = 'signin' | 'signup' | 'forgot';
 
-export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) {
+/** `after` is where to go once signed in, such as back to a team invite link. */
+export function AuthPage({ mode: initialMode = 'signin', after = '/', notice: intro }: { mode?: AuthMode; after?: string; notice?: string }) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +63,7 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(intro ?? null);
   const [unverified, setUnverified] = useState(false);
 
   useEffect(() => setMode(initialMode), [initialMode]);
@@ -87,7 +88,7 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
     try {
       if (mode === 'signin') {
         await auth.signIn(email, password);
-        navigate('/', { replace: true });
+        navigate(after, { replace: true });
       } else if (mode === 'signup') {
         await auth.signUp(email, password);
         setNotice(`We sent a confirmation link to ${email}. Open it to activate your account.`);

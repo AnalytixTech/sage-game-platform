@@ -2,6 +2,7 @@ import { lazy, ReactNode, Suspense, useEffect, useState } from 'react';
 import { api, AppSummary, auth, init, onAuthChange, PortalConfig, PortalUser } from './api';
 import { AccountPage, AuthPage, AuthMode, ResetPasswordPage, VerifyEmailPage } from './pages/Auth';
 import { AppsPage } from './pages/Apps';
+import { AcceptInvitePage } from './pages/Invite';
 import { AppDetailPage, SECTIONS } from './pages/AppDetail';
 import { Link, useRoute } from './router';
 import { Avatar, BrandLockup, BrandMark, Icon, Skeleton, ToastProvider } from './ui';
@@ -69,6 +70,14 @@ export function App() {
   }
 
   if (!user) {
+    if (route[0] === 'invite') {
+      return (
+        <AuthPage
+          after={`/invite${window.location.search}`}
+          notice="Sign in with the email address the invite was sent to. New here? Create an account with that address, confirm it, then open the invite link again."
+        />
+      );
+    }
     const mode: AuthMode = route[0] === 'signup' ? 'signup' : route[0] === 'forgot-password' ? 'forgot' : 'signin';
     return <AuthPage mode={mode} />;
   }
@@ -76,7 +85,11 @@ export function App() {
   const appId = route[0] === 'apps' ? route[1] : undefined;
   const section = route[2] ?? 'overview';
   const page =
-    route[0] === 'account' ? <AccountPage /> : appId !== undefined ? <AppDetailPage appId={appId} section={section} config={config!} /> : <AppsPage />;
+    route[0] === 'account' ? (
+      <AccountPage />
+    ) : route[0] === 'invite' ? (
+      <AcceptInvitePage email={user.email} />
+    ) : appId !== undefined ? <AppDetailPage appId={appId} section={section} config={config!} email={user.email} /> : <AppsPage />;
 
   return (
     <ToastProvider>

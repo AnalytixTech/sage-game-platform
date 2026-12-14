@@ -1,10 +1,12 @@
 import { FormEvent, lazy, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
-import { api, ApiKey, AppSummary, Game, json, listGames, PortalConfig, RecentResult, UsageDay, WebhookInfo } from '../api';
+import { api, ApiKey, AppSummary, Game, json, listGames, PortalConfig, RecentResult, UsageDay, UsageReport, WebhookInfo } from '../api';
 import { Link, navigate } from '../router';
 import { gameName } from '../games';
 import { CopyButton, EmptyState, GameTile, Icon, IconName, Modal, Skeleton, Sparkline, useToast } from '../ui';
 import { GamePicker } from './Apps';
 import { QuizBanksTab } from './QuizBanks';
+import { TeamTab } from './Team';
+import { PlayerChoicesSection } from './PlayerChoices';
 
 const DesignStudio = lazy(() => import('./DesignStudio'));
 
@@ -15,6 +17,7 @@ export const SECTIONS: [id: string, label: string, icon: IconName][] = [
   ['webhook', 'Webhook', 'webhook'],
   ['quiz', 'Quiz banks', 'quiz'],
   ['design', 'Design', 'palette'],
+  ['team', 'Team', 'team'],
   ['usage', 'Usage', 'chart'],
   ['settings', 'Settings', 'settings'],
 ];
@@ -36,7 +39,7 @@ function Help({ children, doc }: { children: ReactNode; doc: string }) {
   );
 }
 
-export function AppDetailPage({ appId, section, config }: { appId: string; section: string; config: PortalConfig }) {
+export function AppDetailPage({ appId, section, config, email }: { appId: string; section: string; config: PortalConfig; email: string }) {
   const [app, setApp] = useState<AppWithKeys | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +87,7 @@ export function AppDetailPage({ appId, section, config }: { appId: string; secti
           <DesignStudio appId={appId} gameIds={app.gameIds} />
         </Suspense>
       )}
+      {current[0] === 'team' && <TeamTab app={app} myEmail={email} />}
       {current[0] === 'usage' && <UsageTab appId={appId} />}
       {current[0] === 'settings' && <SettingsTab app={app} onChange={reload} />}
     </div>
@@ -364,6 +368,7 @@ function GamesTab({ app, onChange }: { app: AppSummary; onChange: () => void }) 
         <span className="muted small">{changed ? 'Unsaved changes' : 'All changes saved'}</span>
         <button className="primary" onClick={save} disabled={!changed}>Save games</button>
       </div>
+      <PlayerChoicesSection appId={app.id} gameIds={app.gameIds} />
     </div>
   );
 }
@@ -472,12 +477,13 @@ function WebhookTab({ appId }: { appId: string }) {
 // ---------------------------------------------------------------- usage
 
 function UsageTab({ appId }: { appId: string }) {
-  const [days, setDays] = useState<UsageDay[] | null>(null);
+  const [report, setReport] = useState<UsageReport | null>(null);
   useEffect(() => {
-    api<{ daily: UsageDay[] }>(`/apps/${appId}/usage?days=30`).then((u) => setDays(u.daily));
+    api<UsageReport>(`/apps/${appId}/usage?days=30`).then(setReport);
   }, [appId]);
-  if (!days) return <Skeleton lines={6} />;
-  if (days.length === 0) {
+  if (!report) return <Skeleton lines={6} />;
+  const days = report.daily;
+  if (days.length === 0 && report.v1.calls === 0) {
     return (
       <EmptyState icon="chart" title="No sessions yet">
         <p className="muted" style={{ margin: 0 }}>Usage appears here once your backend starts sessions.</p>
@@ -538,11 +544,134 @@ function UsageTab({ appId }: { appId: string }) {
           </tbody>
         </table>
       </div>
+      <UsageBreakdown report={report} />
     </div>
   );
 }
 
+const pct = (rate: number | null) => (rate === null ? '-' : `${Math.round(rate * 100)}%`);
+
+/** Per-game and per-variant counts, and calls still made to the old v1 API. */
+function UsageBreakdown({ report }: { report: UsageReport }) {
+  const games = report.games.slice().sort((a, b) => b.started - a.started);
+  const variants = report.variants.filter((v) => v.variant).sort((a, b) => b.started - a.started);
+  return (
+    <>
+      {games.length > 0 && (
+        <div className="stack">
+          <h2>By game</h2>
+          <p className="muted small" style={{ margin: 0 }}>Started counts games a player actually began. Completion is finished games out of started ones.</p>
+          <div className="table-wrap cards">
+            <table>
+              <thead><tr><th>Game</th><th>Started</th><th>Completed</th><th>Completion</th><th>Players</th></tr></thead>
+              <tbody>
+                {games.map((g) => (
+                  <tr key={g.gameId}>
+                    <td data-label="Game"><span className="row" style={{ gap: 8 }}><GameTile gameId={g.gameId} size={24} />{gameName(g.gameId)}</span></td>
+                    <td data-label="Started">{g.started}</td>
+                    <td data-label="Completed">{g.completed}</td>
+                    <td data-label="Completion">{pct(g.completionRate)}</td>
+                    <td data-label="Players">{g.players}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {variants.length > 0 && (
+        <div className="stack">
+          <h2>By variant</h2>
+          <div className="table-wrap cards">
+            <table>
+              <thead><tr><th>Game</th><th>Variant</th><th>Started</th><th>Completion</th></tr></thead>
+              <tbody>
+                {variants.map((v) => (
+                  <tr key={`${v.gameId}:${v.variant}`}>
+                    <td data-label="Game">{gameName(v.gameId)}</td>
+                    <td data-label="Variant"><code>{v.variant}</code></td>
+                    <td data-label="Started">{v.started}</td>
+                    <td data-label="Completion">{pct(v.completionRate)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {report.v1.calls > 0 && (
+        <div className="card stack">
+          <div className="card-head">
+            <h2>Old v1 API calls</h2>
+            {report.v1.sunsetDate && <span className="badge pending">Ends {report.v1.sunsetDate}</span>}
+          </div>
+          <p style={{ margin: 0 }}>
+            Your backend called the v1 API {report.v1.calls} {report.v1.calls === 1 ? 'time' : 'times'} in the last {report.days} days.
+            {report.v1.sunsetDate ? ` v1 stops answering on ${report.v1.sunsetDate}.` : ''} Move these calls to v2 before then.
+          </p>
+          <div className="table-wrap cards">
+            <table>
+              <thead><tr><th>Route</th><th>Calls</th><th>Last call</th></tr></thead>
+              <tbody>
+                {report.v1.routes.map((r) => (
+                  <tr key={r.route}>
+                    <td data-label="Route"><code>{r.route}</code></td>
+                    <td data-label="Calls">{r.calls}</td>
+                    <td data-label="Last call">{fmt(r.lastCalledAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Help doc="developer-guide">v1 scores are stored unverified and never ranked, so v2 is the only way onto your leaderboards.</Help>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- settings
+
+/** Every IANA zone the browser knows, with the app's current one kept even if the browser lacks it. */
+export function timeZoneList(current: string): string[] {
+  const intl = Intl as unknown as { supportedValuesOf?: (key: 'timeZone') => string[] };
+  const zones = intl.supportedValuesOf?.('timeZone') ?? ['UTC', 'Africa/Lagos', 'Africa/Nairobi', 'Africa/Johannesburg', 'Africa/Cairo', 'Africa/Accra', 'Europe/London'];
+  return zones.includes(current) ? zones : [current, ...zones];
+}
+
+function TimeZoneForm({ app, onChange }: { app: AppSummary; onChange: () => void }) {
+  const [zone, setZone] = useState(app.timeZone);
+  const toast = useToast();
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api(`/apps/${app.id}`, { method: 'PATCH', body: json({ timeZone: zone }) });
+      toast('Time zone saved');
+      onChange();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not save', 'error');
+    }
+  };
+  return (
+    <form className="card stack" onSubmit={save}>
+      <h2>Time zone</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        Daily, weekly and monthly leaderboards start at midnight in this zone, and so does the daily challenge.
+      </p>
+      <div className="row wrap">
+        <label className="grow">
+          Zone
+          <select value={zone} onChange={(e) => setZone(e.target.value)}>
+            {timeZoneList(app.timeZone).map((z) => (
+              <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>
+            ))}
+          </select>
+        </label>
+        <button className="primary" disabled={zone === app.timeZone}>Save time zone</button>
+      </div>
+    </form>
+  );
+}
 
 function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void }) {
   const [name, setName] = useState(app.name);
@@ -579,6 +708,7 @@ function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void 
           App ID <code>{app.id}</code> <CopyButton text={app.id} />
         </div>
       </form>
+      <TimeZoneForm app={app} onChange={onChange} />
       <div className="card danger-zone stack">
         <h2>Delete this app</h2>
         <p style={{ margin: 0 }}>This revokes every key and deletes its sessions, results and leaderboards. It cannot be undone.</p>
