@@ -1,4 +1,5 @@
 export * from './theme';
+export * from './art';
 export * from './presets';
 export * from './color';
 export * from './feedback';

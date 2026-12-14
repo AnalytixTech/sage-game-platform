@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, json, QuizBank, QuizBankSummary } from '../api';
+import { EmptyState, Icon, Skeleton } from '../ui';
 import { BANK_ID, emptyRow, isBlank, MAX_QUESTIONS, problems, parsePastedRows, Row, toQuestion, toRow } from '../quizRows';
 
 
@@ -55,34 +56,44 @@ export function QuizBanksTab({ appId }: { appId: string }) {
         <code>{'"config": { "bankId": "<bank id>" }'}</code> and questions are drawn from the bank.
       </p>
       {error && <p className="error">{error}</p>}
-      <div>
-        <button className="primary" onClick={() => setEditing('new')}>New quiz bank</button>
+      <div className="row between">
+        <span className="muted small">{banks ? `${banks.length} ${banks.length === 1 ? 'bank' : 'banks'}` : ''}</span>
+        <button className="primary" onClick={() => setEditing('new')}>
+          <Icon name="plus" size={16} /> New quiz bank
+        </button>
       </div>
       {!banks ? (
-        <p className="muted">Loading…</p>
+        <Skeleton lines={3} />
+      ) : banks.length === 0 ? (
+        <EmptyState icon="quiz" title="No quiz banks yet">
+          <p className="muted" style={{ margin: 0 }}>Add your own questions, or paste them from a spreadsheet.</p>
+        </EmptyState>
       ) : (
-        <table>
-          <thead>
-            <tr><th>Bank id</th><th>Name</th><th>Questions</th><th>Updated</th><th /></tr>
-          </thead>
-          <tbody>
-            {banks.length === 0 && <tr><td colSpan={5} className="muted">No quiz banks yet.</td></tr>}
-            {banks.map((b) => (
-              <tr key={b.bankId}>
-                <td><code>{b.bankId}</code></td>
-                <td>{b.name || <span className="muted">-</span>}</td>
-                <td>{b.questionCount}</td>
-                <td>{new Date(b.updatedAt).toLocaleString()}</td>
-                <td className="right">
-                  <div className="row" style={{ justifyContent: 'flex-end' }}>
-                    <button className="ghost small" onClick={() => open(b.bankId)}>Edit</button>
-                    <button className="danger small" onClick={() => remove(b)}>Delete</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-wrap cards">
+          <table>
+            <thead>
+              <tr><th>Bank id</th><th>Name</th><th>Questions</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              {banks.map((b) => (
+                <tr key={b.bankId}>
+                  <td data-label="Bank id"><code>{b.bankId}</code></td>
+                  <td data-label="Name">{b.name || <span className="muted">-</span>}</td>
+                  <td data-label="Questions">{b.questionCount}</td>
+                  <td data-label="Updated" className="small">{new Date(b.updatedAt).toLocaleString()}</td>
+                  <td data-label="" className="right">
+                    <div className="row" style={{ justifyContent: 'flex-end' }}>
+                      <button className="ghost small" onClick={() => open(b.bankId)}>
+                        <Icon name="edit" size={14} /> Edit
+                      </button>
+                      <button className="danger small" onClick={() => remove(b)}>Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -142,9 +153,13 @@ function BankEditor({
 
   return (
     <form className="stack" onSubmit={save}>
-      <div>
-        <button type="button" className="link small" onClick={onDone}>← All quiz banks</button>
-        <h2>{bank ? `Edit ${bank.name || bank.bankId}` : 'New quiz bank'}</h2>
+      <div className="stack" style={{ gap: 6 }}>
+        <div>
+          <button type="button" className="link small" onClick={onDone}>
+            <Icon name="back" size={14} /> All quiz banks
+          </button>
+        </div>
+        <h2 style={{ fontSize: 22 }}>{bank ? `Edit ${bank.name || bank.bankId}` : 'New quiz bank'}</h2>
       </div>
 
       <div className="card row wrap">
@@ -172,7 +187,7 @@ function BankEditor({
       </details>
 
       {rows.map((r, i) => (
-        <div key={i} className="card question">
+        <div key={i} className="question">
           <span className="num">{i + 1}</span>
           <div className="fields">
             <label className="wide">
@@ -211,16 +226,19 @@ function BankEditor({
         </div>
       ))}
 
-      <div>
-        <button type="button" className="ghost" onClick={() => setRows((rs) => [...rs, emptyRow()])} disabled={rows.length >= MAX_QUESTIONS}>
-          Add question
-        </button>
-      </div>
+      <button type="button" className="ghost add-question" onClick={() => setRows((rs) => [...rs, emptyRow()])} disabled={rows.length >= MAX_QUESTIONS}>
+        <Icon name="plus" size={16} /> Add question
+      </button>
 
       {error && <p className="error">{error}</p>}
-      <div className="row">
-        <button className="primary" disabled={saving}>{saving ? 'Saving…' : `Save bank (${count} question${count === 1 ? '' : 's'})`}</button>
-        <button type="button" className="ghost" onClick={onDone}>Cancel</button>
+      <div className="save-bar">
+        <span className="muted small">
+          {count} question{count === 1 ? '' : 's'}
+        </span>
+        <div className="row">
+          <button type="button" className="ghost" onClick={onDone}>Cancel</button>
+          <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save bank'}</button>
+        </div>
       </div>
     </form>
   );

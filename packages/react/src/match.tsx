@@ -1,10 +1,11 @@
 import React, { CSSProperties, ReactNode, useEffect } from 'react';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, formatDuration, gameAccent, gameGlyph, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
+import { alpha, formatDuration, gameAccent, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
 import {
   Avatar,
   Body,
+  GameArt,
   Button,
   Card,
   Chip,
@@ -69,7 +70,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
         <Surface padded={false} elevation="lg" style={{ overflow: 'hidden' }}>
           <div style={row(12, { alignItems: 'center', padding: theme.spacing.lg, background: gradientCss([accent, mix(accent, c.surface, 0.55)]) })}>
             <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 28, flex: 'none' }}>
-              {plugin ? gameGlyph(plugin.rules.gameId) : '🎮'}
+              <GameArt gameId={plugin?.rules.gameId} size={32} />
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ color: '#fff', ...typeStyle(theme, theme.typography.title), fontSize: 22 }}>

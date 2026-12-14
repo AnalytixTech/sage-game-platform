@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { GAME_META } from '../games';
 
 // ---------------------------------------------------------------- icons
 
@@ -26,6 +27,19 @@ const PATHS: Record<string, string> = {
   external: 'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
   eyeOff: 'M17.9 17.9A10 10 0 0112 20c-7 0-11-8-11-8a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M14.1 14.1a3 3 0 11-4.2-4.2M1 1l22 22',
+  info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01',
+  chevron: 'M9 5l7 7-7 7',
+  chevronDown: 'M5 9l7 7 7-7',
+  back: 'M15 5l-7 7 7 7',
+  clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+  trophy: 'M8 4h8v5a4 4 0 01-8 0zM8 6H4a3 3 0 004 4M16 6h4a3 3 0 01-4 4M12 13v4M8 21h8M9 17h6v4H9z',
+  refresh: 'M20 12a8 8 0 11-2.3-5.7M20 4v5h-5',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  phone: 'M7 2h10v20H7zM11 18h2',
+  monitor: 'M2 4h20v13H2zM8 21h8M12 17v4',
+  download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+  edit: 'M4 20h4L19 9l-4-4L4 16z',
 };
 
 export type IconName = keyof typeof PATHS;
@@ -47,6 +61,49 @@ export function BrandMark() {
       <rect x="2" y="34" width="28" height="28" rx="8" fill="#f6b23c" />
       <rect x="34" y="34" width="28" height="28" rx="8" fill="#ef5b7b" />
     </svg>
+  );
+}
+
+/** The logo mark with the product name beside it. */
+export function BrandLockup({ sub = 'Developers' }: { sub?: string }) {
+  return (
+    <>
+      <span className="brand-mark"><BrandMark /></span>
+      <span className="brand-name">
+        <strong>SageGames</strong>
+        {sub && <small>{sub}</small>}
+      </span>
+    </>
+  );
+}
+
+/** A game's tile: its colour with its white line art. Unknown games get a plain tile with their initial. */
+export function GameTile({ gameId, size = 40, radius, title }: { gameId: string; size?: number; radius?: number; title?: string }) {
+  const meta = GAME_META[gameId];
+  const r = radius ?? Math.round(size * 0.28);
+  const art = Math.round(size * 0.66);
+  return (
+    <span
+      className="game-tile"
+      title={title}
+      style={{ width: size, height: size, borderRadius: r, background: meta ? `linear-gradient(140deg, ${meta.color}, ${meta.shade})` : 'var(--surface-3)' }}
+    >
+      {meta ? (
+        // A fixed drawing from games.ts, never user input.
+        <svg width={art} height={art} viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: meta.art }} />
+      ) : (
+        <span aria-hidden style={{ fontWeight: 700, fontSize: size * 0.4 }}>{(title ?? gameId).replace(/^game_/, '').slice(0, 1).toUpperCase()}</span>
+      )}
+    </span>
+  );
+}
+
+/** A round initial, for the signed-in account. */
+export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  return (
+    <span className="avatar" aria-hidden style={{ width: size, height: size, fontSize: size * 0.42 }}>
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -88,7 +145,21 @@ export const useToast = () => useContext(ToastContext);
 
 // ---------------------------------------------------------------- modal
 
-export function Modal({ open, onClose, title, children, dismissable = true }: { open: boolean; onClose: () => void; title: string; children: ReactNode; dismissable?: boolean }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  dismissable = true,
+  wide = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  dismissable?: boolean;
+  wide?: boolean;
+}) {
   const dialog = useRef<HTMLDivElement>(null);
   // Callers pass inline handlers, so read the latest ones from a ref: re-running the focus effect on
   // every parent render would yank focus out of the field being typed in.
@@ -109,7 +180,7 @@ export function Modal({ open, onClose, title, children, dismissable = true }: { 
   if (!open) return null;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => dismissable && e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={dialog}>
+      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={dialog}>
         <div className="row between">
           <h2>{title}</h2>
           {dismissable && (

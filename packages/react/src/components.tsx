@@ -7,7 +7,6 @@ import {
   formatClock,
   formatDuration,
   gameAccent,
-  gameGlyph,
   GameOption,
   GamePlugin,
   mix,
@@ -30,6 +29,7 @@ import {
   Button,
   Card,
   Chip,
+  GameArt,
   Confetti,
   CountUp,
   FadeSlide,
@@ -268,7 +268,7 @@ function IntroCard({
       <div style={{ position: 'relative', height: 150, display: 'grid', placeItems: 'center', background: gradientCss([accent, mix(accent, c.surface, 0.55)]) }}>
         <span aria-hidden style={{ position: 'absolute', top: 14, left: 20, fontSize: 18, color: 'rgba(255,255,255,.5)' }}>✦</span>
         <span aria-hidden style={{ position: 'absolute', bottom: 18, right: 26, fontSize: 26, color: 'rgba(255,255,255,.35)' }}>✦</span>
-        <div style={{ width: 84, height: 84, borderRadius: 26, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 46 }}>{gameGlyph(plugin.rules.gameId)}</div>
+        <div style={{ width: 84, height: 84, borderRadius: 26, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 46 }}><GameArt gameId={plugin.rules.gameId} size={54} /></div>
       </div>
       <div style={stack(theme.spacing.md, { padding: theme.spacing.lg })}>
         <Heading size={26}>{plugin.title}</Heading>
@@ -382,7 +382,7 @@ function PlayingView({
     renderHeader({ title: plugin.title, score: snap.score, elapsedMs: snap.elapsedMs, paused: snap.paused })
   ) : hideChrome ? null : (
     <div style={row(theme.spacing.sm, { alignItems: 'center', ...headerStyle })}>
-      <div style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: 20, background: gradientCss([accent, mix(accent, c.surface, 0.4)]) }}>{gameGlyph(plugin.rules.gameId)}</div>
+      <div style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: 20, background: gradientCss([accent, mix(accent, c.surface, 0.4)]) }}><GameArt gameId={plugin.rules.gameId} size={26} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ color: c.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...typeStyle(theme, theme.typography.heading), fontSize: 17 }}>{plugin.title}</div>
         <div style={{ ...row(6, { alignItems: 'center' }), color: c.textMuted, ...typeStyle(theme, theme.typography.caption) }}>
@@ -539,7 +539,7 @@ export function ResultView({
       ) : (
       <Surface gradient="hero" elevation="lg" style={stack(theme.spacing.sm, { position: 'relative', alignItems: 'center', textAlign: 'center', overflow: 'hidden', padding: `${theme.spacing.xl}px ${theme.spacing.lg}px`, ...heroStyle })}>
         <Confetti fire={fire} />
-        <div style={{ width: 64, height: 64, borderRadius: 22, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 34 }}>{top ? '🏆' : gameId ? gameGlyph(gameId) : '⭐'}</div>
+        <div style={{ width: 64, height: 64, borderRadius: 22, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 34 }}>{top ? '🏆' : gameId ? <GameArt gameId={gameId} size={40} /> : '⭐'}</div>
         <div style={{ color: alpha(c.onPrimary, 0.85), ...typeStyle(theme, theme.typography.body) }}>{title}</div>
         <div style={{ color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase', ...typeStyle(theme, theme.typography.caption) }}>{labels.yourScore}</div>
         <CountUp value={result.score} style={{ color: c.onPrimary, ...typeStyle(theme, theme.typography.display), fontSize: 60, lineHeight: 1.05 }} />
@@ -624,7 +624,7 @@ export function GameCatalog({ onSelectGame, category }: { onSelectGame: (game: G
                 color: c.text,
               }}
             >
-              <div style={{ height: 92, display: 'grid', placeItems: 'center', fontSize: 40, background: gradientCss([accent, mix(accent, c.surface, 0.5)]) }}>{gameGlyph(g.id)}</div>
+              <div style={{ height: 92, display: 'grid', placeItems: 'center', fontSize: 40, background: gradientCss([accent, mix(accent, c.surface, 0.5)]) }}><GameArt gameId={g.id} size={52} /></div>
               <div style={stack(4, { padding: theme.spacing.md })}>
                 <span style={{ ...typeStyle(theme, theme.typography.heading), fontSize: 16 }}>{plugins.get(g.id)?.title ?? g.name}</span>
                 <span style={{ fontSize: 13, color: c.textMuted, ...font(theme, 'regular') }}>{g.description}</span>
