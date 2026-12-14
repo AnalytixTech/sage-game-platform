@@ -89,6 +89,11 @@ export function usePointPick(
     if (path.length === 0 && sources.size === 1 && live.length > 0 && live.every((m) => m.length > 1)) setPath([[...sources][0]]);
   }, [sources, live, path.length]);
 
+  // Keep the keyboard cursor on something you can play: after a move its point is often empty.
+  useEffect(() => {
+    if (path.length === 0 && sources.size > 0) setCursor((c) => (sources.has(c) ? c : [...sources][0]));
+  }, [sources, path.length]);
+
   const latest = useRef({ live, path, sources });
   latest.current = { live, path, sources };
 

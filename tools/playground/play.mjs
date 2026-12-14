@@ -567,8 +567,10 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   let state = fanoronaRules.init(SEED, fanoronaRules.parseConfig({}));
   const plain = (s) => fanoronaPlayerMoves(s).find((m) => m.length === 2);
   const first = plain(state);
+  // A piece with only one way to go moves on the first tap, so the second tap is only needed
+  // when the move is still open (a later tap would wait out the input lock and pick a piece up).
   await page.getByTestId(`fano-pt-${first[0]}`).click();
-  await page.getByTestId(`fano-pt-${first[1]}`).click();
+  if (/MOVES\s*0\b/i.test(await text())) await page.getByTestId(`fano-pt-${first[1]}`).click();
   state = fanoronaRules.reduce(state, { type: 'MOVE', payload: { path: first } }, 0);
   // A tap straight away lands inside the input lock and is ignored.
   const next = plain(state);
