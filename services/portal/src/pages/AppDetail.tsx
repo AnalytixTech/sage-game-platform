@@ -1,7 +1,8 @@
 import { FormEvent, lazy, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, ApiKey, AppSummary, Game, json, listGames, PortalConfig, RecentResult, UsageDay, WebhookInfo } from '../api';
 import { Link, navigate } from '../router';
-import { CopyButton, EmptyState, Icon, IconName, Modal, Skeleton, Sparkline, useToast } from '../ui';
+import { gameName } from '../games';
+import { CopyButton, EmptyState, GameTile, Icon, IconName, Modal, Skeleton, Sparkline, useToast } from '../ui';
 import { GamePicker } from './Apps';
 import { QuizBanksTab } from './QuizBanks';
 
@@ -26,10 +27,10 @@ type AppWithKeys = AppSummary & { keys: ApiKey[] };
 function Help({ children, doc }: { children: ReactNode; doc: string }) {
   return (
     <div className="help">
-      <Icon name="book" />
+      <Icon name="info" />
       <div>
         {children}{' '}
-        <Link to={`/docs/${doc}`}>Read the guide →</Link>
+        <Link to={`/docs/${doc}`}>Read the guide</Link>
       </div>
     </div>
   );
@@ -58,10 +59,12 @@ export function AppDetailPage({ appId, section, config }: { appId: string; secti
     <div className="stack-lg">
       <div className="page-head">
         <div>
-          <p className="label" style={{ margin: 0 }}>{app.name}</p>
+          <span className="crumb">
+            <Link to="/" className="muted">Your apps</Link> / {app.name}
+          </span>
           <h1>{current[1]}</h1>
         </div>
-        <div className="row small muted">
+        <div className="app-id">
           App ID <code>{app.id}</code> <CopyButton text={app.id} />
         </div>
       </div>
@@ -116,22 +119,23 @@ function OverviewTab({ app, config }: { app: AppWithKeys; config: PortalConfig }
     <div className="stack-lg">
       <div className="stats">
         <div className="stat">
-          <span className="label" style={{ margin: 0 }}>Sessions · 30 days</span>
+          <span className="stat-label"><Icon name="games" size={16} /> Sessions · 30 days</span>
           <strong>{days ? totals.sessions : '-'}</strong>
           <Sparkline values={series('sessions')} />
         </div>
         <div className="stat">
-          <span className="label" style={{ margin: 0 }}>Completed</span>
+          <span className="stat-label"><Icon name="check" size={16} /> Completed</span>
           <strong>{days ? totals.completed : '-'}</strong>
           <Sparkline values={series('completed')} />
         </div>
         <div className="stat">
-          <span className="label" style={{ margin: 0 }}>Verified scores</span>
+          <span className="stat-label"><Icon name="trophy" size={16} /> Verified scores</span>
           <strong>{days ? totals.verified : '-'}</strong>
           <Sparkline values={series('verified')} />
         </div>
       </div>
 
+      <div className="overview-grid">
       <div className="card stack">
         <div className="row between">
           <h2>Get set up</h2>
@@ -144,48 +148,50 @@ function OverviewTab({ app, config }: { app: AppWithKeys; config: PortalConfig }
         </div>
         <div className="checklist">
           {steps.map((s) => (
-            <div key={s.title} className={`check-item ${s.done ? 'done' : ''}`}>
+            <Link key={s.title} to={s.to} className={`check-item ${s.done ? 'done' : ''}`}>
               <span className="tick">
                 <Icon name="check" size={14} />
               </span>
-              <div className="check-body">
-                <div className="check-title" style={{ fontWeight: 650 }}>{s.title}</div>
-                <div className="muted small">{s.body}</div>
-              </div>
-              <Link to={s.to} className="small">
-                {s.done ? 'View' : 'Start'} →
-              </Link>
-            </div>
+              <span className="check-body">
+                <span className="check-title" style={{ fontWeight: 650, display: 'block' }}>{s.title}</span>
+                <span className="muted small" style={{ display: 'block' }}>{s.body}</span>
+              </span>
+              <span className="sr-only">{s.done ? 'View' : 'Start'}</span>
+              <Icon name="chevron" size={16} />
+            </Link>
           ))}
         </div>
       </div>
 
       <div className="card stack">
-        <h2>Recent results</h2>
+        <div className="row between">
+          <h2>Recent results</h2>
+          <Link to={`/apps/${app.id}/usage`} className="small">Usage</Link>
+        </div>
         {!results ? (
           <Skeleton lines={3} />
         ) : results.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>No games finished yet. Verified scores show up here as soon as players finish.</p>
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Player</th><th>Game</th><th>Score</th><th>Status</th><th>When</th></tr>
-              </thead>
-              <tbody>
-                {results.map((r) => (
-                  <tr key={r.sessionId}>
-                    <td>{r.displayName ?? r.externalUserId}</td>
-                    <td>{r.gameId}</td>
-                    <td><strong>{r.score}</strong></td>
-                    <td><span className={`badge ${r.valid ? 'ok' : r.status === 'rejected' ? 'failed' : 'pending'}`}>{r.valid ? 'verified' : r.isTest ? 'test' : r.status}</span></td>
-                    <td className="muted small">{fmt(r.completedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="result-list">
+            {results.map((r) => (
+              <div key={r.sessionId} className="result-row">
+                <GameTile gameId={r.gameId} size={36} title={gameName(r.gameId)} />
+                <span className="result-who">
+                  <strong>{r.displayName ?? r.externalUserId}</strong>
+                  <span className="muted small">
+                    {gameName(r.gameId)} · {fmt(r.completedAt)}
+                  </span>
+                </span>
+                <span className="result-score">
+                  <strong>{r.score}</strong>
+                  <span className={`badge ${r.valid ? 'ok' : r.status === 'rejected' ? 'failed' : 'pending'}`}>{r.valid ? 'verified' : r.isTest ? 'test' : r.status}</span>
+                </span>
+              </div>
+            ))}
           </div>
         )}
+      </div>
       </div>
 
       <Quickstart config={config} />
@@ -272,19 +278,19 @@ function KeysTab({ app, onChange }: { app: AppWithKeys; onChange: () => void }) 
           <p className="muted" style={{ margin: 0 }}>Create a live key for production and a test key for staging.</p>
         </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap cards">
           <table>
             <thead>
-              <tr><th>Key</th><th>Label</th><th>Created</th><th>Last used</th><th /></tr>
+              <tr><th>Key</th><th>Label</th><th>Created</th><th>Last used</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {app.keys.map((k) => (
                 <tr key={k.id} className={k.revokedAt ? 'revoked' : ''}>
-                  <td><code>{k.preview}</code> <span className={`badge ${k.mode}`}>{k.mode}</span></td>
-                  <td>{k.label || <span className="muted">-</span>}</td>
-                  <td className="small">{fmt(k.createdAt)}</td>
-                  <td className="small">{fmt(k.lastUsedAt)}</td>
-                  <td className="right">
+                  <td data-label="Key"><span className="row" style={{ gap: 8 }}><code>{k.preview}</code> <span className={`badge ${k.mode}`}>{k.mode}</span></span></td>
+                  <td data-label="Label">{k.label || <span className="muted">-</span>}</td>
+                  <td data-label="Created" className="small">{fmt(k.createdAt)}</td>
+                  <td data-label="Last used" className="small">{fmt(k.lastUsedAt)}</td>
+                  <td data-label="" className="right">
                     {k.revokedAt ? <span className="muted small">Revoked</span> : <button className="danger small" onClick={() => revoke(k)}>Revoke</button>}
                   </td>
                 </tr>
@@ -308,9 +314,9 @@ function KeysTab({ app, onChange }: { app: AppWithKeys; onChange: () => void }) 
               <option value="test">Test (never on leaderboards)</option>
             </select>
           </label>
-          <div className="row">
-            <button className="primary">Create key</button>
+          <div className="modal-foot">
             <button type="button" className="ghost" onClick={() => setCreating(false)}>Cancel</button>
+            <button className="primary">Create key</button>
           </div>
         </form>
       </Modal>
@@ -319,7 +325,7 @@ function KeysTab({ app, onChange }: { app: AppWithKeys; onChange: () => void }) 
         <p style={{ margin: 0 }}>
           This is the only time it will be shown. Store it in your backend's environment (for example <code>SAGEGAMES_API_KEY</code>), never in a mobile or web app.
         </p>
-        <div className="row">
+        <div className="row" style={{ alignItems: 'stretch' }}>
           <code className="secret">{created?.key}</code>
           {created?.key && <CopyButton text={created.key} />}
         </div>
@@ -352,11 +358,11 @@ function GamesTab({ app, onChange }: { app: AppSummary; onChange: () => void }) 
   const changed = [...selected].sort().join() !== [...app.gameIds].sort().join();
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>Sessions and battles can only be created for the games enabled here.</p>
+      <Help doc="games">Sessions and battles can only be created for the games turned on here.</Help>
       <GamePicker games={games} selected={selected} onChange={setSelected} />
-      <div className="row">
+      <div className="save-bar">
+        <span className="muted small">{changed ? 'Unsaved changes' : 'All changes saved'}</span>
         <button className="primary" onClick={save} disabled={!changed}>Save games</button>
-        {changed && <span className="muted small">Unsaved changes</span>}
       </div>
     </div>
   );
@@ -408,17 +414,23 @@ function WebhookTab({ appId }: { appId: string }) {
       <Help doc="webhooks">
         We POST <code>session.completed</code> and <code>match.finished</code> events here, signed with a <code>Sage-Signature</code> header.
       </Help>
-      <form className="card row wrap" onSubmit={save}>
-        <label className="grow">
-          Endpoint URL
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.yourapp.com/webhooks/sagegames" />
-        </label>
-        <button className="primary">Save</button>
+      <form className="card stack" onSubmit={save}>
+        <div className="card-head">
+          <h2>Endpoint</h2>
+          <span className={`badge ${info.url ? 'ok' : ''}`}>{info.url ? 'on' : 'off'}</span>
+        </div>
+        <div className="row wrap">
+          <label className="grow">
+            Endpoint URL
+            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.yourapp.com/webhooks/sagegames" />
+          </label>
+          <button className="primary">Save</button>
+        </div>
       </form>
 
       {info.secret && (
         <div className="card stack">
-          <p className="label">Signing secret</p>
+          <h2>Signing secret</h2>
           <div className="row wrap" style={{ alignItems: 'center' }}>
             <code className="secret">{showSecret ? info.secret : 'whsec_••••••••••••••••'}</code>
             <button className="ghost small" onClick={() => setShowSecret((s) => !s)}>{showSecret ? 'Hide' : 'Reveal'}</button>
@@ -430,9 +442,11 @@ function WebhookTab({ appId }: { appId: string }) {
 
       <h2>Recent deliveries</h2>
       {info.recentDeliveries.length === 0 ? (
-        <p className="muted" style={{ margin: 0 }}>No deliveries yet.</p>
+        <EmptyState icon="webhook" title="No deliveries yet">
+          <p className="muted" style={{ margin: 0 }}>Each verified score and finished battle is sent here once an endpoint is saved.</p>
+        </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap cards">
           <table>
             <thead>
               <tr><th>Event</th><th>Status</th><th>Attempts</th><th>Created</th><th>Last error</th></tr>
@@ -440,11 +454,11 @@ function WebhookTab({ appId }: { appId: string }) {
             <tbody>
               {info.recentDeliveries.map((d) => (
                 <tr key={d.id}>
-                  <td><code>{d.event}</code></td>
-                  <td><span className={`badge ${d.status}`}>{d.status}</span></td>
-                  <td>{d.attempts}</td>
-                  <td className="small">{fmt(d.createdAt)}</td>
-                  <td className="muted small">{d.lastError ?? ''}</td>
+                  <td data-label="Event"><code>{d.event}</code></td>
+                  <td data-label="Status"><span className={`badge ${d.status}`}>{d.status}</span></td>
+                  <td data-label="Attempts">{d.attempts}</td>
+                  <td data-label="Created" className="small">{fmt(d.createdAt)}</td>
+                  <td data-label="Last error" className="muted small">{d.lastError ?? '-'}</td>
                 </tr>
               ))}
             </tbody>
@@ -471,21 +485,59 @@ function UsageTab({ appId }: { appId: string }) {
     );
   }
   const max = Math.max(1, ...days.map((d) => d.sessions));
+  const total = (key: 'sessions' | 'completed' | 'verified') => days.reduce((t, d) => t + d[key], 0);
+  const sessions = total('sessions');
+  const rate = (n: number) => (sessions ? `${Math.round((n / sessions) * 100)}%` : '-');
   return (
-    <div className="table-wrap">
-      <table>
-        <thead><tr><th>Day</th><th>Sessions</th><th>Completed</th><th>Verified</th></tr></thead>
-        <tbody>
-          {days.slice().reverse().map((d) => (
-            <tr key={d.day}>
-              <td>{d.day}</td>
-              <td><span className="bar" style={{ width: `${(d.sessions / max) * 120}px` }} /> {d.sessions}</td>
-              <td>{d.completed}</td>
-              <td>{d.verified}</td>
-            </tr>
+    <div className="stack-lg">
+      <div className="stats">
+        <div className="stat">
+          <span className="stat-label"><Icon name="games" size={16} /> Sessions · 30 days</span>
+          <strong>{sessions}</strong>
+        </div>
+        <div className="stat">
+          <span className="stat-label"><Icon name="check" size={16} /> Completed</span>
+          <strong>{total('completed')}</strong>
+          <span className="muted small">{rate(total('completed'))} of sessions</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label"><Icon name="trophy" size={16} /> Verified scores</span>
+          <strong>{total('verified')}</strong>
+          <span className="muted small">{rate(total('verified'))} of sessions</span>
+        </div>
+      </div>
+      <div className="card stack">
+        <div className="card-head">
+          <h2>Sessions per day</h2>
+          <span className="muted small">Last {days.length} days</span>
+        </div>
+        <div className="chart" role="img" aria-label={`Sessions per day, from ${days[0].day} to ${days[days.length - 1].day}`}>
+          {days.map((d) => (
+            <div key={d.day} title={`${d.day}: ${d.sessions} sessions`}>
+              <span style={{ height: `${(d.sessions / max) * 100}%` }} />
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+        <div className="chart-axis">
+          <span>{days[0].day}</span>
+          <span>{days[days.length - 1].day}</span>
+        </div>
+      </div>
+      <div className="table-wrap cards">
+        <table>
+          <thead><tr><th>Day</th><th>Sessions</th><th>Completed</th><th>Verified</th></tr></thead>
+          <tbody>
+            {days.slice().reverse().map((d) => (
+              <tr key={d.day}>
+                <td data-label="Day">{d.day}</td>
+                <td data-label="Sessions"><span className="bar" style={{ width: `${(d.sessions / max) * 120}px` }} /> {d.sessions}</td>
+                <td data-label="Completed">{d.completed}</td>
+                <td data-label="Verified">{d.verified}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -514,12 +566,18 @@ function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void 
   if (app.role !== 'owner') return <p className="muted">Only the app owner can change these settings.</p>;
   return (
     <div className="stack-lg">
-      <form className="card row wrap" onSubmit={rename}>
-        <label className="grow">
-          App name
-          <input value={name} minLength={2} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <button className="primary" disabled={name.trim() === app.name || name.trim().length < 2}>Rename</button>
+      <form className="card stack" onSubmit={rename}>
+        <h2>App details</h2>
+        <div className="row wrap">
+          <label className="grow">
+            App name
+            <input value={name} minLength={2} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <button className="primary" disabled={name.trim() === app.name || name.trim().length < 2}>Rename</button>
+        </div>
+        <div className="row small muted">
+          App ID <code>{app.id}</code> <CopyButton text={app.id} />
+        </div>
       </form>
       <div className="card danger-zone stack">
         <h2>Delete this app</h2>
@@ -529,7 +587,9 @@ function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void 
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         <div>
-          <button className="danger" disabled={confirm !== app.name} onClick={remove}>Delete app</button>
+          <button className="danger" disabled={confirm !== app.name} onClick={remove}>
+            <Icon name="trash" size={16} /> Delete app
+          </button>
         </div>
       </div>
     </div>

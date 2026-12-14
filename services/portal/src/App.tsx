@@ -4,13 +4,14 @@ import { AccountPage, AuthPage, AuthMode, ResetPasswordPage, VerifyEmailPage } f
 import { AppsPage } from './pages/Apps';
 import { AppDetailPage, SECTIONS } from './pages/AppDetail';
 import { Link, useRoute } from './router';
-import { BrandMark, Icon, Skeleton, ToastProvider } from './ui';
+import { Avatar, BrandLockup, BrandMark, Icon, Skeleton, ToastProvider } from './ui';
 
 const DocsApp = lazy(() => import('./docs/DocsApp'));
 
 type ThemeMode = 'dark' | 'light' | 'system';
+type ThemeControl = [ThemeMode, () => void, (mode: ThemeMode) => void];
 
-function useThemeMode(): [ThemeMode, () => void] {
+function useThemeMode(): ThemeControl {
   const [mode, setMode] = useState<ThemeMode>(() => {
     try {
       return (localStorage.getItem('sg-portal-theme') as ThemeMode) || 'dark';
@@ -27,7 +28,7 @@ function useThemeMode(): [ThemeMode, () => void] {
     }
   }, [mode]);
   const next = () => setMode((m) => (m === 'dark' ? 'light' : m === 'light' ? 'system' : 'dark'));
-  return [mode, next];
+  return [mode, next, setMode];
 }
 
 export function App() {
@@ -86,12 +87,22 @@ export function App() {
   );
 }
 
-function ThemeToggle({ themeMode: [mode, next] }: { themeMode: [ThemeMode, () => void] }) {
+const THEMES: [ThemeMode, string][] = [
+  ['dark', 'Dark'],
+  ['light', 'Light'],
+  ['system', 'System'],
+];
+
+/** Dark, light or the device's own setting, as three buttons. */
+function ThemeSwitch({ themeMode: [mode, , setMode] }: { themeMode: ThemeControl }) {
   return (
-    <button className="nav-item" style={{ background: 'none', width: '100%', justifyContent: 'flex-start' }} onClick={next} title="Switch theme">
-      <Icon name={mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'settings'} />
-      {mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System'} theme
-    </button>
+    <div className="theme-switch" role="group" aria-label="Theme">
+      {THEMES.map(([value, label]) => (
+        <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -107,7 +118,7 @@ function Shell({
   appId?: string;
   section: string;
   onSignOut: () => void;
-  themeMode: [ThemeMode, () => void];
+  themeMode: ThemeControl;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -123,39 +134,40 @@ function Shell({
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Portal">
         <Link to="/" className="brand">
-          <span className="brand-mark"><BrandMark /></span>
-          <span>
-            SageGames
-            <small>Developers</small>
-          </span>
+          <BrandLockup />
         </Link>
         <Link to="/" className={`nav-item ${!appId ? 'active' : ''}`}>
           <Icon name="apps" /> Your apps
         </Link>
         {appId && (
           <>
-            <div className="nav-label">App</div>
-            <div className="nav-app">
-              <span className="dot">{(app?.name ?? '?').slice(0, 1).toUpperCase()}</span>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app?.name ?? '…'}</span>
-            </div>
+            <Link to="/" className="app-switch" title="Switch app">
+              <span className="app-icon">{(app?.name ?? '?').slice(0, 1).toUpperCase()}</span>
+              <span className="app-switch-name">
+                <strong>{app?.name ?? '…'}</strong>
+                <span>{app?.role ?? 'App'}</span>
+              </span>
+              <Icon name="chevronDown" size={16} />
+            </Link>
             {SECTIONS.map(([id, label, icon]) => (
-              <Link key={id} to={`/apps/${appId}/${id}`} className={`nav-item ${section === id ? 'active' : ''}`}>
+              <Link key={id} to={`/apps/${appId}/${id}`} className={`nav-item ${section === id ? 'active' : ''}`} aria-current={section === id ? 'page' : undefined}>
                 <Icon name={icon} /> {label}
               </Link>
             ))}
           </>
         )}
-        <div className="nav-label">Learn</div>
-        <Link to="/docs" className="nav-item">
-          <Icon name="book" /> Documentation
-        </Link>
         <div className="sidebar-foot">
-          <ThemeToggle themeMode={themeMode} />
-          <Link to="/account" className="account" title="Your account">{email}</Link>
-          <button className="nav-item" style={{ background: 'none', width: '100%', justifyContent: 'flex-start' }} onClick={onSignOut}>
-            <Icon name="logout" /> Sign out
-          </button>
+          <Link to="/docs" className="nav-item">
+            <Icon name="book" /> Documentation
+          </Link>
+          <ThemeSwitch themeMode={themeMode} />
+          <div className="account-row">
+            <Avatar name={email} size={30} />
+            <Link to="/account" className="account" title="Your account">{email}</Link>
+            <button className="icon-button bare" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
+              <Icon name="logout" />
+            </button>
+          </div>
         </div>
       </nav>
       <div className="main">
@@ -163,9 +175,21 @@ function Shell({
           <button className="icon-button" aria-label="Menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
-          <span className="brand-mark" style={{ width: 26, height: 26 }}><BrandMark /></span>
-          <strong>{app?.name ?? 'SageGames'}</strong>
+          <span className="brand-mark" style={{ width: 24, height: 24 }}><BrandMark /></span>
+          <span className="title">{appId ? (app?.name ?? 'SageGames') : 'SageGames'}</span>
+          <Link to="/account" aria-label="Your account">
+            <Avatar name={email} size={32} />
+          </Link>
         </div>
+        {appId && (
+          <nav className="section-tabs" aria-label="App sections">
+            {SECTIONS.map(([id, label, icon]) => (
+              <Link key={id} to={`/apps/${appId}/${id}`} className={`section-tab ${section === id ? 'active' : ''}`} aria-current={section === id ? 'page' : undefined}>
+                <Icon name={icon} size={15} /> {label}
+              </Link>
+            ))}
+          </nav>
+        )}
         <main className="content">{children}</main>
       </div>
     </div>

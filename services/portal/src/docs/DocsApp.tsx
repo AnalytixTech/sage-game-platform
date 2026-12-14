@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PortalConfig } from '../api';
 import { Link, navigate } from '../router';
-import { BrandMark, Icon } from '../ui';
+import { GAME_ORDER } from '../games';
+import { BrandLockup, BrandMark, GameTile, Icon } from '../ui';
 import { ApiReference, apiOperations } from './ApiReference';
 import { DocPage, pageFor, PAGES, REPO } from './content';
 import { MarkdownPage, tableOfContents } from './markdown';
 import { search, SearchHit } from './search';
 
-type ThemeMode = [string, () => void];
+type ThemeName = 'dark' | 'light' | 'system';
+type ThemeMode = [ThemeName, () => void, (mode: ThemeName) => void];
 
 const SECTIONS = ['Get started', 'Guides', 'Reference'] as const;
 
@@ -91,8 +93,23 @@ function SearchBox() {
 function DocsHome() {
   return (
     <div className="prose">
-      <h1>SageGames documentation</h1>
-      <p className="lead">Five polished games for your app, scores the server verifies, live battles, and a design system you control. Start with the quickstart, or jump to what you need.</p>
+      <section className="docs-hero">
+        <div className="docs-hero-tiles" aria-hidden>
+          {GAME_ORDER.map((id) => (
+            <GameTile key={id} gameId={id} size={36} />
+          ))}
+        </div>
+        <h1>SageGames documentation</h1>
+        <p className="lead">
+          {GAME_ORDER.length} polished games for your app, from quizzes and word games to African classics, with scores the server verifies, live battles and a design system you control.
+        </p>
+        <div className="row wrap" style={{ alignItems: 'center' }}>
+          <Link to="/docs/quickstart" className="button primary">
+            Start the quickstart <Icon name="chevron" size={16} />
+          </Link>
+          <Link to="/docs/api" className="button ghost">API reference</Link>
+        </div>
+      </section>
       {SECTIONS.map((section) => (
         <section key={section}>
           <h2>{section}</h2>
@@ -131,7 +148,7 @@ function PageFooter({ page }: { page: DocPage }) {
   );
 }
 
-export default function DocsApp({ route, signedIn, config, themeMode: [mode, nextTheme] }: { route: string[]; signedIn: boolean; config: PortalConfig | null; themeMode: ThemeMode }) {
+export default function DocsApp({ route, signedIn, config, themeMode: [mode, , setMode] }: { route: string[]; signedIn: boolean; config: PortalConfig | null; themeMode: ThemeMode }) {
   const page = pageFor(route[0]);
   const [open, setOpen] = useState(false);
   const toc = useMemo(() => (page?.md ? tableOfContents(page.md) : []), [page]);
@@ -154,11 +171,7 @@ export default function DocsApp({ route, signedIn, config, themeMode: [mode, nex
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Documentation">
         <Link to="/docs" className="brand">
-          <span className="brand-mark"><BrandMark /></span>
-          <span>
-            SageGames
-            <small>Documentation</small>
-          </span>
+          <BrandLockup sub="Documentation" />
         </Link>
         <SearchBox />
         {SECTIONS.map((section) => (
@@ -172,12 +185,16 @@ export default function DocsApp({ route, signedIn, config, themeMode: [mode, nex
           </div>
         ))}
         <div className="sidebar-foot">
-          <button className="nav-item" style={{ background: 'none', width: '100%', justifyContent: 'flex-start' }} onClick={nextTheme}>
-            <Icon name={mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'settings'} /> {mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System'} theme
-          </button>
           <Link to="/" className="nav-item">
             <Icon name="apps" /> {signedIn ? 'Back to your apps' : 'Sign in to the portal'}
           </Link>
+          <div className="theme-switch" role="group" aria-label="Theme">
+            {(['dark', 'light', 'system'] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
+                {value[0].toUpperCase() + value.slice(1)}
+              </button>
+            ))}
+          </div>
         </div>
       </nav>
       <div className="main">
@@ -185,8 +202,8 @@ export default function DocsApp({ route, signedIn, config, themeMode: [mode, nex
           <button className="icon-button" aria-label="Menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
-          <span className="brand-mark" style={{ width: 26, height: 26 }}><BrandMark /></span>
-          <strong>{page?.title ?? 'Documentation'}</strong>
+          <span className="brand-mark" style={{ width: 24, height: 24 }}><BrandMark /></span>
+          <span className="title">{page?.title ?? 'Documentation'}</span>
         </div>
         <div className="docs-body">
           <main className="docs-content">

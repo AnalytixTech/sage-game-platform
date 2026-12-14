@@ -128,6 +128,7 @@ try {
   await page.getByText('a password reset link is on its way').waitFor();
   await page.goto(await linkFor(email, '/portal/reset-password'));
   await page.getByLabel('New password').fill('Second-pass-2026');
+  await page.getByLabel('Confirm password', { exact: true }).fill('Second-pass-2026');
   await page.getByRole('button', { name: 'Save password' }).click();
   await page.getByText('Your apps').first().waitFor();
   check(true, 'reset the password from the emailed link');

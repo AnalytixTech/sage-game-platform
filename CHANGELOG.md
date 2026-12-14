@@ -15,6 +15,11 @@ Additive: nothing breaks, and the game rules and replays are unchanged.
 - React Native launchers keep scrolling on for tap games, so a short screen can still reach Sudoku's buttons; drag games still lock it.
 - Web: no double-tap zoom or tap highlight on boards, and hover effects only on devices with a mouse.
 
+**New look**
+
+- Web: the catalogue, intro, top bar, results and battle lobby show each game's drawing (the "Game Tiles" set) in place of its emoji. Games without one, such as your own, keep their emoji. New `gameArt(gameId)` and `ui.GameArt`. React Native keeps the emoji for now.
+- The developer portal is redesigned: a new sidebar with the Game Tiles logo, game tiles across the app pages, a game picker with category filters, password rules that tick off as you type, a confirm field on every new password, and layouts made for phones. Its fonts are bundled, so nothing loads from another site.
+
 **Faster**
 
 - Board cells redraw only when they change, not on every 250ms clock tick or battle update. New `useRuntimeDispatch(runtime)`.

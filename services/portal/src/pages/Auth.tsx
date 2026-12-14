@@ -1,40 +1,55 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { ApiError, auth, getUser } from '../api';
 import { Link, navigate } from '../router';
-import { BrandMark, Icon } from '../ui';
-import { confirmPasswordError, PasswordField } from '../ui/password';
+import { Avatar, BrandLockup, GameTile, Icon } from '../ui';
+import { confirmPasswordError, PasswordField, PasswordRules } from '../ui/password';
 
-/** Split layout: the product on the left, the form on the right (stacked on phones). */
+const HERO_GAMES = [
+  'game_quiz_001',
+  'game_ayo_001',
+  'game_word_001',
+  'game_whot_001',
+  'game_memory_001',
+  'game_draughts_001',
+  'game_sudoku_001',
+  'game_morabaraba_001',
+  'game_word_search_001',
+  'game_fanorona_001',
+  'game_tsoro_yematatu_001',
+  'game_dara_001',
+];
+
+/** Split layout: the product on the left, the form on the right (a short band above the form on phones). */
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth-page">
       <section className="auth-hero">
-        <div className="row" style={{ gap: 10 }}>
-          <span className="brand-mark" style={{ background: '#0b0d1a', borderRadius: 9, padding: 5 }}><BrandMark /></span>
-          <strong>SageGames Developers</strong>
-        </div>
-        <div>
-          <h1>Five polished games your players will love, in an afternoon.</h1>
-          <p>Drop-in React Native and web SDKs, scores the server verifies, live battles and a theme that matches your app.</p>
+        <Link to="/docs" className="brand" aria-label="SageGames Developers">
+          <BrandLockup />
+        </Link>
+        <div className="auth-hero-body">
           <div className="auth-tiles" aria-hidden>
-            {['🧠', '🃏', '🔢', '🔎', '⚡'].map((g) => (
-              <div key={g} className="auth-tile">{g}</div>
+            {HERO_GAMES.map((g) => (
+              <GameTile key={g} gameId={g} size={64} radius={18} />
             ))}
           </div>
+          <h1>Polished games your players will love, in an afternoon.</h1>
+          <p>Drop-in React Native and web SDKs, scores the server verifies, live battles and a theme that matches your app.</p>
           <div className="auth-points">
             <div><Icon name="check" size={16} /> Every score replayed and verified on the server</div>
             <div><Icon name="check" size={16} /> 2 to 16 player battles for chats and groups</div>
             <div><Icon name="check" size={16} /> Presets, your brand colour, or your own components</div>
           </div>
         </div>
-        <Link to="/docs" style={{ color: '#fff', fontWeight: 600 }}>Read the documentation →</Link>
+        <Link to="/docs" className="docs-link">
+          Read the documentation <Icon name="chevron" size={15} />
+        </Link>
       </section>
       <section className="auth-panel">{children}</section>
     </div>
   );
 }
 
-const PASSWORD_HINT = 'At least 10 characters, with upper and lower case letters and a number.';
 const message = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong');
 
 export type AuthMode = 'signin' | 'signup' | 'forgot';
@@ -142,7 +157,7 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
               minLength={mode === 'signup' ? 10 : undefined}
               value={password}
               onChange={setPassword}
-              hint={mode === 'signup' ? PASSWORD_HINT : undefined}
+              hint={mode === 'signup' ? <PasswordRules password={password} /> : undefined}
             />
           )}
           {mode === 'signup' && (
@@ -158,18 +173,27 @@ export function AuthPage({ mode: initialMode = 'signin' }: { mode?: AuthMode }) 
               onInvalid={() => setConfirmTouched(true)}
             />
           )}
-          <button className="primary" disabled={busy}>
+          {mode === 'signin' && (
+            <div className="auth-links" style={{ justifyContent: 'flex-end', marginTop: -6 }}>
+              <button type="button" className="link" onClick={() => setMode('forgot')}>Forgot password?</button>
+            </div>
+          )}
+          <button className="primary block" disabled={busy}>
             {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
 
-        <div className="auth-links">
-          {mode !== 'signin' && <button className="link" onClick={() => setMode('signin')}>Back to sign in</button>}
-          {mode === 'signin' && (
+        <div className="auth-foot">
+          {mode === 'signin' ? (
             <>
-              <button className="link" onClick={() => setMode('signup')}>Create an account</button>
-              <button className="link" onClick={() => setMode('forgot')}>Forgot password?</button>
+              New to SageGames? <button className="link" onClick={() => setMode('signup')}>Create an account</button>
             </>
+          ) : mode === 'signup' ? (
+            <>
+              Already have an account? <button className="link" onClick={() => setMode('signin')}>Back to sign in</button>
+            </>
+          ) : (
+            <button className="link" onClick={() => setMode('signin')}>Back to sign in</button>
           )}
         </div>
       </div>
@@ -211,11 +235,18 @@ export function VerifyEmailPage() {
 /** /portal/reset-password?token=… (forgotten passwords, and first sign-in after moving platforms). */
 export function ResetPasswordPage() {
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [confirmTouched, setConfirmTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mismatch = confirmPasswordError(password, confirm);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (password !== confirm) {
+      setConfirmTouched(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -234,12 +265,26 @@ export function ResetPasswordPage() {
         <p className="muted">You'll be signed out everywhere else.</p>
         {error && <p className="error">{error}</p>}
         <form onSubmit={submit} className="stack">
-          <label>
-            New password
-            <input type="password" autoComplete="new-password" minLength={10} required value={password} onChange={(e) => setPassword(e.target.value)} />
-            <span className="hint">{PASSWORD_HINT}</span>
-          </label>
-          <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+          <PasswordField
+            label="New password"
+            autoComplete="new-password"
+            minLength={10}
+            value={password}
+            onChange={setPassword}
+            hint={<PasswordRules password={password} />}
+          />
+          <PasswordField
+            label="Confirm password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+            error={mismatch}
+            showError={confirmTouched}
+            success={confirm !== '' && !mismatch ? 'Passwords match' : null}
+            onBlur={() => setConfirmTouched(true)}
+            onInvalid={() => setConfirmTouched(true)}
+          />
+          <button className="primary block" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
         </form>
       </div>
     </AuthLayout>
@@ -250,17 +295,29 @@ export function ResetPasswordPage() {
 export function AccountPage() {
   const user = getUser();
   return (
-    <div className="stack" style={{ maxWidth: 560 }}>
-      <h1>Your account</h1>
-      <p className="muted">Signed in as {user?.email}.</p>
+    <div className="stack-lg" style={{ maxWidth: 640 }}>
+      <div className="page-head">
+        <div>
+          <span className="crumb">Account</span>
+          <h1>Your account</h1>
+        </div>
+      </div>
+      <section className="card account-card">
+        <Avatar name={user?.email ?? '?'} size={48} />
+        <div>
+          <strong>{user?.email}</strong>
+          <span className="muted small">Signed in to SageGames Developers</span>
+        </div>
+      </section>
       <AccountForm
         title="Change password"
         submitLabel="Change password"
         fields={[
           ['current', 'Current password', 'current-password'],
           ['next', 'New password', 'new-password'],
+          ['confirm', 'Confirm password', 'new-password'],
         ]}
-        hint={PASSWORD_HINT}
+        confirm={['next', 'confirm']}
         onSubmit={async (v) => {
           await auth.changePassword(v.current, v.next);
           return 'Password changed. Other sessions were signed out.';
@@ -277,9 +334,11 @@ export function AccountPage() {
       />
       <section className="card stack">
         <h2>Sessions</h2>
-        <p className="muted">Sign out of the portal on every device and browser.</p>
+        <p className="muted" style={{ margin: 0 }}>Sign out of the portal on every device and browser.</p>
         <div>
-          <button onClick={() => void auth.signOut(true)}>Sign out everywhere</button>
+          <button className="ghost" onClick={() => void auth.signOut(true)}>
+            <Icon name="logout" size={16} /> Sign out everywhere
+          </button>
         </div>
       </section>
       <AccountForm
@@ -303,27 +362,40 @@ function AccountForm({
   submitLabel,
   hint,
   danger,
+  confirm,
   onSubmit,
 }: {
   title: string;
-  fields: [name: string, label: string, autoComplete: string][];
+  fields: [name: string, label: string, autoComplete: 'email' | 'current-password' | 'new-password'][];
   submitLabel: string;
   hint?: string;
   danger?: boolean;
+  /** [password field, confirmation field]: the form won't send until they match. */
+  confirm?: [string, string];
   onSubmit: (values: Record<string, string>) => Promise<string>;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmTouched, setConfirmTouched] = useState(false);
+  const value = (name: string) => values[name] ?? '';
+  const set = (name: string) => (v: string) => setValues((all) => ({ ...all, [name]: v }));
+  const mismatch = confirm ? confirmPasswordError(value(confirm[0]), value(confirm[1])) : null;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (confirm && value(confirm[0]) !== value(confirm[1])) {
+      setConfirmTouched(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       setNotice(await onSubmit(values));
       setValues({});
+      setConfirmTouched(false);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -331,23 +403,42 @@ function AccountForm({
     }
   };
   return (
-    <section className="card">
+    <section className={`card ${danger ? 'danger-zone' : ''}`}>
       <form onSubmit={submit} className="stack">
         <h2>{title}</h2>
         {notice && <p className="notice">{notice}</p>}
         {error && <p className="error">{error}</p>}
-        {fields.map(([name, label, autoComplete]) => (
-          <label key={name}>
-            {label}
-            <input
-              type={autoComplete === 'email' ? 'email' : 'password'}
-              autoComplete={autoComplete}
-              required
-              value={values[name] ?? ''}
-              onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+        {fields.map(([name, label, autoComplete]) =>
+          autoComplete === 'email' ? (
+            <label key={name}>
+              {label}
+              <input type="email" autoComplete="email" required value={value(name)} onChange={(e) => set(name)(e.target.value)} />
+            </label>
+          ) : confirm && name === confirm[1] ? (
+            <PasswordField
+              key={name}
+              label={label}
+              autoComplete="new-password"
+              value={value(name)}
+              onChange={set(name)}
+              error={mismatch}
+              showError={confirmTouched}
+              success={value(name) !== '' && !mismatch ? 'Passwords match' : null}
+              onBlur={() => setConfirmTouched(true)}
+              onInvalid={() => setConfirmTouched(true)}
             />
-          </label>
-        ))}
+          ) : (
+            <PasswordField
+              key={name}
+              label={label}
+              autoComplete={autoComplete}
+              minLength={autoComplete === 'new-password' ? 10 : undefined}
+              value={value(name)}
+              onChange={set(name)}
+              hint={autoComplete === 'new-password' ? <PasswordRules password={value(name)} /> : undefined}
+            />
+          )
+        )}
         {hint && <span className="hint">{hint}</span>}
         <div>
           <button className={danger ? 'danger' : 'primary'} disabled={busy}>

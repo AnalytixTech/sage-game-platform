@@ -91,9 +91,9 @@ export function PasswordField({
         </button>
       </div>
       {hint && (
-        <span id={`${id}-hint`} className="hint">
+        <div id={`${id}-hint`} className="hint">
           {hint}
-        </span>
+        </div>
       )}
       {errorShown ? (
         <span id={`${id}-error`} className="field-error" role="alert">
@@ -107,5 +107,29 @@ export function PasswordField({
         )
       )}
     </div>
+  );
+}
+
+/** The server's password rules (services/api/src/auth/passwords.ts), each with whether `password` meets it. */
+export function passwordRules(password: string): { label: string; met: boolean }[] {
+  return [
+    { label: 'At least 10 characters', met: password.length >= 10 },
+    { label: 'An upper case letter', met: /[A-Z]/.test(password) },
+    { label: 'A lower case letter', met: /[a-z]/.test(password) },
+    { label: 'A number', met: /\d/.test(password) },
+  ];
+}
+
+/** The rules under a new password, ticked off as they are met (read with the field as its hint). */
+export function PasswordRules({ password }: { password: string }) {
+  return (
+    <ul className="pw-rules">
+      {passwordRules(password).map((r) => (
+        <li key={r.label} className={r.met ? 'met' : undefined}>
+          {r.label}
+          {r.met && <span className="sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ul>
   );
 }

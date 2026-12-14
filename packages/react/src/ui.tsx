@@ -1,5 +1,5 @@
 import React, { CSSProperties, ReactNode } from 'react';
-import { alpha, isHex, SageTheme, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, gameArt, gameGlyph, isHex, SageTheme, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Icon, IconName } from './icons';
 import { FadeSlide, Pop, Pulse, useMotion } from './motion';
 
@@ -31,6 +31,22 @@ export function shadowCss(theme: SageTheme, level: 'none' | 'sm' | 'md' | 'lg'):
 export function gradientCss(stops: readonly [string, string] | string[], angle = 135): string {
   const [from, to] = stops;
   return from === to ? from : `linear-gradient(${angle}deg, ${from}, ${to})`;
+}
+
+/**
+ * A game's drawing in white (it sits on the game's accent colour), or its emoji when the game has no
+ * drawing, such as a custom game. `size` is the drawing's width in pixels.
+ */
+export function GameArt({ gameId, size }: { gameId?: string; size: number }) {
+  const art = gameId ? gameArt(gameId) : undefined;
+  if (!art) {
+    return (
+      <span aria-hidden="true" style={{ fontSize: Math.round(size * 0.8), lineHeight: 1 }}>
+        {gameId ? gameGlyph(gameId) : '🎮'}
+      </span>
+    );
+  }
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64" style={{ display: 'block', flex: 'none' }} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
 /** One-time styles for things inline styles can't express (keyframes, focus rings, pressed states). */

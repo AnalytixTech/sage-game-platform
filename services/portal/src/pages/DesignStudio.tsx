@@ -16,16 +16,9 @@ import {
 } from '@sagegames/react';
 import { replay } from '@sagegames/engine';
 import type { CompletionResult, PlayInfo } from '@sagegames/types';
-import { CopyButton, Icon, useToast } from '../ui';
+import { gameName, sortGameIds } from '../games';
+import { CopyButton, GameTile, Icon, useToast } from '../ui';
 import { createThemeOptions, DEFAULT_STATE, exportJson, exportSnippet, PresetName, RADII, sanitize, StudioState, themeOverrides } from '../themeExport';
-
-const GAME_NAMES: Record<string, string> = {
-  game_quiz_001: 'Quiz Master',
-  game_memory_001: 'Memory Match',
-  game_sudoku_001: 'Sudoku Arena',
-  game_word_search_001: 'Word Search',
-  game_word_001: 'Word Rush',
-};
 
 const EDITABLE_COLORS = ['primary', 'primaryAlt', 'background', 'surface', 'surfaceAlt', 'text', 'textMuted', 'border', 'success', 'danger'] as const;
 
@@ -251,9 +244,10 @@ export default function DesignStudio({ appId, gameIds }: { appId: string; gameId
       <section className="studio-preview stack">
         <div className="row wrap between" style={{ alignItems: 'center' }}>
           <div className="row wrap">
+            <GameTile gameId={gameId} size={40} />
             <select value={gameId} onChange={(e) => setGameId(e.target.value)} aria-label="Game" style={{ width: 'auto' }}>
-              {allGames.map((g) => (
-                <option key={g.rules.gameId} value={g.rules.gameId}>{GAME_NAMES[g.rules.gameId] ?? g.title}</option>
+              {sortGameIds(allGames.map((g) => g.rules.gameId)).map((id) => (
+                <option key={id} value={id}>{gameName(id, allGames.find((g) => g.rules.gameId === id)?.title)}</option>
               ))}
             </select>
             <Segmented label="Preview" value={view} options={[['flow', 'Full flow'], ['game', 'Game only']] as const} onChange={setView} />
@@ -310,18 +304,18 @@ export default function DesignStudio({ appId, gameIds }: { appId: string; gameId
 const STUDIO_CSS = `
 .studio { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
 .studio-controls { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
-.segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
-.segmented button { padding: 6px 10px; font-size: 13px; border-radius: 8px; background: transparent; color: var(--muted); }
-.segmented button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.segmented button { min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; border-radius: 9px; background: transparent; color: var(--muted); }
+.segmented button.on { background: var(--surface-3); color: var(--text); box-shadow: var(--shadow-sm); }
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.preset { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
-.preset.on { border-color: var(--primary); background: var(--primary-soft); }
+.preset { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; min-height: 0; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; border-radius: 12px; }
+.preset.on { border-color: var(--primary-line); background: var(--primary-soft); }
 .swatch { display: flex; align-items: flex-end; height: 44px; border-radius: 8px; padding: 6px; border: 1px solid var(--border); }
 .swatch span { display: block; height: 14px; width: 60%; border-radius: 5px; }
 .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .color-field { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; }
-.color-field input { width: 34px; height: 30px; padding: 1px; flex: none; }
-.device { margin: 0 auto; width: 100%; border-radius: 28px; border: 10px solid #05060d; box-shadow: var(--shadow); overflow: auto; height: 720px; transition: max-width 200ms ease; }
+.color-field input { width: 34px; height: 30px; min-height: 0; padding: 1px; flex: none; }
+.device { margin: 0 auto; width: 100%; border-radius: 32px; border: 10px solid #05060d; outline: 1px solid var(--border); box-shadow: var(--shadow); overflow: auto; height: 720px; transition: max-width 200ms ease; }
 .device.phone { max-width: 400px; }
 .device.tablet { max-width: 760px; }
 @media (max-width: 1100px) { .studio { grid-template-columns: 1fr; } .studio-controls { position: static; max-height: none; } }
