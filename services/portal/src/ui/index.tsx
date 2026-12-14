@@ -36,6 +36,18 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
   );
 }
 
+/** The SageGames logo mark: four game tiles, one turned into a seed. Same as public/logo-mark.svg. */
+export function BrandMark() {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden focusable="false">
+      <rect x="2" y="2" width="28" height="28" rx="8" fill="#6d5efc" />
+      <circle cx="48" cy="16" r="14" fill="#22c3a6" />
+      <rect x="2" y="34" width="28" height="28" rx="8" fill="#f6b23c" />
+      <rect x="34" y="34" width="28" height="28" rx="8" fill="#ef5b7b" />
+    </svg>
+  );
+}
+
 // ---------------------------------------------------------------- toasts
 
 type Tone = 'success' | 'error' | 'info';

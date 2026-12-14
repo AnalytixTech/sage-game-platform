@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { ApiError, auth, getUser } from '../api';
 import { Link, navigate } from '../router';
-import { Icon } from '../ui';
+import { BrandMark, Icon } from '../ui';
 
 /** Split layout: the product on the left, the form on the right (stacked on phones). */
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -9,7 +9,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
     <div className="auth-page">
       <section className="auth-hero">
         <div className="row" style={{ gap: 10 }}>
-          <span className="brand-mark" style={{ background: 'rgba(255,255,255,.2)' }}>◆</span>
+          <span className="brand-mark" style={{ background: '#0b0d1a', borderRadius: 9, padding: 5 }}><BrandMark /></span>
           <strong>SageGames Developers</strong>
         </div>
         <div>

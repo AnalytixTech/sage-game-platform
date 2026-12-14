@@ -57,9 +57,20 @@ function render(l: Layout): EmailContent {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;">
             <tr>
               <td style="background:#000b21;padding:20px 28px;">
-                <span style="color:#ba8109;font-size:18px;font-weight:bold;">&#9670;</span>
-                <span style="color:#ffffff;font-size:18px;font-weight:bold;">&nbsp;SageGames</span>
-                <span style="color:#9aa6c4;font-size:14px;">&nbsp;Developers</span>
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="padding-right:10px;vertical-align:middle;">
+                      <table role="presentation" cellpadding="0" cellspacing="2" aria-hidden="true">
+                        <tr><td width="9" height="9" style="width:9px;height:9px;background:#6d5efc;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td width="9" height="9" style="width:9px;height:9px;background:#22c3a6;border-radius:50%;font-size:0;line-height:0;">&nbsp;</td></tr>
+                        <tr><td width="9" height="9" style="width:9px;height:9px;background:#f6b23c;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td width="9" height="9" style="width:9px;height:9px;background:#ef5b7b;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td></tr>
+                      </table>
+                    </td>
+                    <td style="vertical-align:middle;">
+                      <span style="color:#ffffff;font-size:18px;font-weight:bold;">SageGames</span>
+                      <span style="color:#9aa6c4;font-size:14px;">&nbsp;Developers</span>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
