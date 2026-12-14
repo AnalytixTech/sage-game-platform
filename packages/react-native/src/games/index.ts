@@ -1,5 +1,6 @@
 import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
+import { whotRules } from '@sagegames/game-whot';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -8,6 +9,7 @@ import { wordSearchRules } from '@sagegames/game-word-search';
 import { definePlugin, GamePlugin } from '@sagegames/react-headless';
 import { AyoView } from './AyoView';
 import { DraughtsView } from './DraughtsView';
+import { WhotView } from './WhotView';
 import { MemoryView } from './MemoryView';
 import { QuizView } from './QuizView';
 import { SudokuView } from './SudokuView';
@@ -67,7 +69,14 @@ export const draughts = definePlugin({
   View: DraughtsView,
 });
 
-/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
-export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts];
+export const whot = definePlugin({
+  rules: whotRules,
+  title: 'Naija Whot',
+  instructions: "Play a card that matches the top card's shape or number. 1 is Hold On, 2 is Pick Two, 5 is Pick Three, 8 is Suspension, 14 is General Market, and a Whot card asks for any shape. Nothing to play? Go to market. Empty your hand first to win.",
+  View: WhotView,
+});
 
-export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView };
+/** Every game with its React Native view. Pass to <SageGameProvider games={allGames}>. */
+export const allGames: GamePlugin[] = [quizMaster, memoryMatch, sudoku, wordSearch, wordRush, ayo, draughts, whot];
+
+export { AyoView, DraughtsView, MemoryView, QuizView, SudokuView, WordRushView, WordSearchView, WhotView };

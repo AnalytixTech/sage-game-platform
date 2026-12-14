@@ -1,6 +1,7 @@
 import { AnyGameRules, Game } from '@sagegames/types';
 import { ayoRules } from '@sagegames/game-ayo';
 import { draughtsRules } from '@sagegames/game-draughts';
+import { whotRules } from '@sagegames/game-whot';
 import { memoryMatchRules } from '@sagegames/game-memory-match';
 import { quizMasterRules } from '@sagegames/game-quiz-master';
 import { sudokuRules } from '@sagegames/game-sudoku';
@@ -108,6 +109,19 @@ export const CATALOG: CatalogEntry[] = [
       description: 'Draughts with the rule sets played across Africa (African 10x10, Ghanaian, Tanzanian, Kenyan, Mozambican and International) against a computer opponent at three levels.',
       version: '2.0.0',
       category: 'strategy',
+      status: 'published',
+      deliveryModel: 'sdk_rendered',
+      supportedPlatforms: platforms,
+    },
+  },
+  {
+    rules: whotRules,
+    game: {
+      slug: 'whot',
+      name: 'Naija Whot',
+      description: 'The Nigerian shedding card game with Hold On, Pick Two, Pick Three, Suspension, General Market and the Whot card, against one to three computer players at three levels.',
+      version: '2.0.0',
+      category: 'card',
       status: 'published',
       deliveryModel: 'sdk_rendered',
       supportedPlatforms: platforms,

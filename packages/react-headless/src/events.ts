@@ -38,6 +38,9 @@ export type GameEvent =
   | { kind: 'piecesCaptured'; pieces: number }
   | { kind: 'piecesLost'; pieces: number }
   | { kind: 'crowned' }
+  // Whot
+  | { kind: 'cardsPicked'; cards: number }
+  | { kind: 'lastCard'; player: number }
   // Any game
   | { kind: 'complete' };
 
@@ -154,6 +157,8 @@ export const FEEDBACK_FOR: Record<GameEvent['kind'], FeedbackKind> = {
   piecesCaptured: 'success',
   piecesLost: 'warning',
   crowned: 'success',
+  cardsPicked: 'warning',
+  lastCard: 'warning',
   complete: 'celebrate',
 };
 

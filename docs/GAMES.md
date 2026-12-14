@@ -11,6 +11,7 @@ Six games, the same on React Native and the web. Every game is deterministic: th
 | [Word Rush](#word-rush) | `game_word_001` | No (timed) | Highest score, then fastest |
 | [Ayo Olopon](#ayo-olopon) | `game_ayo_001` | Yes | Highest score, then fastest |
 | [Draughts](#draughts) | `game_draughts_001` | Yes | Highest score, then fastest |
+| [Naija Whot](#naija-whot) | `game_whot_001` | Yes | Highest score, then fastest |
 
 ## Quiz Master
 
@@ -154,3 +155,37 @@ Local rules vary from town to town. Where the written sources are silent (the Ke
 `result`: `outcome` (`win`, `loss`, `draw`), `piecesCaptured`, `piecesLost`, `moves`, `rules`, `level`.
 
 Tap a piece, then where it goes; for a capture with several jumps, tap each landing square in turn, or just the last one when there is only one way there. On the web, the arrow keys move a cursor, Enter picks up and puts down, and Esc drops the piece.
+
+## Naija Whot
+
+<!-- preview:game_whot_001 -->
+
+The Nigerian shedding card game, against one to three computer players. Play a card that matches the top card of the pile by shape or by number. When nothing matches, go to market and take one card. The first player to empty their hand wins.
+
+The pack has 54 cards in six shapes: circles and triangles (1 to 5, 7, 8 and 10 to 14), crosses and squares (1, 2, 3, 5, 7, 10, 11, 13, 14), stars (1 to 5, 7, 8) and five Whot cards numbered 20.
+
+| Card | Effect |
+| --- | --- |
+| 1, Hold On | You play again |
+| 2, Pick Two | The next player picks 2, unless they play a 2 to pass it on |
+| 5, Pick Three | The next player picks 3, unless they play a 5 to pass it on |
+| 8, Suspension | The next player misses a turn |
+| 14, General Market | Every other player picks 1, and you play again |
+| 20, Whot | Goes on anything; you ask for the shape the next player must play |
+
+A Whot card can't be used to dodge a Pick Two or Pick Three. When picks are passed on they add up (2, then 4, then 6) unless `stackPicks` is off. When the market runs out, the pile is shuffled back into it. When there is nothing left to draw, or after 200 of your moves, the round is settled by counting the cards in hand (stars count double, a Whot card counts 20), and the lowest total wins.
+
+The computer players answer inside the same move, so the server's replay reproduces them.
+
+**Scoring.** A win scores 500, plus the points left in the other hands, plus up to 300 for a quick win (10 less for each of your moves). A draw scores 200. A loss scores 100 less the points left in your hand. The total is multiplied by 1 (easy), 1.5 (medium) or 2 (hard).
+
+| Config | Default | |
+| --- | --- | --- |
+| `opponents` | `1` | `1` to `3` computer players |
+| `handSize` | `5` | `4` to `7` cards each |
+| `level` | `medium` | `easy`, `medium`, `hard` |
+| `stackPicks` | `true` | Pick Two and Pick Three add up when passed on |
+
+`result`: `outcome` (`win`, `loss`, `draw`), `cardsPlayed`, `cardsLeft`, `opponentPoints`, `moves`, `opponents`, `level`.
+
+Tap a card to play it, or the market to draw. For a Whot card, pick the shape you want. On the web, the arrow keys move along your hand and the market, Enter plays, M goes to market, and keys 1 to 5 pick a shape.

@@ -8,7 +8,8 @@ export type GameCategory =
   | 'memory'
   | 'multiplayer'
   | 'arcade'
-  | 'strategy';
+  | 'strategy'
+  | 'card';
 
 export type GameStatus = 'draft' | 'published' | 'deprecated' | 'maintenance';
 

@@ -13,6 +13,7 @@ const { wordSearchRules } = require('../../games/word-search/dist/index.js');
 const { wordRushRules, isDictionaryWord, areAdjacent } = require('../../games/word-rush/dist/index.js');
 const { ayoRules, ayoPlayablePits } = require('../../games/ayo/dist/index.js');
 const { draughtsRules, draughtsPlayerMoves } = require('../../games/draughts/dist/index.js');
+const { whotRules, whotPlayableCards, WHOT_DECK } = require('../../games/whot/dist/index.js');
 
 const out = process.argv[2] ?? 'shots';
 fs.mkdirSync(out, { recursive: true });
@@ -356,6 +357,53 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
     }
     await page.waitForTimeout(150);
     check(/MOVES\s*3\b/i.test(await text()), 'draughts: arrows and Enter play a move');
+  }
+}
+
+// ---- Naija Whot: the table fits phone, landscape phone and laptop screens with tappable cards;
+// tap a card to play it; a quick second tap is ignored; the market draws; keys on the web
+{
+  const web = EXTRA.includes('sdk=web');
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=whot&wide=1`, { waitUntil: 'networkidle' });
+    const table = await page.getByTestId('whot-table').boundingBox();
+    const card = await page.getByTestId('whot-hand').locator('[data-testid^="whot-card-"]').first().boundingBox();
+    await page.screenshot({ path: `${out}/whot_${w}x${h}.png` });
+    check(table && table.x >= 0 && table.x + table.width <= w + 1, `whot: the table fits across a ${w}x${h} screen`);
+    check(card && card.width >= 44, `whot: cards are at least 44 px wide at ${w}x${h} (got ${card && Math.round(card.width)})`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=whot`, { waitUntil: 'networkidle' });
+  let state = whotRules.init(SEED, whotRules.parseConfig({}));
+  const plain = (s) => whotPlayableCards(s).filter((id) => WHOT_DECK[id].shape !== 'whot');
+  const first = plain(state)[0];
+  if (first !== undefined) {
+    await page.getByTestId(`whot-card-${first}`).click();
+    state = whotRules.reduce(state, { type: 'PLAY', payload: { card: first } }, 0);
+  } else {
+    await page.getByTestId('whot-market').click();
+    state = whotRules.reduce(state, { type: 'DRAW', payload: {} }, 0);
+  }
+  // A second tap straight away lands inside the input lock and is ignored.
+  const quick = plain(state)[0];
+  if (quick !== undefined) await page.getByTestId(`whot-card-${quick}`).click({ force: true, timeout: 500 }).catch(() => undefined);
+  await page.waitForTimeout(80);
+  await shot('whot_0_after_play');
+  check(/MOVES\s*1\b/i.test(await text()), 'whot: tapping a card plays it, and a quick second tap does not');
+  await page.waitForTimeout(600);
+  if (!state.over) {
+    await page.getByTestId('whot-market').click();
+    await page.waitForTimeout(150);
+    await shot('whot_1_market');
+    state = whotRules.reduce(state, { type: 'DRAW', payload: {} }, 0);
+    check(/MOVES\s*2\b/i.test(await text()), 'whot: tapping the market draws');
+  }
+  if (web && !state.over) {
+    await page.waitForTimeout(600);
+    await page.keyboard.press('m');
+    await page.waitForTimeout(150);
+    check(/MOVES\s*3\b/i.test(await text()), 'whot: M goes to market from the keyboard');
   }
 }
 
