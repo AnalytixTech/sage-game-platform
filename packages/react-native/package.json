@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/react-native",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "React Native & Expo SDK for SageGames: playable game screens, launcher and leaderboards",
   "repository": {
     "type": "git",
@@ -34,22 +34,22 @@
     "prepack": "node -e \"require('fs').copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md')\""
   },
   "dependencies": {
-    "@sagegames/core": "2.3.0",
-    "@sagegames/react-headless": "2.3.0",
-    "@sagegames/types": "2.3.0",
-    "@sagegames/game-draughts": "2.3.0",
-    "@sagegames/game-whot": "2.3.0",
-    "@sagegames/game-tsoro-yematatu": "2.3.0",
-    "@sagegames/game-dara": "2.3.0",
-    "@sagegames/game-morabaraba": "2.3.0",
-    "@sagegames/game-tsoro": "2.3.0",
-    "@sagegames/game-fanorona": "2.3.0",
-    "@sagegames/game-ayo": "2.3.0",
-    "@sagegames/game-memory-match": "2.3.0",
-    "@sagegames/game-quiz-master": "2.3.0",
-    "@sagegames/game-sudoku": "2.3.0",
-    "@sagegames/game-word-rush": "2.3.0",
-    "@sagegames/game-word-search": "2.3.0"
+    "@sagegames/core": "2.4.0",
+    "@sagegames/react-headless": "2.4.0",
+    "@sagegames/types": "2.4.0",
+    "@sagegames/game-draughts": "2.4.0",
+    "@sagegames/game-whot": "2.4.0",
+    "@sagegames/game-tsoro-yematatu": "2.4.0",
+    "@sagegames/game-dara": "2.4.0",
+    "@sagegames/game-morabaraba": "2.4.0",
+    "@sagegames/game-tsoro": "2.4.0",
+    "@sagegames/game-fanorona": "2.4.0",
+    "@sagegames/game-ayo": "2.4.0",
+    "@sagegames/game-memory-match": "2.4.0",
+    "@sagegames/game-quiz-master": "2.4.0",
+    "@sagegames/game-sudoku": "2.4.0",
+    "@sagegames/game-word-rush": "2.4.0",
+    "@sagegames/game-word-search": "2.4.0"
   },
   "peerDependencies": {
     "react": ">=18",
