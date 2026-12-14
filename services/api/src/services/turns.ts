@@ -309,6 +309,19 @@ export interface TurnOptions {
   onFinished?: TurnFinishedHook;
 }
 
+/**
+ * End a game that ran past a deadline set outside the game (a tournament round): the player to
+ * move loses on time. Inside the caller's transaction; does nothing to a finished game.
+ */
+export async function endTurnGameOnTime(q: Db, matchId: string, now: Date, onFinished?: TurnFinishedHook): Promise<boolean> {
+  const t = await lockTurnGame(q, matchId);
+  if (t.match.status !== 'in_progress' || t.game.winner !== null) return false;
+  const seat = t.game.turn;
+  await storeMove(q, t, seat, ['$timeout'], now);
+  await finishTurnGame(q, t, versusForfeit(t.game, seat, 'timeout'), t.seq + 1, now, onFinished);
+  return true;
+}
+
 /** Read a turn game as a seat, settling a timeout first. */
 export async function readTurnGame(ctx: AppContext, matchId: string, seat: { sessionId: string } | null, opts: TurnOptions = {}): Promise<TurnMatchView> {
   return ctx.db.transaction().execute(async (q) => {

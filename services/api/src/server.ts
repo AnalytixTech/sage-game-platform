@@ -22,6 +22,8 @@ import { startInstanceHeartbeat } from './services/instances';
 import { abortStaleMatches } from './services/matches';
 import { ensureBootstrapTenants } from './services/tenants';
 import { startWebhookWorker } from './webhooks/dispatcher';
+import { startTournamentClock } from './services/tournaments';
+import { TurnOptions } from './services/turns';
 import { createReplayPool } from './workers/replayPool';
 
 // Until the config is loaded, failures go to a plain JSON logger.
@@ -92,6 +94,9 @@ async function main() {
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
   const realtime = attachRealtime(server, ctx, app.locals.matchHub as MatchHub, app.locals.turnHub as TurnHub);
+  // Tournaments start at their set time and their rounds end at the deadline.
+  const turnHub = app.locals.turnHub as TurnHub;
+  const stopTournaments = startTournamentClock(ctx, (app.locals.turnOptions as TurnOptions).onFinished!, (matchId) => turnHub.changed(matchId));
 
   let stopping = false;
   const shutdown = async (signal: string) => {
@@ -102,6 +107,7 @@ async function main() {
     // Hard stop if anything below hangs: the grace period plus time to close connections.
     setTimeout(() => process.exit(1), graceMs + 10_000).unref();
     stopWebhooks();
+    stopTournaments();
     // New battles are refused (503, Retry-After) while running races get to finish.
     const hub = app.locals.matchHub as MatchHub;
     const drained = await hub.drain(graceMs).catch((err) => {

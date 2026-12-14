@@ -14,8 +14,10 @@ Test keys never send webhooks, so staging traffic can't trigger real rewards.
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `completedAt`, `matchId` (for battle seats) |
+| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `completedAt`, `matchId` (for battle seats), `challengeId` (daily or beat my score), `ranked` (false for a practice game), `progress` (XP, level, streak and new badges; `null` for practice and test games) |
 | `match.finished` | A battle ended | `matchId`, `gameId`, `contextId`, `standings[]` (`rank`, `externalUserId`, `displayName`, `status`, `score`, `completed`, `finishedMs`), `finishedAt` |
+| `tournament.round_started` | A tournament round began | `tournamentId`, `round`, `dueAt` (when the round's games end on time), `games[]` (`matchId`, `players`: the first moves first) |
+| `tournament.finished` | A tournament ended | `tournamentId`, `gameId`, `name`, `format`, `winner`, `standings[]` (as in GET /v2/tournaments/{tournamentId}), `finishedAt` |
 
 Every request body is an envelope:
 

@@ -5,6 +5,7 @@ import { AppContext } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
 import { TurnHub } from '../realtime/TurnHub';
 import { playTurn, readTurnGame, rematchTurn, resignTurn, TurnOptions } from '../services/turns';
+import { sessionTournament } from '../services/tournaments';
 
 /** Player endpoints for Play a friend, authenticated with the seat token like any session. */
 export function turnPlayerRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth>, turns: TurnHub, turnOptions: TurnOptions = {}): Router {
@@ -21,6 +22,15 @@ export function turnPlayerRoutes(ctx: AppContext, auth: ReturnType<typeof create
     asyncHandler(async (_req, res) => {
       const { session, matchId } = seat(res);
       res.json(await readTurnGame(ctx, matchId, { sessionId: session.id }, turnOptions));
+    })
+  );
+
+  router.get(
+    '/:sessionId/tournament',
+    auth.requireSession(30 * 86_400_000),
+    asyncHandler(async (_req, res) => {
+      const { session } = seat(res);
+      res.json(await sessionTournament(ctx, session));
     })
   );
 

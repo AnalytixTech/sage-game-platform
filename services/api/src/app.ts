@@ -12,6 +12,8 @@ import { MatchHub, RealtimeOptions, DEFAULT_REALTIME } from './realtime/MatchRoo
 import { TurnHub } from './realtime/TurnHub';
 import { matchRoutes } from './routes/matches';
 import { turnPlayerRoutes } from './routes/turns';
+import { tournamentRoutes } from './routes/tournaments';
+import { tournamentHook } from './services/tournaments';
 import { portalRoutes } from './routes/portal';
 import { v1Routes } from './routes/v1';
 import { v2Routes } from './routes/v2';
@@ -47,8 +49,11 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
   );
   // server.ts attaches the WebSocket endpoint to the same hub.
   app.locals.matchHub = hub;
-  const turns = new TurnHub(ctx, hub.bus);
+  // Tournament games move their tournament on when they end, however they end.
+  const turnOptions = { onFinished: tournamentHook(ctx) };
+  const turns = new TurnHub(ctx, hub.bus, turnOptions);
   app.locals.turnHub = turns;
+  app.locals.turnOptions = turnOptions;
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -84,8 +89,9 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
   );
 
   app.use('/v1', cors, v1Routes(ctx, auth));
-  app.use('/v2/matches', cors, matchRoutes(ctx, auth, hub, turns));
-  app.use('/v2/sessions', cors, turnPlayerRoutes(ctx, auth, turns));
+  app.use('/v2/matches', cors, matchRoutes(ctx, auth, hub, turns, turnOptions));
+  app.use('/v2/tournaments', cors, tournamentRoutes(ctx, auth));
+  app.use('/v2/sessions', cors, turnPlayerRoutes(ctx, auth, turns, turnOptions));
   app.use('/v2', cors, v2Routes(ctx, auth));
   app.use('/portal/api', portalRoutes(ctx, auth));
 
