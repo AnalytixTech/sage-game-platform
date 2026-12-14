@@ -151,3 +151,41 @@ export interface ApiErrorBody {
   code?: string;
   details?: unknown;
 }
+
+/** A tournament: a knockout or a league of Play a friend games (GET /v2/sessions/:id/tournament). */
+export interface TournamentView {
+  tournamentId: string;
+  name: string;
+  gameId: string;
+  format: 'knockout' | 'league';
+  status: 'open' | 'running' | 'finished' | 'cancelled';
+  config: Record<string, unknown>;
+  contextId: string | null;
+  maxPlayers: number;
+  roundHours: number;
+  currentRound: number;
+  totalRounds: number | null;
+  startsAt: string | null;
+  finishedAt: string | null;
+  winner: string | null;
+  players: {
+    rank: number;
+    externalUserId: string;
+    displayName: string | null;
+    seed: number;
+    points: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    eliminatedRound: number | null;
+  }[];
+  games: {
+    round: number;
+    slot: number;
+    players: [string | null, string | null];
+    matchId: string | null;
+    winner: string | null;
+    status: 'pending' | 'playing' | 'finished' | 'bye' | 'forfeit';
+    dueAt: string | null;
+  }[];
+}
