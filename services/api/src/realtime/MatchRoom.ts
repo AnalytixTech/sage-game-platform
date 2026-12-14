@@ -555,7 +555,7 @@ export class MatchHub {
     private readonly now: () => number,
     private readonly logger: Logger,
     private readonly options: RealtimeOptions = DEFAULT_REALTIME,
-    private readonly bus: MatchBus = new InMemoryMatchBus(),
+    readonly bus: MatchBus = new InMemoryMatchBus(),
     private readonly judge: Judge = inlineJudge
   ) {}
 
@@ -650,6 +650,14 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return { type: msg.type };
     case 'ping':
       return typeof msg.t === 'number' ? { type: 'ping', t: msg.t } : null;
+    case 'resign':
+      return { type: 'resign' };
+    case 'move':
+      return typeof msg.seq === 'number' && Array.isArray(msg.a) && typeof msg.a[0] === 'string'
+        ? { type: 'move', seq: msg.seq, a: msg.a as [string, unknown?] }
+        : null;
+    case 'react':
+      return typeof msg.emoji === 'string' && msg.emoji.length <= 16 ? { type: 'react', emoji: msg.emoji } : null;
     case 'action':
       return typeof msg.seq === 'number' && typeof msg.t === 'number' && Array.isArray(msg.a)
         ? { type: 'action', seq: msg.seq, t: msg.t, a: msg.a as [string, unknown?] }

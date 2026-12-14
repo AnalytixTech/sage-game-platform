@@ -16,6 +16,8 @@ tags:
   - name: Leaderboards
   - name: Battles
     description: Online matches (API key); players connect to the WebSocket at /v2/ws.
+  - name: Play a friend
+    description: Two people on one board, live or one move at a time. Create with POST /v2/matches and kind turns.
   - name: Quiz banks
   - name: Catalog
 components:
@@ -114,6 +116,39 @@ components:
         lobbyTimeoutSec: { type: integer, minimum: 15, maximum: 600 }
         contextId: { type: string }
         config: { type: object }
+        kind:
+          type: string
+          enum: [race, turns]
+          default: race
+          description: "race: everyone plays their own copy of the same puzzle. turns: Play a friend, exactly two players on one board, live or one move at a time (games with two-person rules: Ayo, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro, Fanorona). The first player listed moves first."
+        turnTimeoutSec: { type: integer, minimum: 60, maximum: 604800, description: "Turn games: a player who doesn't move within this many seconds loses on time. Leave out for no limit." }
+        allowSpectators: { type: boolean, description: Turn games, let people watch with a watch token and send reactions. }
+    TurnMatchView:
+      type: object
+      description: A Play a friend game as one seat (or a watcher, seat null) sees it. The state is turned so the viewer's side is at the bottom, with the other player's hidden cards hidden.
+      properties:
+        matchId: { type: string }
+        gameId: { type: string }
+        kind: { type: string, enum: [turns] }
+        status: { type: string, enum: [in_progress, finished] }
+        contextId: { type: [string, 'null'] }
+        rulesVersion: { type: integer }
+        config: { type: object }
+        players: { type: array, items: { type: object, properties: { seat: { type: integer }, playerId: { type: string }, externalUserId: { type: string }, displayName: { type: [string, 'null'] } } } }
+        seat: { type: [integer, 'null'] }
+        turn: { type: [integer, 'null'], description: Whose move it is, null once the game is over. }
+        yourTurn: { type: boolean }
+        seq: { type: integer, description: Moves so far. Send it back with your next move. }
+        state: { type: object }
+        winner: { description: '0, 1, "draw", or null while playing.' }
+        ending: { type: [string, 'null'], enum: [played, resigned, timeout, null] }
+        turnTimeoutSec: { type: [integer, 'null'] }
+        turnDeadline: { type: [string, 'null'], format: date-time }
+        lastMoveAt: { type: [string, 'null'], format: date-time }
+        allowSpectators: { type: boolean }
+        rematchOf: { type: [string, 'null'] }
+        rematch: { type: [string, 'null'], description: The rematch made from this game, once either player asks for one. }
+        tournamentId: { type: [string, 'null'] }
     MatchView:
       type: object
       properties:
@@ -260,7 +295,7 @@ paths:
       security: [{ apiKey: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateMatchRequest' } } } }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/MatchView' } } } }
+        '201': { description: "Created: a MatchView, or a TurnMatchView for kind turns", content: { application/json: { schema: { oneOf: [{ $ref: '#/components/schemas/MatchView' }, { $ref: '#/components/schemas/TurnMatchView' }] } } } }
         '400': { $ref: '#/components/responses/Error' }
   /v2/matches/{matchId}:
     get:
@@ -269,8 +304,58 @@ paths:
       security: [{ apiKey: [] }]
       parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }]
       responses:
-        '200': { description: The match, content: { application/json: { schema: { $ref: '#/components/schemas/MatchView' } } } }
+        '200': { description: The match (a TurnMatchView for Play a friend games, as a watcher sees it), content: { application/json: { schema: { oneOf: [{ $ref: '#/components/schemas/MatchView' }, { $ref: '#/components/schemas/TurnMatchView' }] } } } }
         '404': { $ref: '#/components/responses/Error' }
+  /v2/matches/{matchId}/watch:
+    post:
+      tags: [Play a friend]
+      summary: A watch token for a Play a friend game (valid for a day)
+      description: Only for games created with allowSpectators. Watchers connect to /v2/ws with `{"type":"auth","token":"<watchToken>"}`, see both players' moves (never hidden cards) and can send reactions.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: matchId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: Token, content: { application/json: { schema: { type: object, properties: { matchId: { type: string }, watchToken: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/turn:
+    get:
+      tags: [Play a friend]
+      summary: The game as this seat sees it
+      description: Use the seat token from POST /v2/matches/{matchId}/tokens. A player who ran out of time loses when the game is next read.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The game, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+  /v2/sessions/{sessionId}/turn/moves:
+    post:
+      tags: [Play a friend]
+      summary: Play a move
+      description: '`seq` must equal the view''s seq (409 stale_seq otherwise). 409 not_your_turn, 409 game_over, 422 illegal_move.'
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seq, action], properties: { seq: { type: integer }, action: { type: array, description: '[type, payload], the same actions as the solo game, e.g. ["SOW", { "pit": 2 }]' } } } } } }
+      responses:
+        '200': { description: The game after the move, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v2/sessions/{sessionId}/turn/resign:
+    post:
+      tags: [Play a friend]
+      summary: Give up; the other player wins
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The finished game, content: { application/json: { schema: { $ref: '#/components/schemas/TurnMatchView' } } } }
+  /v2/sessions/{sessionId}/turn/rematch:
+    post:
+      tags: [Play a friend]
+      summary: Play the same friend again
+      description: The first player to ask creates the rematch (same game and settings, the other player moves first); asking again, or the other player asking, returns the same rematch. Each call returns the caller's own seat token, so your backend needs no new code.
+      security: [{ sessionToken: [] }]
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '201': { description: Rematch created, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
+        '200': { description: The rematch already existed, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerSeat' } } } }
+        '409': { $ref: '#/components/responses/Error' }
   /v2/matches/{matchId}/tokens:
     post:
       tags: [Battles]
@@ -359,6 +444,9 @@ x-websocket:
     action: '{ type: "action", seq, t, a: [type, payload?] }'
     forfeit: '{ type: "forfeit" }'
     ping: '{ type: "ping", t }'
+    move: '{ type: "move", seq, a: [type, payload?] }  (Play a friend)'
+    resign: '{ type: "resign" }  (Play a friend)'
+    react: '{ type: "react", emoji }  (Play a friend players and watchers: one of 👏 🔥 😂 😮 😢 🎉 👍 💪, at most one every 2 seconds)'
   serverMessages:
     welcome: '{ type: "welcome", you, match, play, actions, state?, serverNow }'
     match: '{ type: "match", match, serverNow }'
@@ -370,9 +458,12 @@ x-websocket:
     progress: '{ type: "progress", players }'
     finished: '{ type: "finished", standings }'
     pong: '{ type: "pong", t, serverNow }'
+    turn: '{ type: "turn", match }  (Play a friend: the game as you see it, after every move)'
+    reaction: '{ type: "reaction", from, name, emoji, watching }'
+    watchers: '{ type: "watchers", count }'
     error: '{ type: "error", code, message }'
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
     session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats).
-    match.finished: A battle ended (data has matchId, gameId, contextId, standings, finishedAt).
+    match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).

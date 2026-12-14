@@ -17,6 +17,7 @@ import { createLogger, Logger } from './observability/logger';
 import { createSentryReporter, ErrorReporter } from './observability/sentry';
 import { attachRealtime } from './realtime/wsServer';
 import { MatchHub } from './realtime/MatchRoom';
+import { TurnHub } from './realtime/TurnHub';
 import { startInstanceHeartbeat } from './services/instances';
 import { abortStaleMatches } from './services/matches';
 import { ensureBootstrapTenants } from './services/tenants';
@@ -90,7 +91,7 @@ async function main() {
   // reuse a socket Node has already closed.
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  const realtime = attachRealtime(server, ctx, app.locals.matchHub as MatchHub);
+  const realtime = attachRealtime(server, ctx, app.locals.matchHub as MatchHub, app.locals.turnHub as TurnHub);
 
   let stopping = false;
   const shutdown = async (signal: string) => {

@@ -4,6 +4,8 @@ import { ServerMessage } from '@sagegames/types';
 import { sha256Hex } from '../auth/keys';
 import { AppContext } from '../http/context';
 import { MatchHub, parseClientMessage, RoomSocket } from './MatchRoom';
+import { TurnConnection, TurnHub } from './TurnHub';
+import { verifyWatchToken } from '../services/turns';
 
 export const WS_PATH = '/v2/ws';
 const AUTH_TIMEOUT_MS = 5000;
@@ -18,9 +20,10 @@ const MAX_MESSAGES_PER_SECOND = 40;
 
 /**
  * Battle connections on /v2/ws. The first message must be { type: 'auth', token } with a match
- * seat token (never in the URL, so it doesn't end up in logs).
+ * seat token (never in the URL, so it doesn't end up in logs). Play a friend games take the same
+ * seat tokens, and watchers authenticate with a watch token from POST /v2/matches/:id/watch.
  */
-export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchHub) {
+export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchHub, turns: TurnHub = new TurnHub(ctx, hub.bus)) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
   server.on('upgrade', (req, socket, head) => {
@@ -58,8 +61,9 @@ export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchH
     };
 
     let seat: { sessionId: string; matchId: string } | null = null;
+    let turn: { matchId: string; conn: TurnConnection } | null = null;
     let authenticating = false;
-    const authTimer = setTimeout(() => !seat && fail('auth_timeout', 'Authenticate within 5 seconds'), AUTH_TIMEOUT_MS);
+    const authTimer = setTimeout(() => !seat && !turn && fail('auth_timeout', 'Authenticate within 5 seconds'), AUTH_TIMEOUT_MS);
     let windowStart = Date.now();
     let count = 0;
 
@@ -74,9 +78,18 @@ export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchH
       const msg = parseClientMessage(data.toString());
       if (!msg) return socket.send({ type: 'error', code: 'malformed', message: 'Unrecognised message' });
 
+      if (turn) return turns.handle(turn.matchId, turn.conn, msg as { type: string });
+
       if (!seat) {
         if (msg.type !== 'auth' || authenticating) return fail('unauthenticated', 'Send { type: "auth", token } first');
         authenticating = true;
+        if (msg.token.startsWith('w.')) {
+          const matchId = verifyWatchToken(ctx, msg.token);
+          if (!matchId) return fail('invalid_token', 'Invalid or expired watch token');
+          clearTimeout(authTimer);
+          turn = { matchId, conn: { socket, seat: null, lastReactionAt: 0 } };
+          return turns.attach(matchId, turn.conn).catch(() => fail('match_closed', 'This game cannot be watched', 4004));
+        }
         const session = await ctx.db
           .selectFrom('sagegames_game_sessions')
           .selectAll()
@@ -84,6 +97,26 @@ export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchH
           .executeTakeFirst();
         if (!session || session.mode !== 'match' || !session.match_id) return fail('invalid_token', 'Invalid match token');
         if (session.expires_at.getTime() <= ctx.now().getTime()) return fail('token_expired', 'This match seat has expired');
+        const match = await ctx.db.selectFrom('sagegames_matches').select(['kind']).where('id', '=', session.match_id).executeTakeFirst();
+        if (match?.kind === 'turns') {
+          clearTimeout(authTimer);
+          const players = await ctx.db
+            .selectFrom('sagegames_match_players')
+            .select(['session_id'])
+            .where('match_id', '=', session.match_id)
+            .orderBy('joined_at')
+            .execute();
+          const index = players.findIndex((p) => p.session_id === session.id);
+          turn = {
+            matchId: session.match_id,
+            conn: {
+              socket,
+              seat: { sessionId: session.id, seat: index === 1 ? 1 : 0, name: session.display_name, userId: session.external_user_id },
+              lastReactionAt: 0,
+            },
+          };
+          return turns.attach(turn.matchId, turn.conn).catch(() => fail('match_closed', 'This game is no longer available', 4004));
+        }
         const room = await hub.room(session.match_id);
         if (!room) return fail('match_closed', 'This match is no longer running', 4004);
         clearTimeout(authTimer);
@@ -98,6 +131,7 @@ export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchH
 
     ws.on('close', async () => {
       clearTimeout(authTimer);
+      if (turn) return turns.detach(turn.matchId, turn.conn);
       if (!seat) return;
       const room = await hub.loadedRoom(seat.matchId);
       room?.detach(seat.sessionId, socket);
@@ -109,6 +143,7 @@ export function attachRealtime(server: http.Server, ctx: AppContext, hub: MatchH
   return {
     close: async () => {
       clearInterval(heartbeat);
+      turns.shutdown();
       await hub.shutdown();
       wss.close();
     },
