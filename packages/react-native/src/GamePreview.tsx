@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { GamePlugin, useLocalGame, useSage } from '@sagegames/react-headless';
+import { GamePlugin, useLocalGame, useSage, useRuntimeDispatch } from '@sagegames/react-headless';
 
 /**
  * Renders a game locally with no session (demos, tutorials, design work).
@@ -9,12 +9,13 @@ import { GamePlugin, useLocalGame, useSage } from '@sagegames/react-headless';
 export function GamePreview({ plugin, seed = 'preview', config }: { plugin: GamePlugin; seed?: string; config?: Record<string, unknown> }) {
   const { theme, labels } = useSage();
   const { runtime, snapshot } = useLocalGame(plugin.rules, seed, config);
+  const dispatch = useRuntimeDispatch(runtime);
   const View_ = plugin.View;
   return (
     <View style={{ padding: theme.spacing.lg, backgroundColor: theme.colors.background }}>
       <View_
         state={snapshot.state}
-        dispatch={(type, payload) => runtime.dispatch(type, payload)}
+        dispatch={dispatch}
         elapsedMs={snapshot.elapsedMs}
         paused={snapshot.paused}
         ended={snapshot.ended}

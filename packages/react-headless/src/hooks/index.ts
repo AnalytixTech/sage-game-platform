@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { AnyGameRules, CompletionResult, Game, GameCategory, Leaderboard, MatchStanding, SessionCredentials } from '@sagegames/types';
 import {
   GameRuntime,
@@ -13,6 +13,7 @@ import {
   WebSocketLike,
 } from '@sagegames/core';
 import { useSage } from '../provider';
+import { preparePlugin } from '../plugin';
 import { EndReason, initialReview, launcherView, reviewReducer } from '../review';
 
 /** Run `fn` every `ms` while `active`. */
@@ -24,6 +25,18 @@ export function useInterval(fn: () => void, ms: number, active: boolean) {
     const id = setInterval(() => ref.current(), ms);
     return () => clearInterval(id);
   }, [ms, active]);
+}
+
+/**
+ * A stable dispatch for a game view, so memoised board cells don't redraw on every clock tick.
+ */
+export function useRuntimeDispatch(runtime: { dispatch(type: string, payload?: unknown): unknown } | null | undefined) {
+  return useCallback(
+    (type: string, payload?: unknown) => {
+      runtime?.dispatch(type, payload);
+    },
+    [runtime]
+  );
 }
 
 /** Subscribe to a game runtime's state (local play, or a battle's server view). */
@@ -96,6 +109,12 @@ export function useLauncher(options: UseLauncherOptions) {
 
   // Drive timers (question timeouts, countdowns) while playing.
   useInterval(() => controller.tick(), 250, state.phase === 'playing');
+
+  // Warm the game up while its intro is showing, so nothing heavy happens mid-round.
+  const playingPlugin = state.play ? plugins.get(state.play.gameId) : undefined;
+  useEffect(() => {
+    if (state.phase === 'ready' || state.phase === 'playing') preparePlugin(playingPlugin);
+  }, [state.phase, playingPlugin]);
 
   // The review only changes what is shown: submission starts exactly as before.
   const reviewEnabled = options.reviewBeforeResult !== false;
@@ -227,6 +246,12 @@ export function useMatch(options: UseMatchOptions) {
 
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useInterval(() => controller.tick(), 250, state.phase === 'playing');
+
+  // Warm the game up in the lobby and countdown, so nothing heavy happens mid-race.
+  const matchPlugin = state.match ? plugins.get(state.match.gameId) : undefined;
+  useEffect(() => {
+    preparePlugin(matchPlugin);
+  }, [matchPlugin]);
 
   // Re-render every 100ms during the countdown so the number ticks down.
   const [, setTick] = useState(0);

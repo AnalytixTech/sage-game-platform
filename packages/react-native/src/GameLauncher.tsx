@@ -17,6 +17,7 @@ import {
   UseLauncherOptions,
   useRuntimeSnapshot,
   useSage,
+  useRuntimeDispatch,
 } from '@sagegames/react-headless';
 import {
   Body,
@@ -163,7 +164,7 @@ export function GameLauncher(props: GameLauncherProps) {
       style={[{ flex: 1, backgroundColor: c.background }, props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.lg }}
       keyboardShouldPersistTaps="handled"
-      scrollEnabled={launcher.view !== 'playing'}
+      scrollEnabled={launcher.view !== 'playing' || plugin?.input !== 'drag'}
     >
       <FadeSlide trigger={`${launcher.view}${counting}`} from={launcher.view === 'result' || launcher.view === 'review' ? 'bottom' : 'none'}>
         {body}
@@ -290,6 +291,7 @@ function PlayingView({
   const headerStyle = useSlotStyle<StyleProp<ViewStyle>>('header');
   const boardStyle = useSlotStyle<StyleProp<ViewStyle>>('gameBoard');
   const snap = useRuntimeSnapshot(runtime);
+  const dispatch = useRuntimeDispatch(runtime);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const c = theme.colors;
   const View_ = plugin.View;
@@ -327,7 +329,7 @@ function PlayingView({
       <View style={boardStyle}>
         <View_
           state={snap.state}
-          dispatch={(type, payload) => runtime.dispatch(type, payload)}
+          dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
           paused={snap.paused}
           ended={snap.ended}

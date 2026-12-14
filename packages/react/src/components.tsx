@@ -21,6 +21,7 @@ import {
   useLocalGame,
   useRuntimeSnapshot,
   useSage,
+  useRuntimeDispatch,
 } from '@sagegames/react-headless';
 import {
   Body,
@@ -288,6 +289,7 @@ function PlayingView({
   const headerStyle = useSlotStyle<CSSProperties>('header');
   const boardStyle = useSlotStyle<CSSProperties>('gameBoard');
   const snap = useRuntimeSnapshot(runtime);
+  const dispatch = useRuntimeDispatch(runtime);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const c = theme.colors;
   const GameView = plugin.View;
@@ -316,7 +318,7 @@ function PlayingView({
       <div style={{ position: 'relative', ...boardStyle }}>
         <GameView
           state={snap.state}
-          dispatch={(type, payload) => runtime.dispatch(type, payload)}
+          dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
           paused={snap.paused}
           ended={snap.ended}
@@ -490,13 +492,14 @@ export function ResultView({
 export function GamePreview({ plugin, seed = 'preview', config }: { plugin: GamePlugin; seed?: string; config?: Record<string, unknown> }) {
   const { theme, labels } = useSage();
   const { runtime, snapshot } = useLocalGame(plugin.rules, seed, config);
+  const dispatch = useRuntimeDispatch(runtime);
   const GameView = plugin.View;
   return (
     <div className="sg-root" style={{ background: theme.colors.background, padding: theme.spacing.lg }}>
       <SageStyles />
       <GameView
         state={snapshot.state}
-        dispatch={(type, payload) => runtime.dispatch(type, payload)}
+        dispatch={dispatch}
         elapsedMs={snapshot.elapsedMs}
         paused={snapshot.paused}
         ended={snapshot.ended}

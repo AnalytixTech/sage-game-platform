@@ -41,11 +41,15 @@ export function SageStyles() {
     <style>{`
       .sg-root *, .sg-root *::before, .sg-root *::after { box-sizing: border-box; }
       .sg-root { -webkit-font-smoothing: antialiased; }
-      .sg-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; filter: none; margin: 0; }
+      .sg-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; filter: none; margin: 0; touch-action: manipulation; }
+      .sg-root [role="grid"], .sg-root [role="gridcell"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
       .sg-root button:disabled { cursor: not-allowed; }
       .sg-root button:focus-visible, .sg-root [tabindex]:focus-visible { outline: 2px solid ${c.focus}; outline-offset: 2px; }
       .sg-press { transition: transform 140ms cubic-bezier(.2,.8,.3,1.2), filter 140ms, box-shadow 140ms; }
-      .sg-press:not(:disabled):hover { filter: brightness(1.06); }
+      @media (hover: hover) and (pointer: fine) {
+        .sg-press:not(:disabled):hover { filter: brightness(1.06); }
+        .sg-option:not(:disabled):hover { border-color: var(--sg-option-hover) !important; }
+      }
       .sg-press:not(:disabled):active { transform: scale(0.96); }
       .sg-spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid ${rgba(c.onPrimary, 0.35)}; border-top-color: ${c.onPrimary}; animation: sg-spin 0.8s linear infinite; }
       .sg-spinner-sm { width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${rgba(c.textMuted, 0.3)}; border-top-color: ${c.textMuted}; animation: sg-spin 0.8s linear infinite; }

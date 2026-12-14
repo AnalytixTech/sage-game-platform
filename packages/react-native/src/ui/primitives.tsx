@@ -25,6 +25,57 @@ export function useBoardWidth(max: number, padding: number) {
   return { width: Math.max(0, Math.min(available, max)), onLayout };
 }
 
+/** Boards never shrink below this; on a smaller space the screen scrolls instead (tap games only). */
+export const BOARD_MIN = 240;
+/** Width of the panel beside a board in landscape. */
+export const SIDE_PANEL = 260;
+/** Room the launcher's own header and padding take above a board, plus a little for safe areas. */
+const LAUNCHER_CHROME = 180;
+
+/**
+ * Space for a game board that fits both the width and the height of the screen, so a phone in
+ * landscape or a short tablet split doesn't push the controls off the bottom.
+ *
+ * Put `onLayout` on the view that holds the whole game, and `onBoardLayout` on the board itself:
+ * the difference is the room the stats and buttons need. With `sidePanel`, a wide, short screen
+ * (landscape) gets `wide: true`, and the view should put its controls beside the board.
+ */
+export function useBoardFit(max: number, padding: number, options: { sidePanel?: boolean } = {}) {
+  const window = useWindowDimensions();
+  const [areaWidth, setAreaWidth] = useState<number | null>(null);
+  const [areaHeight, setAreaHeight] = useState(0);
+  const [boardHeight, setBoardHeight] = useState(0);
+  const onLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setAreaWidth((prev) => (prev === Math.floor(width) ? prev : Math.floor(width)));
+    setAreaHeight((prev) => (Math.abs(prev - height) < 2 ? prev : Math.round(height)));
+  }, []);
+  const onBoardLayout = useCallback((e: LayoutChangeEvent) => {
+    const h = Math.round(e.nativeEvent.layout.height);
+    setBoardHeight((prev) => (Math.abs(prev - h) < 2 ? prev : h));
+  }, []);
+
+  const width = areaWidth ?? window.width - padding * 2;
+  const wide = !!options.sidePanel && width >= 560 && window.height < window.width * 0.8;
+  const extras = wide ? 0 : Math.max(0, areaHeight - boardHeight);
+  const boardWidth = Math.max(0, Math.min(max, wide ? width - SIDE_PANEL - padding : width));
+  const boardHeightRoom = Math.max(0, window.height - LAUNCHER_CHROME - extras);
+  return {
+    /** Widest the board may be. */
+    width: boardWidth,
+    /** Tallest the board may be before the controls go off screen. */
+    height: Math.max(Math.min(BOARD_MIN, boardWidth), boardHeightRoom),
+    wide,
+    onLayout,
+    onBoardLayout,
+  };
+}
+
+/** Side of a square board that fits the room. */
+export function squareFit(room: { width: number; height: number }) {
+  return Math.floor(Math.min(room.width, room.height));
+}
+
 /** Text style for a theme font, falling back to fontWeight when no custom family is set. */
 export function font(theme: SageTheme, weight: 'regular' | 'medium' | 'bold'): TextStyle {
   const family = theme.fonts[weight];
