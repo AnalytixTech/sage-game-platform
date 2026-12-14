@@ -50,6 +50,7 @@ export function DaraView({ state, dispatch, theme, labels, paused, ended }: Game
 
   const board = (
     <PointBoard
+      labels={labels}
       testID="dara"
       onLayout={room.onBoardLayout}
       layout={DARA_LAYOUT}

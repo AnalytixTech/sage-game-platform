@@ -1,5 +1,14 @@
-/** Every user-facing string, so hosts can translate or reword them. */
+/**
+ * Every user-facing string, so hosts can translate or reword them. A label can hold values in
+ * braces, {n}, and plural forms for counts, {n, plural, one {# seed} other {# seeds}}, with the
+ * forms of the labels' `locale` (Intl.PluralRules: zero, one, two, few, many, other). Fill them
+ * with fmt(labels, labels.key, { n: 3 }).
+ */
 export const defaultLabels = {
+  /** The language of these labels (BCP 47), for plural forms and number formats. */
+  locale: 'en',
+  /** 'rtl' for right-to-left languages such as Arabic. */
+  direction: 'ltr' as 'ltr' | 'rtl',
   loading: 'Loading game…',
   play: 'Play',
   // Catalog filter
@@ -137,6 +146,124 @@ export const defaultLabels = {
   matchCancelled: 'Not enough players were ready, so this battle was cancelled.',
   needMorePlayers: 'Needs at least {n} players',
   playersJoinedOf: '{n} of {max} players',
+  // Choices on the intro card: names by option key, and choice names by "key.value".
+  // A key or choice with no entry here keeps the game's own wording.
+  optionNames: {
+    level: 'Level',
+    difficulty: 'Level',
+    rules: 'Rules',
+    opponents: 'Computer players',
+    pairCount: 'Pairs',
+    size: 'Board',
+    durationSeconds: 'Time',
+  } as Record<string, string>,
+  choiceNames: {
+    'level.easy': 'Easy',
+    'level.medium': 'Medium',
+    'level.hard': 'Hard',
+    'difficulty.easy': 'Easy',
+    'difficulty.medium': 'Medium',
+    'difficulty.hard': 'Hard',
+    'difficulty.mixed': 'Mixed',
+    'variant.ayo': 'Ayo Olopon',
+    'variant.oware': 'Oware (Abapa)',
+    'rules.african': 'African 10×10',
+    'rules.ghanaian': 'Ghanaian 10×10',
+    'rules.tanzanian': 'Tanzanian 8×8',
+    'rules.kenyan': 'Kenyan 8×8',
+    'rules.mozambican': 'Mozambican 8×8',
+    'rules.international': 'International 10×10',
+  } as Record<string, string>,
+  // Screen reader descriptions of boards and cards
+  a11yYourPit: 'Your pit {pit}, {n, plural, one {# seed} other {# seeds}}',
+  a11yComputerPit: 'Computer pit {pit}, {n, plural, one {# seed} other {# seeds}}',
+  a11yEmpty: 'empty',
+  a11yYourPiece: 'your piece',
+  a11yComputerPiece: 'computer piece',
+  a11yYourKing: 'your king',
+  a11yComputerKing: 'computer king',
+  a11yMoveHere: 'move here',
+  a11yTakePiece: 'take this piece',
+  a11yCanPlay: 'can play',
+  a11yBoardSize: '{n} by {n} board',
+  a11yCell: 'Row {row} column {col}',
+  a11yNoteDigit: 'Note {digit}',
+  a11yEnterDigit: 'Enter {digit}',
+  a11yOn: 'on',
+  a11yOff: 'off',
+  a11ySudokuBoard: 'Sudoku board',
+  a11yWordSearchGrid: '{name} word search grid',
+  a11yHiddenCard: 'Hidden card',
+  a11yTsoroYourPit: 'Your {row} row, pit {pit}, {n, plural, one {# seed} other {# seeds}}',
+  a11yTsoroComputerPit: 'Computer {row} row, pit {pit}, {n, plural, one {# seed} other {# seeds}}',
+  a11yInnerRow: 'inner',
+  a11yOuterRow: 'outer',
+  a11yCardCount: '{n, plural, one {# card} other {# cards}}',
 };
 
 export type SageLabels = typeof defaultLabels;
+
+const pluralRules = new Map<string, Intl.PluralRules>();
+
+function pluralForm(locale: string, n: number): string {
+  let rules = pluralRules.get(locale);
+  if (!rules) {
+    try {
+      rules = new Intl.PluralRules(locale);
+    } catch {
+      rules = new Intl.PluralRules('en');
+    }
+    pluralRules.set(locale, rules);
+  }
+  return rules.select(n);
+}
+
+/**
+ * Fill a label's values. `{name}` takes the value; `{n, plural, one {# seed} other {# seeds}}`
+ * picks the form for n in the labels' locale (an exact `=0 {…}` wins), with # as the number.
+ */
+export function fmt(labels: Pick<SageLabels, 'locale'> | string, template: string, values: Record<string, string | number> = {}): string {
+  const locale = typeof labels === 'string' ? labels : labels.locale || 'en';
+  let out = '';
+  let i = 0;
+  while (i < template.length) {
+    const open = template.indexOf('{', i);
+    if (open < 0) {
+      out += template.slice(i);
+      break;
+    }
+    out += template.slice(i, open);
+    // Find the matching close brace (plural forms nest one level).
+    let depth = 0;
+    let close = open;
+    for (; close < template.length; close++) {
+      if (template[close] === '{') depth++;
+      else if (template[close] === '}' && --depth === 0) break;
+    }
+    const inner = template.slice(open + 1, close);
+    const plural = /^\s*(\w+)\s*,\s*plural\s*,(.*)$/s.exec(inner);
+    if (plural) {
+      const n = Number(values[plural[1]] ?? 0);
+      const forms: Record<string, string> = {};
+      const re = /(=\d+|zero|one|two|few|many|other)\s*\{([^{}]*)\}/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(plural[2]))) forms[m[1]] = m[2];
+      const form = forms[`=${n}`] ?? forms[pluralForm(locale, n)] ?? forms.other ?? '';
+      out += form.replace(/#/g, String(n));
+    } else {
+      const key = inner.trim();
+      out += key in values ? String(values[key]) : `{${inner}}`;
+    }
+    i = close + 1;
+  }
+  return out;
+}
+
+/** The name of an intro-card option and of one of its choices, from the labels when they have one. */
+export function optionName(labels: SageLabels, option: { key: string; label: string }): string {
+  return labels.optionNames?.[option.key] ?? option.label;
+}
+
+export function choiceName(labels: SageLabels, key: string, choice: { value: string | number; label: string }): string {
+  return labels.choiceNames?.[`${key}.${choice.value}`] ?? choice.label;
+}

@@ -13,6 +13,9 @@ import {
   SageTheme,
   useDraughts,
   useGameEvents,
+  defaultLabels,
+  fmt,
+  SageLabels,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
@@ -23,6 +26,7 @@ const MIN_SQUARE = 30;
 const PEARL = '#f7f6f8';
 
 interface SquareProps {
+  labels?: SageLabels;
   sq: number;
   name: string;
   piece: DraughtsPiece;
@@ -39,17 +43,18 @@ interface SquareProps {
 }
 
 /** One dark square and its piece. Memoised so a move only redraws the squares that changed. */
-const Square = memo(function Square({ sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const mine = piece > 0;
   const king = piece === 2 || piece === -2;
   const pieceSize = Math.round(size * 0.78);
-  const who = piece === 0 ? 'empty' : `${mine ? 'your' : 'computer'} ${king ? 'king' : 'piece'}`;
+  const who =
+    piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
   return (
     <Pressable
       testID={`draughts-sq-${sq}`}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${who}${target ? ', move here' : ''}`}
+      accessibilityLabel={`${name}, ${who}${target ? `, ${labels.a11yMoveHere}` : ''}`}
       accessibilityState={{ disabled, selected }}
       aria-selected={selected}
       disabled={disabled}
@@ -124,6 +129,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
       }
       cells.push(
         <Square
+          labels={labels}
           key={sq}
           sq={sq}
           name={draughtsSquareName(n, sq)}

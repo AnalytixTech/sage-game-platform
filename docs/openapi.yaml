@@ -338,6 +338,16 @@ paths:
       responses:
         '200': { description: The game }
         '404': { $ref: '#/components/responses/Error' }
+  /v2/games/{gameId}/thumbnail.svg:
+    get:
+      tags: [Catalog]
+      summary: The game's tile picture
+      description: A 400×400 SVG drawn from the game's art and colours. Each game's `thumbnail` points here. Public and cached for a day.
+      security: []
+      parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The picture, content: { image/svg+xml: { schema: { type: string } } } }
+        '404': { $ref: '#/components/responses/Error' }
 x-websocket:
   url: /v2/ws
   description: |

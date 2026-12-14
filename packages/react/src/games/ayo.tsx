@@ -1,6 +1,6 @@
 import React, { CSSProperties, memo } from 'react';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, findEvent, gameAccent, GameViewProps, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
@@ -20,6 +20,7 @@ const PIT_CSS = `
 `;
 
 interface PitProps {
+  labels?: SageLabels;
   pit: number;
   seeds: number;
   size: number;
@@ -32,7 +33,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ pit, seeds, size, theme, playable, lastBy, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels = defaultLabels, pit, seeds, size, theme, playable, lastBy, focused, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const mine = pit < 6;
   const ring = lastBy === 'cpu' ? c.text : lastBy === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -52,7 +53,7 @@ const Pit = memo(function Pit({ pit, seeds, size, theme, playable, lastBy, focus
     cursor: mine && playable && !disabled ? 'pointer' : 'default',
     opacity: mine && !playable && !disabled ? 0.55 : 1,
   };
-  const label = `${mine ? 'Your' : 'Computer'} pit ${mine ? pit + 1 : pit - 5}, ${seeds} seeds`;
+  const label = fmt(labels, mine ? labels.a11yYourPit : labels.a11yComputerPit, { pit: mine ? pit + 1 : pit - 5, n: seeds });
   const content = (
     <>
       <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
@@ -192,6 +193,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
             {pits.map((p) => (
               <Pit
                 key={p}
+                labels={labels}
                 pit={p}
                 seeds={state.pits[p]}
                 size={pit}

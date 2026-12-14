@@ -55,6 +55,7 @@ export function MorabarabaView({ state, dispatch, theme, labels, paused, ended }
 
   const board = width ? (
     <PointBoard
+      labels={labels}
       testId="mora"
       boardRef={room.board}
       layout={MORA_LAYOUT}

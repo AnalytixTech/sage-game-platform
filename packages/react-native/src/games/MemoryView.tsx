@@ -7,6 +7,7 @@ import { FloatUp, gradientStyle, Icon, Pop, shadowStyle, Shake, Stat, useBoardFi
 
 /** Memoised so the clock tick and battle updates only redraw the cards that changed. */
 const Card = React.memo(function Card({
+  hiddenLabel,
   index,
   face,
   faceUp,
@@ -19,6 +20,7 @@ const Card = React.memo(function Card({
   onFlip,
   disabled,
 }: {
+  hiddenLabel: string;
   index: number;
   face: string;
   faceUp: boolean;
@@ -90,7 +92,7 @@ const Card = React.memo(function Card({
   return (
     <Shake trigger={shakeKey}>
       <Pop trigger={popKey} peak={1.12}>
-        <Pressable testID={`memory-card-${index}`} accessibilityRole="button" accessibilityLabel={visibleFaceUp ? face : 'Hidden card'} onPress={() => onFlip(index)} disabled={disabled || faceUp}>
+        <Pressable testID={`memory-card-${index}`} accessibilityRole="button" accessibilityLabel={visibleFaceUp ? face : hiddenLabel} onPress={() => onFlip(index)} disabled={disabled || faceUp}>
           <Animated.View style={[{ width: size, height, borderRadius: theme.radii.md, transform: [{ perspective: 800 }, { rotateY }] }, shadowStyle(theme, visibleFaceUp ? 'sm' : 'md')]}>
             {visibleFaceUp ? front : back}
           </Animated.View>
@@ -124,6 +126,7 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
           {state.cards.map((card, i) => (
             <Card
               key={i}
+              hiddenLabel={labels.a11yHiddenCard}
               index={i}
               face={card.face}
               faceUp={board.isFaceUp(i) && !paused}

@@ -14,6 +14,7 @@ import {
   tsoroStatus,
   useGameEvents,
   usePointPick,
+  SageLabels,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientStyle, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
@@ -22,6 +23,7 @@ const BOARD_MAX = 760;
 const COLS = 8;
 
 interface PitProps {
+  labels?: SageLabels;
   side: 0 | 1;
   hole: number;
   seeds: number;
@@ -34,7 +36,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ side, hole, seeds, size, theme, playable, mark, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable, mark, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const mine = side === 0;
   const ring = mark === 'taken' ? c.danger : mark === 'cpu' ? c.text : mark === 'you' ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -43,7 +45,7 @@ const Pit = memo(function Pit({ side, hole, seeds, size, theme, playable, mark, 
     <Pressable
       testID={mine ? `tsoro4-pit-${hole}` : undefined}
       accessibilityRole={mine ? 'button' : undefined}
-      accessibilityLabel={tsoroHoleName(side, hole, seeds)}
+      accessibilityLabel={tsoroHoleName(side, hole, seeds, labels)}
       accessibilityState={{ disabled: !mine || disabled || !playable }}
       disabled={!mine || disabled || !playable}
       onPress={() => onSow(hole)}
@@ -147,6 +149,7 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
         <View key={r} style={{ flexDirection: 'row', gap, marginTop: r === 2 ? middle - gap : 0 }}>
           {holes.map(({ side: s, hole }) => (
             <Pit
+              labels={labels}
               key={`${s}-${hole}`}
               side={s}
               hole={hole}

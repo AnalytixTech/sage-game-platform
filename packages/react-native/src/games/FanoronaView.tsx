@@ -59,6 +59,7 @@ export function FanoronaView({ state, dispatch, theme, labels, paused, ended }: 
 
   const board = (
     <PointBoard
+      labels={labels}
       testID="fano"
       onLayout={room.onBoardLayout}
       layout={FANO_LAYOUT}

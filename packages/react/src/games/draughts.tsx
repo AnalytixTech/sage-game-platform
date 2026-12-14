@@ -12,6 +12,9 @@ import {
   SageTheme,
   useDraughts,
   useGameEvents,
+  defaultLabels,
+  fmt,
+  SageLabels,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
@@ -34,6 +37,7 @@ const SQUARE_CSS = `
 `;
 
 interface SquareProps {
+  labels?: SageLabels;
   sq: number;
   name: string;
   piece: DraughtsPiece;
@@ -51,7 +55,7 @@ interface SquareProps {
 }
 
 /** One dark square and its piece. Memoised so a move only redraws the squares that changed. */
-const Square = memo(function Square({ sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, cursor, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, size, theme, dark, movable, selected, target, jumped, last, cursor, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const mine = piece > 0;
   const king = piece === 2 || piece === -2;
@@ -69,13 +73,14 @@ const Square = memo(function Square({ sq, name, piece, size, theme, dark, movabl
     cursor: !disabled && (movable || target || selected) ? 'pointer' : 'default',
     position: 'relative',
   };
-  const who = piece === 0 ? 'empty' : `${mine ? 'your' : 'computer'} ${king ? 'king' : 'piece'}`;
+  const who =
+    piece === 0 ? labels.a11yEmpty : mine ? (king ? labels.a11yYourKing : labels.a11yYourPiece) : king ? labels.a11yComputerKing : labels.a11yComputerPiece;
   return (
     <button
       type="button"
       className="sg-dr-sq"
       data-testid={`draughts-sq-${sq}`}
-      aria-label={`${name}, ${who}${target ? ', move here' : ''}`}
+      aria-label={`${name}, ${who}${target ? `, ${labels.a11yMoveHere}` : ''}`}
       aria-pressed={selected || undefined}
       tabIndex={-1}
       disabled={disabled}
@@ -160,6 +165,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
     squares.push(
       <Square
         key={sq}
+        labels={labels}
         sq={sq}
         name={draughtsSquareName(n, sq)}
         piece={state.board[sq]}
@@ -183,7 +189,7 @@ export function DraughtsView({ state, dispatch, theme, labels, paused, ended }: 
       ref={room.board}
       data-testid="draughts-board"
       role="grid"
-      aria-label={`${n} by ${n} board`}
+      aria-label={fmt(labels, labels.a11yBoardSize, { n })}
       style={{
         position: 'relative',
         width: boardSide,

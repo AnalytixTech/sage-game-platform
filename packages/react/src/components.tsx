@@ -27,6 +27,8 @@ import {
   useRuntimeSnapshot,
   useSage,
   useRuntimeDispatch,
+  choiceName,
+  optionName,
 } from '@sagegames/react-headless';
 import {
   Body,
@@ -209,12 +211,13 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
 function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
-  const { theme } = useSage();
+  const { theme, labels } = useSage();
+  const name = optionName(labels, option);
   const c = theme.colors;
   return (
     <div style={stack(6)}>
       <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
-        {option.label}
+        {name}
       </span>
       <div role="radiogroup" aria-labelledby={`sg-opt-${option.key}`} style={row(6, { flexWrap: 'wrap' })}>
         {option.choices.map((ch) => {
@@ -239,7 +242,7 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
                 cursor: on ? 'default' : 'pointer',
               }}
             >
-              {ch.label}
+              {choiceName(labels, option.key, ch)}
             </button>
           );
         })}

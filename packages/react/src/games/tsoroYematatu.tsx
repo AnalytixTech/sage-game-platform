@@ -52,6 +52,7 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
 
   const board = width ? (
     <PointBoard
+      labels={labels}
       testId="tsoro"
       boardRef={room.board}
       layout={TSORO_LAYOUT}

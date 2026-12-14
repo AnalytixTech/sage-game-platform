@@ -50,6 +50,7 @@ export function TsoroYematatuView({ state, dispatch, theme, labels, paused, ende
 
   const board = (
     <PointBoard
+      labels={labels}
       testID="tsoro"
       onLayout={room.onBoardLayout}
       layout={TSORO_LAYOUT}

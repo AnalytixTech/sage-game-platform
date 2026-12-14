@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
-import { alpha, mix, PointPickModel, pointSize, SageTheme } from '@sagegames/react-headless';
+import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
 import { gradientStyle } from '../ui/primitives';
 
 /**
@@ -11,6 +11,8 @@ import { gradientStyle } from '../ui/primitives';
 const PEARL = '#f7f6f8';
 
 export interface PointBoardProps {
+  /** Words for screen readers; the provider's labels. */
+  labels?: SageLabels;
   testID: string;
   layout: ReadonlyArray<readonly [number, number]>;
   lines: ReadonlyArray<readonly [number, number]>;
@@ -30,6 +32,7 @@ export interface PointBoardProps {
 }
 
 interface PointProps {
+  labels: SageLabels;
   point: number;
   label: string;
   cell: number;
@@ -48,17 +51,17 @@ interface PointProps {
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, disabled, testID, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, disabled, testID, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.74);
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.7) : alpha('#000000', cell > 0 ? 0.25 : 0.18);
   const dot = target ? Math.max(12, size * 0.34) : Math.max(8, size * 0.2);
-  const who = cell === 0 ? 'empty' : cell > 0 ? 'your piece' : 'computer piece';
+  const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   return (
     <Pressable
       testID={`${testID}-pt-${point}`}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${who}${target ? (cell ? ', take this piece' : ', move here') : ''}`}
+      accessibilityLabel={`${label}, ${who}${target ? `, ${cell ? labels.a11yTakePiece : labels.a11yMoveHere}` : ''}`}
       accessibilityState={{ disabled, selected: picked }}
       aria-selected={picked}
       disabled={disabled}
@@ -94,7 +97,7 @@ const Point = memo(function Point({ point, label, cell, x, y, size, theme, sourc
   );
 });
 
-export function PointBoard({ testID, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testID, layout, lines, cells, pick, last, glow, doomed, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
   const c = theme.colors;
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
@@ -133,6 +136,7 @@ export function PointBoard({ testID, layout, lines, cells, pick, last, glow, doo
       })}
       {layout.map((_, p) => (
         <Point
+          labels={labels}
           key={p}
           point={p}
           label={name(p)}

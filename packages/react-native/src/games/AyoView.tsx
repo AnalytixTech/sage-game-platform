@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, findEvent, gameAccent, GameViewProps, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents } from '@sagegames/react-headless';
 import { FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit } from '../ui/primitives';
 
 const AYO_ID = 'game_ayo_001';
@@ -9,6 +9,7 @@ const BOARD_MAX = 760;
 const COMPACT_MAX = 560;
 
 interface PitProps {
+  labels?: SageLabels;
   pit: number;
   seeds: number;
   size: number;
@@ -22,7 +23,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits whose seeds or highlight changed. */
-const Pit = memo(function Pit({ pit, seeds, size, theme, mine, playable, lastBy, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels = defaultLabels, pit, seeds, size, theme, mine, playable, lastBy, focused, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const ring = lastBy === 'cpu' ? c.text : lastBy === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
   const dots = Math.min(seeds, 8);
@@ -30,7 +31,7 @@ const Pit = memo(function Pit({ pit, seeds, size, theme, mine, playable, lastBy,
     <Pressable
       testID={mine ? `ayo-pit-${pit}` : undefined}
       accessibilityRole={mine ? 'button' : undefined}
-      accessibilityLabel={`${mine ? 'Your' : 'Computer'} pit ${mine ? pit + 1 : pit - 5}, ${seeds} seeds`}
+      accessibilityLabel={fmt(labels, mine ? labels.a11yYourPit : labels.a11yComputerPit, { pit: mine ? pit + 1 : pit - 5, n: seeds })}
       accessibilityState={{ disabled: !mine || disabled || !playable }}
       disabled={!mine || disabled || !playable}
       onPress={() => onSow(pit)}
@@ -134,6 +135,7 @@ export function AyoView({ state, dispatch, theme, labels, paused, ended }: GameV
           const lastBy = board.lastCpu?.pit === p ? 'cpu' : board.lastYou?.pit === p ? 'you' : null;
           return (
             <Pit
+              labels={labels}
               key={p}
               pit={p}
               seeds={state.pits[p]}

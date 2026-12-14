@@ -21,6 +21,8 @@ import {
   useRuntimeSnapshot,
   useSage,
   useRuntimeDispatch,
+  choiceName,
+  optionName,
 } from '@sagegames/react-headless';
 import {
   Body,
@@ -206,12 +208,13 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
 function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
-  const { theme } = useSage();
+  const { theme, labels } = useSage();
+  const name = optionName(labels, option);
   const c = theme.colors;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{option.label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={option.label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{name}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={name} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {option.choices.map((ch) => {
           const on = ch.value === value;
           return (
@@ -221,7 +224,7 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               aria-checked={on}
-              accessibilityLabel={`${option.label}: ${ch.label}`}
+              accessibilityLabel={`${name}: ${choiceName(labels, option.key, ch)}`}
               onPress={() => !on && onChoose(option.key, ch.value)}
               hitSlop={4}
               style={{
@@ -234,7 +237,7 @@ function OptionPicker({ option, value, accent, onChoose }: { option: GameOption;
                 backgroundColor: on ? alpha(accent, 0.16) : 'transparent',
               }}
             >
-              <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: on ? '700' : '500' }]}>{ch.label}</Text>
+              <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: on ? '700' : '500' }]}>{choiceName(labels, option.key, ch)}</Text>
             </Pressable>
           );
         })}

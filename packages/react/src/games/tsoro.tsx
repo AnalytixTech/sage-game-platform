@@ -13,6 +13,7 @@ import {
   tsoroStatus,
   useGameEvents,
   usePointPick,
+  SageLabels,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
@@ -29,6 +30,7 @@ const PIT_CSS = `
 `;
 
 interface PitProps {
+  labels?: SageLabels;
   side: 0 | 1;
   hole: number;
   seeds: number;
@@ -42,7 +44,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ side, hole, seeds, size, theme, playable, mark, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels, side, hole, seeds, size, theme, playable, mark, focused, disabled, onSow }: PitProps) {
   const c = theme.colors;
   const mine = side === 0;
   const ring = mark === 'taken' ? c.danger : mark === 'cpu' ? c.text : mark === 'you' || focused ? c.primary : playable ? alpha(c.primary, 0.45) : c.border;
@@ -75,7 +77,7 @@ const Pit = memo(function Pit({ side, hole, seeds, size, theme, playable, mark, 
       </span>
     </>
   );
-  const label = tsoroHoleName(side, hole, seeds);
+  const label = tsoroHoleName(side, hole, seeds, labels);
   if (!mine) {
     return (
       <div role="img" aria-label={label} style={style}>
@@ -159,6 +161,7 @@ export function TsoroView({ state, dispatch, theme, labels, paused, ended }: Gam
         <div key={r} style={row(gap, { marginTop: r === 2 ? middle - gap : 0 })}>
           {holes.map(({ side: s, hole }) => (
             <Pit
+              labels={labels}
               key={`${s}-${hole}`}
               side={s}
               hole={hole}
