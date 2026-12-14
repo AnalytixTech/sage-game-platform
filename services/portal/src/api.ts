@@ -38,7 +38,8 @@ export interface PendingInvite {
 export interface GameOptionInfo {
   key: string;
   label: string;
-  choices: { value: string | number; label: string }[];
+  choices: { value: string | number | boolean; label: string }[];
+  kind?: 'choice' | 'switch';
   presets?: boolean;
 }
 
@@ -48,7 +49,7 @@ export interface PlayerChoices {
   /** The options with only the choices players may pick now. */
   allowed: GameOptionInfo[];
   /** What the app has narrowed (empty: every choice is allowed). */
-  limits: Record<string, (string | number)[]>;
+  limits: Record<string, (string | number | boolean)[]>;
 }
 
 export interface UsageCounts {

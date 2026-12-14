@@ -37,7 +37,7 @@ const keys = (paths: number[][]) => paths.map((p) => p.join('-'));
 
 describe('morabaraba: setup', () => {
   it('defaults to medium and rejects other levels', () => {
-    expect(rules.parseConfig({})).toEqual({ level: 'medium' });
+    expect(rules.parseConfig({})).toEqual({ level: 'medium', flying: true, millsSafe: true });
     expect(() => rules.parseConfig({ level: 'expert' })).toThrow();
   });
 

@@ -132,6 +132,30 @@ For custom game views and slots: `ui.Button`, `ui.IconButton`, `ui.Surface`, `ui
 
 `allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush`, `ayo`, `draughts`, `whot`, `tsoroYematatu`, `dara`, `morabaraba`, `tsoro`, `fanorona`. A plugin is `{ rules, title, instructions, View, input?, prepare?, options? }`; `options` lists the choices `GameLauncher` shows on the intro card when given `gameOptions`; replace `View` to draw a game your own way (see the design guide). `input: 'drag'` tells the React Native launchers to lock scrolling during play so a drag across the board doesn't move the screen; tap games leave scrolling on, so a short screen can still reach the buttons. `prepare()` runs once, while the intro or a battle's lobby is showing, for heavy set-up such as Word Rush's dictionary.
 
+### Rule switches
+
+A game's house rules are `options` with `kind: 'switch'` and the values `true` and `false`, the usual position first. The intro card shows the level and every switch by default (`gameOptions: true` adds the other choices, `false` hides them all). Flipping a switch starts a new session with that config, so the rules are fixed once play starts; the server checks each switch like any other choice, and the portal's Player choices page can lock one on or off for your app.
+
+| Game | Switches (usual position) |
+| --- | --- |
+| Naija Whot | `holdOn`, `pickTwo`, `pickThree`, `suspension`, `generalMarket` (on: a card switched off plays as an ordinary card), `stackPicks` (on) |
+| Draughts | `mustCapture`, `flyingKings` (on) |
+| Ayo | `mustFeed`, `skipStart`, `chainCapture` (on) |
+| Morabaraba | `flying`, `millsSafe` (on) |
+| Fanorona | `mustCapture`, `captureRuns`, `firstTurnSingle` (on) |
+| Dara | `placeRows` (off), `rowsOfFour` (on) |
+| Tsoro | `relay`, `singlesLast` (on) |
+| Tsoro Yematatu | `jumping` (on) |
+
+| Export | What it does |
+| --- | --- |
+| `ruleSwitch(key, label, on?)` | Declare a switch in a game's rules (`@sagegames/engine`) |
+| `isRuleSwitch(option)`, `isSwitchOption(option)` | True for a switch |
+| `readBool(config, key, fallback)` | Read a switch in `parseConfig`; anything but `true` or `false` is refused |
+| `changedRules(plugin, config)` | The switches a game was set up with away from their usual position, for showing the rules of a game someone else set up |
+
+`guideFor` adds a note for each switch away from its usual position. A game state saved before the switches existed reads every switch as its usual position.
+
 ### Every screen size and keyboard
 
 The built-in boards fit both the width and the height of the space they're given, so the controls stay on screen on phones in landscape and short split screens. On wide, short screens Sudoku, Word Search and Word Rush put their controls beside the board. On the web, the games also take a keyboard:

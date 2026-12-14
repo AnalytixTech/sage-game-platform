@@ -28,8 +28,8 @@ const landings = (moves: { path: number[] }[]) => moves.map((m) => m.path[m.path
 
 describe('draughts: config and setup', () => {
   it('defaults to African rules at medium', () => {
-    expect(draughtsRules.parseConfig({})).toEqual({ rules: 'african', level: 'medium' });
-    expect(draughtsRules.parseConfig({ rules: 'kenyan', level: 'hard' })).toEqual({ rules: 'kenyan', level: 'hard' });
+    expect(draughtsRules.parseConfig({})).toEqual({ rules: 'african', level: 'medium', mustCapture: true, flyingKings: true });
+    expect(draughtsRules.parseConfig({ rules: 'kenyan', level: 'hard' })).toMatchObject({ rules: 'kenyan', level: 'hard' });
   });
 
   it('rejects unknown rule sets and levels', () => {

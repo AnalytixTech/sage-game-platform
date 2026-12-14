@@ -637,6 +637,17 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   await shot('options_0_oware');
   const oware = await page.getByTestId('option-variant-oware').getAttribute('aria-checked');
   check(oware === 'true', `options: picking Oware starts a session with Oware rules (aria-checked ${oware})`);
+  // A rule switch: on by default, and turning it off starts a session with the rule off.
+  const feed = page.getByTestId('option-mustFeed');
+  check((await feed.getAttribute('aria-checked')) === 'true', 'options: the must-feed switch starts on');
+  await feed.click();
+  let fed = 'true';
+  for (let i = 0; i < 25 && fed !== 'false'; i++) {
+    await page.waitForTimeout(200);
+    fed = await page.getByTestId('option-mustFeed').getAttribute('aria-checked');
+  }
+  check(fed === 'false', `options: turning must-feed off starts a session with it off (aria-checked ${fed})`);
+  await shot('options_1_switch_off');
   await page.getByText('Play', { exact: true }).click();
   await page.getByTestId('ayo-board').waitFor({ timeout: 5000 });
   check(true, 'options: Play starts the game after a pick');

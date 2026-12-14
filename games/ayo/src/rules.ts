@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const AYO_GAME_ID = 'game_ayo_001';
 
@@ -16,6 +16,12 @@ export type AyoSide = 0 | 1;
 export interface AyoConfig {
   variant: AyoVariant;
   level: AyoLevel;
+  /** A side must sow seeds into an empty opposing row when it can (on by default). */
+  mustFeed: boolean;
+  /** A sowing of 12 or more seeds skips the pit it started from (on by default). */
+  skipStart: boolean;
+  /** Captures run back along the opponent's row through pits holding 2 or 3 (on by default). */
+  chainCapture: boolean;
 }
 
 export interface AyoMove {
@@ -28,6 +34,12 @@ export interface AyoMove {
 export interface AyoState {
   variant: AyoVariant;
   level: AyoLevel;
+  /** False when the player switched off "must feed" before the game; read as on when missing. */
+  mustFeed: boolean;
+  /** False when a big sowing drops seeds into its own starting pit too; read as on when missing. */
+  skipStart?: boolean;
+  /** False when only the pit the last seed lands in is taken; read as on when missing. */
+  chainCapture?: boolean;
   seed: string;
   pits: number[];
   /** Captured seeds: [you, computer]. */
@@ -73,6 +85,12 @@ export interface AyoPosition {
   pits: number[];
   stores: [number, number];
   toMove: AyoSide;
+  /** False when a side may leave the opposing row empty (the "must feed" rule switched off). */
+  mustFeed?: boolean;
+  /** False when a sowing of 12 or more seeds drops into its starting pit too. */
+  skipStart?: boolean;
+  /** False when only the pit the last seed lands in can be captured. */
+  chainCapture?: boolean;
 }
 
 const rowStart = (side: AyoSide) => (side === 0 ? 0 : 6);
@@ -84,15 +102,15 @@ const rowSum = (pits: number[], side: AyoSide) => {
 };
 const other = (side: AyoSide): AyoSide => (side === 0 ? 1 : 0);
 
-/** Sow from `pit`; a lap of 12 or more seeds skips the pit it started from. */
-export function sow(pits: number[], pit: number): { pits: number[]; last: number } {
+/** Sow from `pit`; a lap of 12 or more seeds skips the pit it started from (unless `skipStart` is false). */
+export function sow(pits: number[], pit: number, skipStart = true): { pits: number[]; last: number } {
   const next = pits.slice();
   let seeds = next[pit];
   next[pit] = 0;
   let i = pit;
   while (seeds > 0) {
     i = (i + 1) % AYO_PITS;
-    if (i === pit) continue;
+    if (i === pit && skipStart) continue;
     next[i] += 1;
     seeds -= 1;
   }
@@ -102,7 +120,7 @@ export function sow(pits: number[], pit: number): { pits: number[]; last: number
 /** Apply a sowing move with its captures. Assumes the move is legal. */
 export function applyMove(pos: AyoPosition, pit: number, variant: AyoVariant): { pos: AyoPosition; captured: number } {
   const mover = pos.toMove;
-  const sown = sow(pos.pits, pit);
+  const sown = sow(pos.pits, pit, pos.skipStart !== false);
   let pits = sown.pits;
   let captured = 0;
   if (!ownsPit(mover, sown.last)) {
@@ -111,6 +129,7 @@ export function applyMove(pos: AyoPosition, pit: number, variant: AyoVariant): {
     while (!ownsPit(mover, i) && (after[i] === 2 || after[i] === 3)) {
       captured += after[i];
       after[i] = 0;
+      if (pos.chainCapture === false) break;
       i = (i + AYO_PITS - 1) % AYO_PITS;
     }
     // Oware: a move that would take every seed from the opponent captures nothing (no grand slam).
@@ -122,16 +141,16 @@ export function applyMove(pos: AyoPosition, pit: number, variant: AyoVariant): {
   }
   const stores: [number, number] = [pos.stores[0], pos.stores[1]];
   stores[mover] += captured;
-  return { pos: { pits, stores, toMove: other(mover) }, captured };
+  return { pos: { ...pos, pits, stores, toMove: other(mover) }, captured };
 }
 
-/** Pits the side to move may sow. When the opponent's row is empty, only moves that feed it. */
+/** Pits the side to move may sow. When the opponent's row is empty, only moves that feed it (unless "must feed" is off). */
 export function legalMoves(pos: AyoPosition): number[] {
   const side = pos.toMove;
   const start = rowStart(side);
   const moves: number[] = [];
   for (let i = start; i < start + 6; i++) if (pos.pits[i] > 0) moves.push(i);
-  if (rowSum(pos.pits, other(side)) > 0) return moves;
+  if (pos.mustFeed === false || rowSum(pos.pits, other(side)) > 0) return moves;
   return moves.filter((pit) => rowSum(sow(pos.pits, pit).pits, other(side)) > 0);
 }
 
@@ -150,7 +169,7 @@ function settle(pos: AyoPosition): { pos: AyoPosition; reason: EndReason } | nul
   const own = rowSum(pos.pits, side);
   const taker = own === 0 ? other(side) : side;
   stores[taker] += left;
-  return { pos: { pits: new Array(AYO_PITS).fill(0), stores, toMove: side }, reason: own === 0 ? 'no_moves' : 'cannot_feed' };
+  return { pos: { ...pos, pits: new Array(AYO_PITS).fill(0), stores, toMove: side }, reason: own === 0 ? 'no_moves' : 'cannot_feed' };
 }
 
 const WIN_VALUE = 10_000;
@@ -198,6 +217,19 @@ export function chooseComputerMove(pos: AyoPosition, variant: AyoVariant, level:
   return best;
 }
 
+/** The state's board as a position for `side` to move, with the game's rules. */
+/** The position for `side` to move in this game, with the rules switched on or off before it started. */
+export function positionOf(state: AyoState, side: AyoSide): AyoPosition {
+  return {
+    pits: state.pits,
+    stores: state.stores,
+    toMove: side,
+    mustFeed: state.mustFeed !== false,
+    skipStart: state.skipStart !== false,
+    chainCapture: state.chainCapture !== false,
+  };
+}
+
 function finish(state: AyoState, stores: [number, number], pits: number[], reason: EndReason): AyoState {
   const outcome = stores[0] > stores[1] ? 'win' : stores[0] < stores[1] ? 'loss' : 'draw';
   return { ...state, pits, stores, over: true, outcome, endReason: reason };
@@ -205,7 +237,7 @@ function finish(state: AyoState, stores: [number, number], pits: number[], reaso
 
 /** Play one ply for `side`, then end the game if the next side cannot move or nobody has captured for too long. */
 function ply(state: AyoState, side: AyoSide, pit: number): AyoState {
-  const { pos, captured } = applyMove({ pits: state.pits, stores: state.stores, toMove: side }, pit, state.variant);
+  const { pos, captured } = applyMove(positionOf(state, side), pit, state.variant);
   const lastMoves = [...state.lastMoves, { by: side === 0 ? ('you' as const) : ('cpu' as const), pit, captured }].slice(-LOG_SIZE);
   let next: AyoState = {
     ...state,
@@ -238,6 +270,9 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
       ],
     },
     LEVEL_RULES_OPTION,
+    ruleSwitch('mustFeed', 'Must give seeds to an empty row'),
+    ruleSwitch('skipStart', 'Skip the starting pit on a big sowing'),
+    ruleSwitch('chainCapture', 'Capture along the row'),
   ],
 
   parseConfig(input) {
@@ -245,6 +280,9 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
     return {
       variant: readEnum(config, 'variant', ['ayo', 'oware'] as const, 'ayo'),
       level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'),
+      mustFeed: readBool(config, 'mustFeed', true),
+      skipStart: readBool(config, 'skipStart', true),
+      chainCapture: readBool(config, 'chainCapture', true),
     };
   },
 
@@ -252,6 +290,9 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
     return {
       variant: config.variant,
       level: config.level,
+      mustFeed: config.mustFeed,
+      skipStart: config.skipStart,
+      chainCapture: config.chainCapture,
       seed,
       pits: new Array(AYO_PITS).fill(AYO_SEEDS_PER_PIT),
       stores: [0, 0],
@@ -276,11 +317,11 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
   reduce(state, action) {
     if (state.over) return state;
     const { pit } = action.payload;
-    if (!legalMoves({ pits: state.pits, stores: state.stores, toMove: 0 }).includes(pit)) return state;
+    if (!legalMoves(positionOf(state, 0)).includes(pit)) return state;
     let next = ply({ ...state, moves: state.moves + 1 }, 0, pit);
     if (next.over) return next;
     // The computer answers straight away, inside the same deterministic step.
-    const cpuPit = chooseComputerMove({ pits: next.pits, stores: next.stores, toMove: 1 }, next.variant, next.level, next.seed, next.plies);
+    const cpuPit = chooseComputerMove(positionOf(next, 1), next.variant, next.level, next.seed, next.plies);
     next = ply(next, 1, cpuPit);
     return next;
   },
@@ -325,7 +366,7 @@ export const ayoRules: GameRules<AyoConfig, AyoState, AyoAction, AyoResult> = {
     ply(state, action) {
       if (state.over) return null;
       const { pit } = action.payload;
-      if (!legalMoves({ pits: state.pits, stores: state.stores, toMove: 0 }).includes(pit)) return null;
+      if (!legalMoves(positionOf(state, 0)).includes(pit)) return null;
       return { state: ply({ ...state, moves: state.moves + 1 }, 0, pit), turnOver: true };
     },
     flip: flipAyo,
@@ -347,7 +388,7 @@ export function flipAyo(state: AyoState): AyoState {
 /** Which of the player's pits (0..5) can be sown now; the views use it to enable buttons. */
 export function ayoPlayablePits(state: AyoState): number[] {
   if (state.over) return [];
-  return legalMoves({ pits: state.pits, stores: state.stores, toMove: 0 });
+  return legalMoves(positionOf(state, 0));
 }
 
 export const AYO_TOTAL_SEEDS = TOTAL;

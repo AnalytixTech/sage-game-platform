@@ -3,14 +3,14 @@
  * made between two states from the game's move log, replays them one step at a time with the
  * game's own rules, and returns null unless the replay ends on exactly the new board.
  */
-import { applyMove as applyAyoMove, AYO_PITS, AyoMove, AyoState } from '@sagegames/game-ayo';
+import { applyMove as applyAyoMove, AYO_PITS, AyoMove, AyoState, positionOf as ayoPositionOf } from '@sagegames/game-ayo';
 import { applyMove as applyDraughtsMove, DraughtsPiece, DraughtsPlayed, DraughtsState } from '@sagegames/game-draughts';
 import { applyDaraMove, DaraCell, daraLineAt, DaraState } from '@sagegames/game-dara';
 import { applyMoraMove, MORA_PIECES, MoraCell, moraMillAt, MoraState } from '@sagegames/game-morabaraba';
 import { applyTsoroMove, TsoroCell, tsoroLine, TsoroState } from '@sagegames/game-tsoro-yematatu';
 import { applyFanoronaStep, FanoronaCell, FanoronaState } from '@sagegames/game-fanorona';
-import { sowTsoro4, TSORO4_COLS, TSORO4_LOOP, tsoro4Opposite, Tsoro4Played, Tsoro4State } from '@sagegames/game-tsoro';
-import { WHOT_DECK, WhotLogEntry, WhotState } from '@sagegames/game-whot';
+import { sowTsoro4, TSORO4_COLS, TSORO4_LOOP, tsoro4Opposite, Tsoro4Played, tsoro4Switches, Tsoro4State } from '@sagegames/game-tsoro';
+import { WHOT_DECK, WhotLogEntry, WhotState, whotSpecial } from '@sagegames/game-whot';
 import { PLAYBACK_MS, PlaybackFrame, seedMs } from './playback';
 
 type By = 'you' | 'cpu';
@@ -66,12 +66,12 @@ export function ayoFrames(prev: AyoState, next: AyoState): PlaybackFrame<AyoStat
     let at = m.pit;
     for (let left = seeds; left > 0; ) {
       at = (at + 1) % AYO_PITS;
-      if (at === m.pit) continue;
+      if (at === m.pit && prev.skipStart !== false) continue;
       work[at] += 1;
       left -= 1;
       frames.push(frame(work.slice(), stores, per));
     }
-    const after = applyAyoMove({ pits, stores, toMove: side as 0 | 1 }, m.pit, prev.variant);
+    const after = applyAyoMove({ ...ayoPositionOf(prev, side as 0 | 1), pits, stores }, m.pit, prev.variant);
     if (after.captured > 0) {
       const taken = after.pos.pits.map((n, p) => (n === 0 && work[p] > 0 ? p : -1)).filter((p) => p >= 0);
       frames[frames.length - 1].doomed = taken;
@@ -104,7 +104,8 @@ export function tsoroFrames(prev: Tsoro4State, next: Tsoro4State): PlaybackFrame
     plies += 1;
     if (m.by === 'you') yourMoves += 1;
     lastMoves = [...lastMoves, m];
-    const result = sowTsoro4(holes, side, m.hole);
+    const rules = tsoro4Switches(prev);
+    const result = sowTsoro4(holes, side, m.hole, rules);
     // Replay the sowing seed by seed; relays continue from where the last seed fell.
     const work: [number[], number[]] = [holes[0].slice(), holes[1].slice()];
     const mine = work[side];
@@ -128,6 +129,7 @@ export function tsoroFrames(prev: Tsoro4State, next: Tsoro4State): PlaybackFrame
         const [inner, outer] = tsoro4Opposite(side, at);
         if (work[1 - side][inner] > 0 && work[1 - side][outer] > 0) break;
       }
+      if (rules.relay === false) break;
     }
     if (!sameArray(mine, result.holes[side])) throw new Error('sowing replay differs');
     const per = seedMs(steps.length, 2400);
@@ -436,10 +438,11 @@ export function whotFrames(prev: WhotState, next: WhotState): PlaybackFrame<Whot
         pile = [...pile, e.card];
         const card = WHOT_DECK[e.card];
         call = card.shape === 'whot' ? e.call ?? null : null;
-        if (card.shape !== 'whot' && (card.number === 2 || card.number === 5)) {
+        const special = whotSpecial(prev, card.number);
+        if (card.shape !== 'whot' && special && (card.number === 2 || card.number === 5)) {
           const base = card.number === 2 ? 2 : 3;
           pending = { number: card.number, count: pending && prev.stackPicks ? pending.count + base : base };
-        } else if (card.number !== 1 && card.number !== 14) {
+        } else if (!special || (card.number !== 1 && card.number !== 14)) {
           pending = null;
         }
         if (e.by === 0) played += 1;

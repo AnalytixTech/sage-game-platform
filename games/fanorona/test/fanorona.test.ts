@@ -33,8 +33,8 @@ const keys = (paths: number[][]) => paths.map((p) => p.join('-')).sort();
 
 describe('fanorona: setup', () => {
   it('defaults to medium and rejects unknown levels', () => {
-    expect(rules.parseConfig({})).toEqual({ level: 'medium' });
-    expect(rules.parseConfig({ level: 'hard' })).toEqual({ level: 'hard' });
+    expect(rules.parseConfig({})).toEqual({ level: 'medium', mustCapture: true, captureRuns: true, firstTurnSingle: true });
+    expect(rules.parseConfig({ level: 'hard' })).toMatchObject({ level: 'hard' });
     expect(() => rules.parseConfig({ level: 'expert' })).toThrow();
   });
 

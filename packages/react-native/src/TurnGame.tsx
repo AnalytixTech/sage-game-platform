@@ -2,7 +2,7 @@ import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
-import { fmt, friendLabels, gameAccent, GamePlugin, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
+import { changedRules, fmt, friendLabels, gameAccent, GamePlugin, optionName, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
 import { BoardDirection, directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
 
 export interface TurnGameProps {
@@ -95,6 +95,14 @@ export function TurnGame(props: TurnGameProps) {
             </Text>
           )}
         </View>
+        {/* Rules the game was set up with, when they differ from the usual ones. They can't change now. */}
+        {changedRules(plugin, match.config).length > 0 && (
+          <View testID="turn-rules" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+            {changedRules(plugin, match.config).map(({ option, on }) => (
+              <Chip key={option.key} label={`${optionName(labels, option)}: ${on ? labels.ruleOn : labels.ruleOff}`} />
+            ))}
+          </View>
+        )}
         {state.refused && <Body center muted>{labels.moveRefused}</Body>}
         <View pointerEvents={over || !match.yourTurn || state.sending ? 'none' : 'auto'}>
           <Board runtime={state.runtime} plugin={plugin} labels={gameLabels} over={over} />

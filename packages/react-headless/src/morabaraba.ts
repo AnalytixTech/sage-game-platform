@@ -39,7 +39,7 @@ export function morabarabaStatus(state: MoraState, pick: PointPickModel, labels:
   const placing = moraPlacing(state);
   if (pick.path.length >= (placing ? 1 : 2)) return labels.pickCapture;
   if (placing) return labels.placePiece.replace('{n}', String(MORA_PIECES - state.placed[0]));
-  if (pick.path.length === 1) return state.board.filter((c) => c === 1).length === 3 ? labels.flyAnywhere : labels.pickLanding;
+  if (pick.path.length === 1) return state.flying !== false && state.board.filter((c) => c === 1).length === 3 ? labels.flyAnywhere : labels.pickLanding;
   const last = state.lastMoves[state.lastMoves.length - 1];
   if (last?.by === 'cpu' && last.shot) return labels.computerCaptured.replace('{n}', '1');
   if (last?.by === 'cpu' && last.path.length >= 2 && state.moves > MORA_PIECES) return labels.computerPlayed;

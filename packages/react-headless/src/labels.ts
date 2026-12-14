@@ -229,6 +229,9 @@ export const defaultLabels = {
   } as Record<string, string>,
   // Animations switch (intro card and pause screen)
   animations: 'Animations',
+  /** A rule switch on the intro card (Must capture, Flying kings…). */
+  ruleOn: 'On',
+  ruleOff: 'Off',
   animationsOn: 'On',
   animationsOff: 'Off',
   // Screen reader descriptions of boards and cards
@@ -321,7 +324,7 @@ export function optionName(labels: SageLabels, option: { key: string; label: str
   return labels.optionNames?.[option.key] ?? option.label;
 }
 
-export function choiceName(labels: SageLabels, key: string, choice: { value: string | number; label: string }): string {
+export function choiceName(labels: SageLabels, key: string, choice: { value: string | number | boolean; label: string }): string {
   return labels.choiceNames?.[`${key}.${choice.value}`] ?? choice.label;
 }
 

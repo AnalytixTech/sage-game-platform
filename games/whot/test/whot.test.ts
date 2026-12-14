@@ -37,8 +37,8 @@ describe('whot: pack and config', () => {
   });
 
   it('defaults to one computer, five cards each, medium, with picks adding up', () => {
-    expect(whotRules.parseConfig({})).toEqual({ opponents: 1, handSize: 5, level: 'medium', stackPicks: true });
-    expect(whotRules.parseConfig({ opponents: 3, handSize: 7, level: 'hard', stackPicks: false })).toEqual({ opponents: 3, handSize: 7, level: 'hard', stackPicks: false });
+    expect(whotRules.parseConfig({})).toEqual({ opponents: 1, handSize: 5, level: 'medium', stackPicks: true, holdOn: true, pickTwo: true, pickThree: true, suspension: true, generalMarket: true });
+    expect(whotRules.parseConfig({ opponents: 3, handSize: 7, level: 'hard', stackPicks: false })).toEqual({ opponents: 3, handSize: 7, level: 'hard', stackPicks: false, holdOn: true, pickTwo: true, pickThree: true, suspension: true, generalMarket: true });
   });
 
   it('rejects bad config', () => {

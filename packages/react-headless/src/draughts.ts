@@ -63,7 +63,7 @@ export function useDraughts(state: DraughtsState, dispatch: Dispatch, options: {
   const disabled = !!options.paused || !!options.ended || state.over;
   const moves = useMemo(() => (disabled ? [] : draughtsPlayerMoves(state)), [state, disabled]);
   const movable = useMemo(() => new Set(moves.map((m) => m.from)), [moves]);
-  const mustCapture = moves.length > 0 && moves[0].captured.length > 0;
+  const mustCapture = moves.length > 0 && moves.every((m) => m.captured.length > 0);
 
   const last = state.lastMoves;
   const lastCpu = last.length && last[last.length - 1].by === 'cpu' ? last[last.length - 1] : null;

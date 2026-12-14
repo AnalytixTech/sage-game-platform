@@ -6,6 +6,7 @@ import {
   alpha,
   chosenOptions,
   introChoices,
+  isSwitchOption,
   formatClock,
   gameAccent,
   GameOption,
@@ -247,10 +248,41 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 }
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
-function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
+function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number | boolean; accent: string; onChoose: (key: string, value: string | number | boolean) => void }) {
   const { theme, labels } = useSage();
   const name = optionName(labels, option);
   const c = theme.colors;
+  if (isSwitchOption(option)) {
+    // A rule switch: flipping it asks for a new session, so the rules are fixed once play starts.
+    const on = value === true;
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, flexShrink: 1 }]}>{name}</Text>
+        <Pressable
+          testID={`option-${option.key}`}
+          accessibilityRole="switch"
+          accessibilityLabel={name}
+          accessibilityState={{ checked: on }}
+          aria-checked={on}
+          onPress={() => onChoose(option.key, !on)}
+          hitSlop={4}
+          style={{
+            minHeight: 36,
+            minWidth: 64,
+            paddingHorizontal: 12,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: theme.radii.pill,
+            borderWidth: 1.5,
+            borderColor: on ? accent : c.border,
+            backgroundColor: on ? alpha(accent, 0.16) : 'transparent',
+          }}
+        >
+          <Text style={[typeStyle(theme, theme.typography.caption), { color: on ? c.text : c.textMuted, fontWeight: '700' }]}>{on ? labels.ruleOn : labels.ruleOff}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 6 }}>
       <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted }]}>{name}</Text>
@@ -336,8 +368,8 @@ function IntroCard({
   timed: boolean;
   onPlay: () => void;
   options?: ReadonlyArray<GameOption>;
-  chosen?: Record<string, string | number>;
-  onChoose?: (key: string, value: string | number) => void;
+  chosen?: Record<string, string | number | boolean>;
+  onChoose?: (key: string, value: string | number | boolean) => void;
   practice?: { on: boolean; set: (on: boolean) => void };
   challenge?: SessionChallenge | null;
   onHowToPlay?: () => void;

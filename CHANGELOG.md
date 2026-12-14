@@ -2,6 +2,12 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## Unreleased (SDK)
+
+Additive: a game started without the new options plays exactly as before, and saved games and replays are unchanged.
+
+- **Rule switches:** players can turn house rules on or off on the intro card before a game starts; once play begins they're locked. 21 switches across 8 games: in Naija Whot, each special card (Hold On, Pick Two, Pick Three, Suspension, General Market) and adding up picks; in Draughts, compulsory capture and flying kings; in Ayo and Oware, must feed, skipping the starting pit on a big sowing, and captures along the row; in Morabaraba, flying and safe mills; in Fanorona, compulsory capture, capture runs and one capture on the first turn; in Dara, rows while placing and rows of four; in Tsoro, relay sowing and single seeds last; in Tsoro Yematatu, jumping. Each starts the way the game is played today. New `ruleSwitch`, `isRuleSwitch`, `readBool`, `isSwitchOption`, `changedRules`, the `ruleOn` and `ruleOff` labels, and how-to-play notes for every switch. Play a friend shows the rules that differ from usual. See [Rule switches](docs/SDK_REFERENCE.md#rule-switches).
+
 ## 2.5.0
 
 - **Moves play step by step:** in Ayo, Tsoro, Draughts, Dara, Morabaraba, Tsoro Yematatu, Fanorona and Naija Whot, your move and the computer's reply now play out one step at a time (seeds pit by pit, pieces sliding square by square, taken pieces fading out, Whot cards one turn at a time) instead of jumping straight to the board after the reply. The board waits while a move plays, and the last move of a game finishes before the review shows. Animations off still shows moves at once. New `usePlayback`, frame builders per game, `useFinishHold` and `PlaybackTrackerContext`, the `slide` option on `useLand` and `Land`, and the `computerMoving` label. See [Moves played step by step](docs/SDK_REFERENCE.md#moves-played-step-by-step-25).

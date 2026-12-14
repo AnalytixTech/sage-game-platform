@@ -31,7 +31,7 @@ const sorted = (paths: number[][]) => paths.map((p) => p.join('-')).sort();
 
 describe('dara: setup', () => {
   it('defaults to medium and rejects other levels', () => {
-    expect(rules.parseConfig({})).toEqual({ level: 'medium' });
+    expect(rules.parseConfig({})).toEqual({ level: 'medium', placeRows: false, rowsOfFour: true });
     expect(() => rules.parseConfig({ level: 'expert' })).toThrow();
   });
 

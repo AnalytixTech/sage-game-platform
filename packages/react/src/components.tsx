@@ -7,6 +7,7 @@ import {
   CatalogGroup,
   chosenOptions,
   introChoices,
+  isSwitchOption,
   formatClock,
   formatDuration,
   gameAccent,
@@ -252,10 +253,44 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 }
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
-function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
+function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number | boolean; accent: string; onChoose: (key: string, value: string | number | boolean) => void }) {
   const { theme, labels } = useSage();
   const name = optionName(labels, option);
   const c = theme.colors;
+  if (isSwitchOption(option)) {
+    // A rule switch: flipping it asks for a new session, so the rules are fixed once play starts.
+    const on = value === true;
+    return (
+      <div style={row(10, { alignItems: 'center', justifyContent: 'space-between' })}>
+        <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
+          {name}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby={`sg-opt-${option.key}`}
+          data-testid={`option-${option.key}`}
+          onClick={() => onChoose(option.key, !on)}
+          style={{
+            ...typeStyle(theme, theme.typography.caption),
+            flexShrink: 0,
+            minHeight: 36,
+            minWidth: 64,
+            padding: '6px 12px',
+            borderRadius: theme.radii.pill,
+            border: `1.5px solid ${on ? accent : c.border}`,
+            background: on ? alpha(accent, 0.16) : 'transparent',
+            color: on ? c.text : c.textMuted,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          {on ? labels.ruleOn : labels.ruleOff}
+        </button>
+      </div>
+    );
+  }
   return (
     <div style={stack(6)}>
       <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
@@ -346,8 +381,8 @@ function IntroCard({
   timed: boolean;
   onPlay: () => void;
   options?: ReadonlyArray<GameOption>;
-  chosen?: Record<string, string | number>;
-  onChoose?: (key: string, value: string | number) => void;
+  chosen?: Record<string, string | number | boolean>;
+  onChoose?: (key: string, value: string | number | boolean) => void;
   practice?: { on: boolean; set: (on: boolean) => void };
   challenge?: SessionChallenge | null;
   onHowToPlay?: () => void;

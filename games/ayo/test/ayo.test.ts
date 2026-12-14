@@ -17,8 +17,8 @@ const empty = () => new Array(12).fill(0) as number[];
 
 describe('ayo: config', () => {
   it('defaults to Ayo Olopon at medium', () => {
-    expect(ayoRules.parseConfig({})).toEqual({ variant: 'ayo', level: 'medium' });
-    expect(ayoRules.parseConfig({ variant: 'oware', level: 'hard' })).toEqual({ variant: 'oware', level: 'hard' });
+    expect(ayoRules.parseConfig({})).toEqual({ variant: 'ayo', level: 'medium', mustFeed: true, skipStart: true, chainCapture: true });
+    expect(ayoRules.parseConfig({ variant: 'oware', level: 'hard' })).toMatchObject({ variant: 'oware', level: 'hard' });
   });
 
   it('rejects unknown variants and levels', () => {

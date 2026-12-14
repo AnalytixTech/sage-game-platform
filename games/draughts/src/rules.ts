@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const DRAUGHTS_GAME_ID = 'game_draughts_001';
 
@@ -28,6 +28,10 @@ export interface DraughtsRuleSpec {
   lastPieceLoses: boolean;
   /** With only kings against a lone king, the stronger side must win within this many of its moves (Mozambican rules). */
   kingsVsKingMoves?: number;
+  /** Captures are compulsory (the "must capture" switch; on unless the player turns it off). */
+  mustCapture?: boolean;
+  /** Kings move and capture any distance along a diagonal (the "flying kings" switch; on unless turned off). */
+  flyingKings?: boolean;
 }
 
 /**
@@ -48,6 +52,10 @@ export const DRAUGHTS_RULES: Record<DraughtsRuleSet, DraughtsRuleSpec> = {
 export interface DraughtsConfig {
   rules: DraughtsRuleSet;
   level: DraughtsLevel;
+  /** Captures are compulsory (on by default). */
+  mustCapture: boolean;
+  /** Kings move any distance (on by default); off, a king moves and jumps one square like a man, in any direction. */
+  flyingKings: boolean;
 }
 
 /** 1 = your man, 2 = your king, -1 = computer man, -2 = computer king, 0 = empty. */
@@ -71,6 +79,9 @@ export interface DraughtsPlayed extends DraughtsMove {
 export interface DraughtsState {
   rules: DraughtsRuleSet;
   level: DraughtsLevel;
+  /** The rule switches picked before the game; read as on when missing. */
+  mustCapture: boolean;
+  flyingKings: boolean;
   size: 8 | 10;
   seed: string;
   board: DraughtsPiece[];
@@ -151,6 +162,7 @@ function captureSequences(work: DraughtsPiece[], size: number, from: number, spe
   const side = sideOf(piece) as DraughtsSide;
   work[from] = 0; // the moving piece has left its square
 
+  const flying = spec.flyingKings !== false;
   const walk = (sq: number, king: boolean, path: number[], taken: number[]) => {
     const r = Math.floor(sq / size);
     const c = sq % size;
@@ -167,7 +179,7 @@ function captureSequences(work: DraughtsPiece[], size: number, from: number, spe
           target = t;
           break;
         }
-        if (!king) break;
+        if (!king || !flying) break;
         k++;
       }
       if (target < 0 || sideOf(work[target]) !== -side || taken.includes(target)) continue;
@@ -177,7 +189,7 @@ function captureSequences(work: DraughtsPiece[], size: number, from: number, spe
         const l = at(size, r + dr * j, c + dc * j);
         if (l < 0 || work[l] !== 0) break;
         landings.push(l);
-        if (!king || spec.kingLanding === 'next') break;
+        if (!king || !flying || spec.kingLanding === 'next') break;
       }
       for (const land of landings) {
         extended = true;
@@ -202,7 +214,7 @@ function captureSequences(work: DraughtsPiece[], size: number, from: number, spe
 }
 
 /** Simple (non-capturing) moves for the piece on `from`. */
-function stepMoves(board: DraughtsPiece[], size: number, from: number): DraughtsMove[] {
+function stepMoves(board: DraughtsPiece[], size: number, from: number, flying: boolean): DraughtsMove[] {
   const piece = board[from];
   const side = sideOf(piece) as DraughtsSide;
   const king = isKing(piece);
@@ -215,7 +227,7 @@ function stepMoves(board: DraughtsPiece[], size: number, from: number): Draughts
       const t = at(size, r + dr * k, c + dc * k);
       if (t < 0 || board[t] !== 0) break;
       out.push({ from, path: [t], captured: [], crowned: !king && Math.floor(t / size) === crownRow(size, side) });
-      if (!king) break;
+      if (!king || !flying) break;
     }
   }
   return out;
@@ -226,13 +238,18 @@ const weightOf = (board: DraughtsPiece[], captured: number[], weighted: boolean)
 
 const moveKey = (m: { from: number; path: number[] }) => `${m.from}:${m.path.join(',')}`;
 
-/** Every legal move for `side`. Captures are compulsory; the rule set decides which ones count. */
+/**
+ * Every legal move for `side`. Captures are compulsory unless the "must capture" switch is off; the
+ * rule set decides which ones count.
+ */
 export function legalMoves(board: DraughtsPiece[], size: 8 | 10, side: DraughtsSide, spec: DraughtsRuleSpec): DraughtsMove[] {
   const captures: DraughtsMove[] = [];
   const work = board.slice();
   for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) captureSequences(work, size, sq, spec, captures);
+  const mustCapture = spec.mustCapture !== false;
+  let pool: DraughtsMove[] = [];
   if (captures.length) {
-    let pool = captures;
+    pool = captures;
     if (spec.choice !== 'any') {
       const weighted = spec.choice === 'weighted';
       const best = Math.max(...captures.map((m) => weightOf(board, m.captured, weighted)));
@@ -240,16 +257,18 @@ export function legalMoves(board: DraughtsPiece[], size: 8 | 10, side: DraughtsS
     }
     // The same landings can be reached in more than one order of the same captures: keep one.
     const seen = new Set<string>();
-    return pool.filter((m) => {
+    pool = pool.filter((m) => {
       const key = moveKey(m);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
+    if (mustCapture) return pool;
   }
+  const flying = spec.flyingKings !== false;
   const steps: DraughtsMove[] = [];
-  for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) steps.push(...stepMoves(board, size, sq));
-  return steps;
+  for (let sq = 0; sq < board.length; sq++) if (sideOf(board[sq]) === side) steps.push(...stepMoves(board, size, sq, flying));
+  return pool.length ? [...pool, ...steps] : steps;
 }
 
 /**
@@ -258,6 +277,7 @@ export function legalMoves(board: DraughtsPiece[], size: 8 | 10, side: DraughtsS
  */
 function mobility(board: DraughtsPiece[], size: number, side: DraughtsSide, spec: DraughtsRuleSpec): { capture: boolean; any: boolean } {
   let step = false;
+  const flying = spec.flyingKings !== false;
   for (let sq = 0; sq < board.length; sq++) {
     const p = board[sq];
     if (sideOf(p) !== side) continue;
@@ -278,7 +298,7 @@ function mobility(board: DraughtsPiece[], size: number, side: DraughtsSide, spec
           target = t;
           break;
         }
-        if (!king) break;
+        if (!king || !flying) break;
         k++;
       }
       if (target < 0 || sideOf(board[target]) !== -side) continue;
@@ -407,7 +427,7 @@ function finish(state: DraughtsState, outcome: 'win' | 'loss' | 'draw', reason: 
 
 /** Play one ply, then end the game if the next side can't move, has one piece left (Ghanaian) or play has stalled. */
 function ply(state: DraughtsState, side: DraughtsSide, move: DraughtsMove): DraughtsState {
-  const spec = DRAUGHTS_RULES[state.rules];
+  const spec = draughtsSpec(state);
   const wasMan = Math.abs(state.board[move.from]) === 1;
   const board = applyMove(state.board, move);
   const captured: [number, number] = [state.captured[0], state.captured[1]];
@@ -439,6 +459,13 @@ function ply(state: DraughtsState, side: DraughtsSide, move: DraughtsMove): Drau
   return next;
 }
 
+/** The rule set with the game's rule switches applied. */
+export function draughtsSpec(state: Pick<DraughtsState, 'rules' | 'mustCapture' | 'flyingKings'>): DraughtsRuleSpec {
+  const base = DRAUGHTS_RULES[state.rules];
+  if (state.mustCapture !== false && state.flyingKings !== false) return base;
+  return { ...base, mustCapture: state.mustCapture !== false, flyingKings: state.flyingKings !== false };
+}
+
 export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAction, DraughtsResult> = {
   gameId: DRAUGHTS_GAME_ID,
   rulesVersion: 1,
@@ -456,6 +483,8 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
       ],
     },
     LEVEL_RULES_OPTION,
+    ruleSwitch('mustCapture', 'Must capture'),
+    ruleSwitch('flyingKings', 'Flying kings'),
   ],
 
   parseConfig(input) {
@@ -463,6 +492,8 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
     return {
       rules: readEnum(config, 'rules', DRAUGHTS_RULE_SETS, 'african'),
       level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'),
+      mustCapture: readBool(config, 'mustCapture', true),
+      flyingKings: readBool(config, 'flyingKings', true),
     };
   },
 
@@ -471,6 +502,8 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
     return {
       rules: config.rules,
       level: config.level,
+      mustCapture: config.mustCapture,
+      flyingKings: config.flyingKings,
       size,
       seed,
       board: initialBoard(size),
@@ -498,7 +531,7 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
 
   reduce(state, action) {
     if (state.over) return state;
-    const spec = DRAUGHTS_RULES[state.rules];
+    const spec = draughtsSpec(state);
     const key = moveKey(action.payload);
     const move = legalMoves(state.board, state.size, 1, spec).find((m) => moveKey(m) === key);
     if (!move) return state;
@@ -551,7 +584,7 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
     ply(state, action) {
       if (state.over) return null;
       const key = moveKey(action.payload);
-      const move = legalMoves(state.board, state.size, 1, DRAUGHTS_RULES[state.rules]).find((m) => moveKey(m) === key);
+      const move = legalMoves(state.board, state.size, 1, draughtsSpec(state)).find((m) => moveKey(m) === key);
       if (!move) return null;
       return { state: ply({ ...state, moves: state.moves + 1 }, 1, move), turnOver: true };
     },
@@ -576,5 +609,5 @@ export function flipDraughts(state: DraughtsState): DraughtsState {
 /** The player's legal moves now (empty when the game is over); the views use them to highlight squares. */
 export function draughtsPlayerMoves(state: DraughtsState): DraughtsMove[] {
   if (state.over) return [];
-  return legalMoves(state.board, state.size, 1, DRAUGHTS_RULES[state.rules]);
+  return legalMoves(state.board, state.size, 1, draughtsSpec(state));
 }
