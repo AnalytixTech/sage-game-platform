@@ -1,5 +1,5 @@
 /** Sliding Puzzle: how to play, events, the status line and playback, for the web and React Native views. */
-import { SLIDING_PICTURES, SLIDING_PUZZLE_GAME_ID, slidingLine, SlidingPuzzleState } from '@sagegames/game-sliding-puzzle';
+import { SLIDING_PICTURES, SLIDING_PUZZLE_GAME_ID, SlidingDirection, slidingLine, SlidingPuzzleState } from '@sagegames/game-sliding-puzzle';
 import type { GameGuide } from '../guides';
 import type { EventDetector, GameEvent } from '../events';
 import { fmt, gameText, SageLabels } from '../labels';
@@ -32,6 +32,23 @@ export const slidingPuzzleText = {
   gap: 'Gap, row {row}, column {col}',
   inPlace: 'in place',
   keysHint: 'Arrow keys slide the tile next to the gap.',
+  size: '{size} × {size}',
+  slideUp: 'Slide a tile up into the gap',
+  slideDown: 'Slide a tile down into the gap',
+  slideLeft: 'Slide a tile left into the gap',
+  slideRight: 'Slide a tile right into the gap',
+};
+
+/** Keys that slide a tile: arrows and W A S D. */
+export const SLIDING_PUZZLE_KEYS: Readonly<Record<string, SlidingDirection>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  w: 'up',
+  s: 'down',
+  a: 'left',
+  d: 'right',
 };
 
 export type SlidingPuzzleText = typeof slidingPuzzleText;

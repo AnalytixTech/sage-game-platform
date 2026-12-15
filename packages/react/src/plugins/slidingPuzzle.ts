@@ -6,7 +6,7 @@ import { SlidingPuzzleView } from '../games/slidingPuzzle';
 export const slidingPuzzle = definePlugin({
   rules: slidingPuzzleRules,
   title: 'Sliding Puzzle',
-  instructions: 'Rules to come.',
+  instructions: 'Tap a tile in line with the gap, or use the arrow keys, to slide tiles until they are back in order with the gap in the bottom right corner.',
   View: SlidingPuzzleView,
 });
 
