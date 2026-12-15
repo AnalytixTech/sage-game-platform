@@ -629,7 +629,7 @@ class Searcher {
   private lists: number[][] = Array.from({ length: 64 }, () => []);
   private scores: number[][] = Array.from({ length: 64 }, () => []);
 
-  constructor(private board: Board, private budget: number) {}
+  constructor(private board: Board, public budget: number) {}
 
   private slot(key: number) {
     return key % TT_SIZE;
@@ -834,6 +834,24 @@ export function searchBest(board: Board, options: SearchOptions, rootMoves?: num
   const moves = rootMoves ?? board.legal();
   if (moves.length <= 1) return { move: moves[0] ?? 0, score: 0, depth: 0, nodes: 0 };
   return new Searcher(board, options.nodes).root(moves, options);
+}
+
+/**
+ * A quick look at each move: the position after it, with the captures that follow played out
+ * (from the mover's side, in centipawns). The weaker levels pick among the moves that look nearly
+ * as good as the best.
+ */
+export function shallowScores(board: Board, moves: readonly number[], nodesEach = 300): number[] {
+  const searcher = new Searcher(board, nodesEach);
+  return moves.map((m) => {
+    board.make(m);
+    searcher.nodes = 0;
+    searcher.aborted = false;
+    const deep = -searcher.quiesce(-INF, INF, 1);
+    const v = searcher.aborted ? -evaluate(board) : deep;
+    board.unmake(m);
+    return v;
+  });
 }
 
 /** Leaf counts for checking the move generator against known positions. */
