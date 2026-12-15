@@ -6,7 +6,7 @@ import { GoView } from '../games/GoView';
 export const go = definePlugin({
   rules: goRules,
   title: 'Go',
-  instructions: 'Rules to come.',
+  instructions: 'Take turns placing stones to surround empty points and capture stones with no liberties left. Two passes end the game; the bigger area wins.',
   View: GoView,
 });
 

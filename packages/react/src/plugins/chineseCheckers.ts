@@ -6,7 +6,7 @@ import { ChineseCheckersView } from '../games/chineseCheckers';
 export const chineseCheckers = definePlugin({
   rules: chineseCheckersRules,
   title: 'Chinese Checkers',
-  instructions: 'Rules to come.',
+  instructions: 'Move one piece a turn: step to a point next to it, or jump over pieces in a chain. Be first to fill the point of the star opposite your start.',
   View: ChineseCheckersView,
 });
 

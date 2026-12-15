@@ -6,7 +6,7 @@ import { FleetHuntView } from '../games/fleetHunt';
 export const fleetHunt = definePlugin({
   rules: fleetHuntRules,
   title: 'Fleet Hunt',
-  instructions: 'Rules to come.',
+  instructions: 'Hide your five ships on your sea, then take turns calling shots at the enemy’s. Sink their whole fleet before they sink yours.',
   View: FleetHuntView,
 });
 
