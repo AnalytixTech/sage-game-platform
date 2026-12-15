@@ -6,7 +6,7 @@ import { CodeBreakerView } from '../games/CodeBreakerView';
 export const codeBreaker = definePlugin({
   rules: codeBreakerRules,
   title: 'Code Breaker',
-  instructions: 'Rules to come.',
+  instructions: 'Find the hidden row of coloured gems. After each guess, filled diamonds count gems in the right place and open diamonds gems of the right colour in the wrong place.',
   View: CodeBreakerView,
 });
 

@@ -45,6 +45,7 @@ const AFRICAN_GUIDES: Record<string, GameGuide> = {
     ruleSets: {
       ayo: { title: 'Ayo Olopon', text: 'The Yoruba rules: a move may capture every seed the other player has left.' },
       oware: { title: 'Oware (Abapa)', text: 'The Akan rules: a move that would take every seed from the other player’s row captures nothing, so you leave them something to play.' },
+      store: { title: 'Six-pit store', text: 'Each player also has a store: yours is at your right-hand end. Sowing drops a seed in your own store as it passes and skips the other player’s. If your last seed lands in your store, play again. If it lands in an empty pit on your side, take it and every seed in the pit facing it. When either row runs out, each player banks the seeds left on their own row and the bigger store wins. The feeding, skipping and row-capture switches don’t apply here.' },
     },
   },
   game_draughts_001: {
@@ -68,6 +69,7 @@ const AFRICAN_GUIDES: Record<string, GameGuide> = {
       kenyan: { title: 'Kenyan 8×8', text: 'Men capture forwards only, and a capturing king must land on the square just past the piece it takes.' },
       mozambican: { title: 'Mozambican 8×8', text: 'Men capture backwards too. You must take the capture worth most, a king counting as two. With only kings against a lone king, the stronger side must win within 13 moves.' },
       international: { title: 'International 10×10', text: 'Men capture backwards too, and you must take the capture that takes the most pieces. A man passing the far row during a capture only becomes a king if it ends its move there.' },
+      english: { title: 'English Checkers 8×8', text: 'Twelve pieces each on a small board. Men move and capture forwards only, and you may choose any capture sequence. A king moves and jumps one square at a time, forwards or backwards, so the Flying kings switch changes nothing here. A man that reaches the far row during a capture is crowned and its move ends.' },
     },
   },
   game_whot_001: {
