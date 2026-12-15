@@ -8,7 +8,7 @@ All public packages share one version. Platform (server) releases are listed wit
 
 ## Unreleased (platform)
 
-Run `npm run db:migrate` before starting the new server: migration `0002_play_and_progress` adds the tables for Play a friend, challenges, progress and tournaments.
+Run `npm run db:migrate` before starting the new server: migration `0002_play_and_progress` adds the tables for Play a friend, challenges, progress and tournaments, and `0003_challenge_links` adds each app's challenge link address.
 
 - **Play a friend:** `POST /v2/matches` with `kind: "turns"`. Every move is stored, so these games survive restarts and run on any instance. Turn clocks, rematch, watch tokens and rate-limited reactions; results are ranked and send `match.finished`.
 - **Tournaments:** `/v2/tournaments` (knockout or league, round deadlines, byes, replayed draws) and the `tournament.round_started` and `tournament.finished` webhooks.
@@ -18,6 +18,7 @@ Run `npm run db:migrate` before starting the new server: migration `0002_play_an
 - **Player choices:** games declare their choices in their rules; the server checks each pick and apps can narrow them in the portal. Stats count games started per game. Solo Naija Whot results stay off public boards.
 - **Deploys:** the server waits for running battles before it stops (`SHUTDOWN_GRACE_SEC`) and refuses new ones meanwhile.
 - **Portal:** a Team tab with invites, a time zone setting, per-game player choices, and usage by game and choice with the remaining v1 calls.
+- **Challenge a friend links:** each app sets its own web address in the portal (Settings). `POST /v2/sessions/:id/challenge` then returns `shareUrl`, a short link (`/c/<challengeId>`) that shows a preview card in chat apps and opens the app on the challenge; ended challenges say so. `/play` adds `challengeLinks`, and the SDK shows "Challenge a friend" by itself when it's true (`share.url` is now optional).
 - **v1:** a `Sunset` header from `V1_SUNSET_DATE`, and a log of who still calls it.
 - `GET /v2/games/:gameId/thumbnail.svg` serves the Game Tiles pictures; the catalogue no longer links outside pictures.
 - CI: a new push to a pull request cancels its older runs, changes to only the README, CHANGELOG or LICENSE skip CI and Docker, and npm packages publish from version tags.

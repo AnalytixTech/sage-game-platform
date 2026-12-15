@@ -2,19 +2,31 @@ import type { ChallengeView, CompletionResult, SessionChallenge } from '@sagegam
 import { fmt, SageLabels } from './labels';
 
 /**
- * Sharing a result. The SDK doesn't know your app's web address, so you build the link: it
- * should open your app on the challenge (start a session with `challengeId`).
+ * Sharing a result. Set your app's challenge link address in the portal (Settings) and the SDK
+ * shares a short link that shows a preview, then opens that address with the challenge id: open
+ * your app on the challenge there (start a session with `challengeId`). Or build the link
+ * yourself with `url`.
  */
 export interface ShareOptions {
-  /** The link friends open to play the same game, e.g. `https://myapp.ng/play?challenge=${c.challengeId}`. */
-  url: (challenge: ChallengeView) => string;
+  /**
+   * The link friends open to play the same game, e.g. `https://myapp.ng/play?challenge=${c.challengeId}`.
+   * Leave it out to share the platform's short link (`challenge.shareUrl`).
+   */
+  url?: (challenge: ChallengeView) => string;
   /** The message sent with the link (default: labels.shareText). */
   text?: (info: { challenge: ChallengeView; result: CompletionResult; title: string }) => string;
 }
 
-export function shareMessage(labels: SageLabels, share: ShareOptions, challenge: ChallengeView, result: CompletionResult, title: string): { text: string; url: string } {
-  const text = share.text ? share.text({ challenge, result, title }) : fmt(labels, labels.shareText, { score: result.score, game: title });
-  return { text, url: share.url(challenge) };
+/** Whether "Challenge a friend" can make a link: your own `url`, or the app's address from the portal. */
+export function canShare(share: ShareOptions | undefined, challengeLinks: boolean | undefined): boolean {
+  return !!share?.url || !!challengeLinks;
+}
+
+export function shareMessage(labels: SageLabels, share: ShareOptions | undefined, challenge: ChallengeView, result: CompletionResult, title: string): { text: string; url: string } {
+  const text = share?.text ? share.text({ challenge, result, title }) : fmt(labels, labels.shareText, { score: result.score, game: title });
+  const url = share?.url ? share.url(challenge) : challenge.shareUrl;
+  if (!url) throw new Error('No challenge link: set the challenge link address in the portal, or pass share.url');
+  return { text, url };
 }
 
 /** One line about a challenge game's outcome: "You beat Ada's 820!", or the daily place. */

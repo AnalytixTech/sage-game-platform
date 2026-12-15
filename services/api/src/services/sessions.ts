@@ -12,6 +12,7 @@ import { invalidateBoards, rankFor } from './leaderboards';
 import { inlineJudge, judgeJob, Verdict } from './judge';
 import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
+import { tenantChallengeUrl } from './tenants';
 import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -139,7 +140,7 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
 }
 
 /** What the SDK needs to build the game locally. Never includes metadata. */
-export function playPayload(ctx: AppContext, s: SessionRow) {
+export async function playPayload(ctx: AppContext, s: SessionRow) {
   return {
     sessionId: s.id,
     gameId: s.game_id,
@@ -155,6 +156,8 @@ export function playPayload(ctx: AppContext, s: SessionRow) {
     ranked: s.ranked,
     practice: isPractice(s),
     challengeId: s.challenge_id,
+    /** The app has a challenge link address, so the SDK can show "Challenge a friend" by itself. */
+    challengeLinks: (await tenantChallengeUrl(ctx.db, s.tenant_id)) !== null,
   };
 }
 

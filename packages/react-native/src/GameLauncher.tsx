@@ -25,6 +25,7 @@ import {
   choiceName,
   optionName,
   challengeLine,
+  canShare,
   shareMessage,
   ShareOptions,
   useSessionChallenge,
@@ -78,7 +79,10 @@ export interface GameLauncherProps extends UseLauncherOptions {
    * with `{ practice: true }`, and your backend creates the session with `ranked: false`.
    */
   practiceMode?: boolean;
-  /** Show "Challenge a friend" on the result screen; you build the link it shares. */
+  /**
+   * "Challenge a friend" on the result screen. It shows by itself once the app's challenge link
+   * address is set in the portal; pass this to change the message, or `url` to build the link yourself.
+   */
   share?: ShareOptions;
   /** "How to play" on the intro card of the two-player games: steps above a practice board. Default true. */
   howToPlay?: boolean;
@@ -190,8 +194,8 @@ export function GameLauncher(props: GameLauncherProps) {
           practice={!!state.play?.practice}
           challenge={challenge}
           onShare={
-            props.share && state.result?.status === 'verified' && !state.play?.practice
-              ? async () => shareMessage(labels, props.share!, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
+            canShare(props.share, state.play?.challengeLinks) && state.result?.status === 'verified' && !state.play?.practice
+              ? async () => shareMessage(labels, props.share, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
               : undefined
           }
         />

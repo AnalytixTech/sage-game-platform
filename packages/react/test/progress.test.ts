@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { allGames, ChallengeCard, challengeLine, defaultLabels, PracticeToggle, ProgressCard, SageGameProvider, shareMessage } from '@sagegames/react';
+import { allGames, canShare, ChallengeCard, challengeLine, defaultLabels, PracticeToggle, ProgressCard, SageGameProvider, shareMessage } from '@sagegames/react';
 import type { ChallengeView, CompletionResult, SessionChallenge } from '@sagegames/types';
 
 const wrap = (el: ReturnType<typeof h>) => renderToStaticMarkup(h(SageGameProvider, { games: allGames } as never, el));
@@ -61,6 +61,23 @@ describe('progress on the result screen', () => {
       text: 'I scored 910 in Memory Match. Can you beat it?',
       url: 'https://example.ng/play?c=chal_1',
     });
+  });
+
+  it('shares the platform short link when the host builds none', () => {
+    const result = { score: 910 } as CompletionResult;
+    const linked = { ...challenge, shareUrl: 'https://games.example.com/c/chal_1' };
+    expect(shareMessage(defaultLabels, undefined, linked, result, 'Memory Match').url).toBe('https://games.example.com/c/chal_1');
+    expect(shareMessage(defaultLabels, { text: () => 'Beat me' }, linked, result, 'Memory Match')).toEqual({ text: 'Beat me', url: 'https://games.example.com/c/chal_1' });
+    // The host's own link wins.
+    expect(shareMessage(defaultLabels, { url: () => 'https://example.ng/x' }, linked, result, 'Memory Match').url).toBe('https://example.ng/x');
+    expect(() => shareMessage(defaultLabels, undefined, challenge, result, 'Memory Match')).toThrow(/challenge link address/);
+  });
+
+  it('shows Challenge a friend when there is a way to make the link', () => {
+    expect(canShare(undefined, undefined)).toBe(false);
+    expect(canShare({ text: () => 'x' }, false)).toBe(false);
+    expect(canShare(undefined, true)).toBe(true);
+    expect(canShare({ url: () => 'https://example.ng' }, false)).toBe(true);
   });
 
   it('labels practice as not ranked', () => {

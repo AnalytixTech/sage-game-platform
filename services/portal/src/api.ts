@@ -16,6 +16,8 @@ export interface AppSummary {
   webhookUrl: string | null;
   /** The app's time zone (IANA name): daily, weekly and monthly boards start at its midnight. */
   timeZone: string;
+  /** Challenge a friend: the app's own web address, with {challengeId} where the id goes. */
+  challengeUrl: string | null;
   createdAt: string;
 }
 
