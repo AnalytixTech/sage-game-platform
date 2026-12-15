@@ -25,7 +25,8 @@
   },
   "dependencies": {
     "@sagegames/engine": "2.5.0",
-    "@sagegames/types": "2.5.0"
+    "@sagegames/types": "2.5.0",
+    "@sagegames/game-word-rush": "2.5.0"
   },
   "files": [
     "dist"
