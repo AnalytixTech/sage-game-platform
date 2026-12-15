@@ -6,7 +6,7 @@ import { MineFieldView } from '../games/mineField';
 export const mineField = definePlugin({
   rules: mineFieldRules,
   title: 'Mine Field',
-  instructions: 'Rules to come.',
+  instructions: 'Open every cell without a mine: numbers count the mines touching a cell. Right-click or press and hold to flag a mine.',
   View: MineFieldView,
 });
 

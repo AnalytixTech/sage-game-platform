@@ -4,7 +4,7 @@ import { isRuleSwitch, readBool, ruleSwitch } from '@sagegames/engine';
 
 const plugin = (id: string) => allGames.find((p) => p.rules.gameId === id)!;
 
-/** The 21 switches: game, key, and where it sits before the game. */
+/** The 21 switches of the original games: game, key, and where it sits before the game. */
 const SWITCHES: Array<[string, string, boolean]> = [
   ['game_whot_001', 'holdOn', true],
   ['game_whot_001', 'pickTwo', true],
@@ -42,9 +42,14 @@ describe('rule switches', () => {
   });
 
   it('every game offers its switches, each starting the way the game is played today', () => {
+    const original = new Set(SWITCHES.map(([id]) => id));
     const offered = allGames.flatMap((p) => (p.rules.options ?? []).filter((o) => isSwitchOption(o)).map((o) => [p.rules.gameId, o.key, o.choices[0].value]));
-    expect(offered.sort()).toEqual([...SWITCHES].sort());
+    expect(offered.filter(([id]) => original.has(id as string)).sort()).toEqual([...SWITCHES].sort());
     for (const [id, key, on] of SWITCHES) expect(plugin(id).rules.parseConfig({})[key]).toBe(on);
+    // The newer games: each switch starts where the game's own default config has it.
+    for (const [id, key, on] of offered.filter(([id]) => !original.has(id as string))) {
+      expect(plugin(id as string).rules.parseConfig({})[key as string], `${id} ${key}`).toBe(on);
+    }
   });
 
   it('shows the level and the switches on the intro card by default', () => {

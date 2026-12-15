@@ -6,7 +6,7 @@ import { TicTacToeView } from '../games/ticTacToe';
 export const ticTacToe = definePlugin({
   rules: ticTacToeRules,
   title: 'Tic-Tac-Toe',
-  instructions: 'Rules to come.',
+  instructions: 'Tap a square to place your cross; the computer answers with a ring. Three in a row across, down or corner to corner wins.',
   View: TicTacToeView,
 });
 

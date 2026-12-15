@@ -10,9 +10,9 @@ export const DRAUGHTS_GAME_ID = 'game_draughts_001';
  * on the dark squares, where (row + col) is odd. The player's pieces start at the bottom and move
  * up; the computer's start at the top and move down. The player always moves first.
  */
-export type DraughtsRuleSet = 'african' | 'ghanaian' | 'tanzanian' | 'kenyan' | 'mozambican' | 'international';
+export type DraughtsRuleSet = 'african' | 'ghanaian' | 'tanzanian' | 'kenyan' | 'mozambican' | 'international' | 'english';
 export type DraughtsLevel = 'easy' | 'medium' | 'hard';
-export const DRAUGHTS_RULE_SETS: readonly DraughtsRuleSet[] = ['african', 'ghanaian', 'tanzanian', 'kenyan', 'mozambican', 'international'];
+export const DRAUGHTS_RULE_SETS: readonly DraughtsRuleSet[] = ['african', 'ghanaian', 'tanzanian', 'kenyan', 'mozambican', 'international', 'english'];
 
 export interface DraughtsRuleSpec {
   size: 8 | 10;
@@ -47,6 +47,8 @@ export const DRAUGHTS_RULES: Record<DraughtsRuleSet, DraughtsRuleSpec> = {
   // Assumed: men capture backwards and keep capturing on the far row, as in the Portuguese-family rules.
   mozambican: { size: 8, menCaptureBackward: true, choice: 'weighted', crownMidCapture: 'continue', kingLanding: 'any', lastPieceLoses: false, kingsVsKingMoves: 13 },
   international: { size: 10, menCaptureBackward: true, choice: 'most', crownMidCapture: 'continue', kingLanding: 'any', lastPieceLoses: false },
+  // English checkers: men move and capture forwards only, kings step one square, a man crowned mid-capture stops there.
+  english: { size: 8, menCaptureBackward: false, choice: 'any', crownMidCapture: 'stop', kingLanding: 'next', lastPieceLoses: false, flyingKings: false },
 };
 
 export interface DraughtsConfig {
@@ -463,7 +465,8 @@ function ply(state: DraughtsState, side: DraughtsSide, move: DraughtsMove): Drau
 export function draughtsSpec(state: Pick<DraughtsState, 'rules' | 'mustCapture' | 'flyingKings'>): DraughtsRuleSpec {
   const base = DRAUGHTS_RULES[state.rules];
   if (state.mustCapture !== false && state.flyingKings !== false) return base;
-  return { ...base, mustCapture: state.mustCapture !== false, flyingKings: state.flyingKings !== false };
+  // A rule set whose kings never fly (English checkers) keeps them short whatever the switch says.
+  return { ...base, mustCapture: state.mustCapture !== false, flyingKings: base.flyingKings !== false && state.flyingKings !== false };
 }
 
 export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAction, DraughtsResult> = {
@@ -480,6 +483,7 @@ export const draughtsRules: GameRules<DraughtsConfig, DraughtsState, DraughtsAct
         { value: 'kenyan', label: 'Kenyan 8×8' },
         { value: 'mozambican', label: 'Mozambican 8×8' },
         { value: 'international', label: 'International 10×10' },
+        { value: 'english', label: 'English Checkers 8×8' },
       ],
     },
     LEVEL_RULES_OPTION,

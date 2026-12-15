@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, ayoFrames, usePlayback } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, ayoBoardFrames, ayoStoreStatus, usePlayback } from '@sagegames/react-headless';
 import { Bump, FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
 const AYO_ID = 'game_ayo_001';
@@ -102,7 +102,7 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const motion = useMotion();
   // Your sowing and the computer's reply, played back seed by seed.
-  const pb = usePlayback(real, ayoFrames, motion.reduced);
+  const pb = usePlayback(real, ayoBoardFrames, motion.reduced);
   const state = pb.state;
   const board = useAyo(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, ayoEvents, 'sow');
@@ -132,11 +132,12 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     ? null
     : pb.busy
       ? labels.computerMoving
-      : board.lastCpu
+      : ayoStoreStatus(state, labels) ??
+        (board.lastCpu
       ? board.lastCpu.captured > 0
         ? labels.computerCaptured.replace('{n}', String(board.lastCpu.captured))
         : labels.computerPlayed
-      : labels.yourTurn;
+      : labels.yourTurn);
 
   const renderRow = (rowIdx: 0 | 1) => {
     const pits = AYO_ROWS[rowIdx];
