@@ -1,37 +1,383 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const DROP_FOUR_GAME_ID = 'game_drop_four_001';
 
-// Placeholder rules: replaced by the real game.
+/**
+ * Drop Four: an upright frame of 7 columns and 6 rows. Cells are numbered row by row from the top
+ * left (cell = row * 7 + col). On your turn you drop a disc into a column that isn't full and it
+ * falls to the lowest empty cell. Four of your discs in a line across, down or diagonally wins; a
+ * full frame is a draw. You always go first.
+ *
+ * With the "pop out" switch on, a turn may instead take one of your own discs from the bottom row;
+ * the discs above it in that column drop down one cell. A pop that lines up four for both sides
+ * wins for the player who popped. A full frame is no longer a draw while a pop is possible; a
+ * position seen for the third time, or a very long game, is.
+ */
+
 export type DropFourLevel = 'easy' | 'medium' | 'hard';
+export type DropFourCell = -1 | 0 | 1;
+
+export const DROP_COLS = 7;
+export const DROP_ROWS = 6;
+export const DROP_CELLS = DROP_COLS * DROP_ROWS;
+const C = DROP_COLS;
+const R = DROP_ROWS;
+
 export interface DropFourConfig {
   level: DropFourLevel;
+  /** You may take your own disc from the bottom row instead of dropping one. Off by default. */
+  popOut: boolean;
 }
+
+export interface DropFourMove {
+  col: number;
+  /** True to pop your bottom disc out of the column (pop out games only). */
+  pop?: boolean;
+}
+
+export interface DropFourPlayed {
+  col: number;
+  /** The row a dropped disc landed in; -1 for a pop. */
+  row: number;
+  pop: boolean;
+  by: 'you' | 'cpu';
+}
+
 export interface DropFourState {
   level: DropFourLevel;
+  popOut: boolean;
+  seed: string;
+  board: DropFourCell[];
+  /** Your turns. */
   moves: number;
+  /** Turns by both sides. */
+  plies: number;
+  lastMoves: DropFourPlayed[];
+  /** Pop out games: positions seen with you to move (a third repeat is a draw). */
+  seen: string[];
   over: boolean;
+  outcome?: 'win' | 'loss' | 'draw';
+  endReason?: 'four' | 'full' | 'repetition' | 'move_limit' | 'no_moves';
+  /** The line of four that ended the game. */
+  line?: number[];
   elapsedMs: number;
 }
-export type DropFourAction = RulesAction<'MOVE', Record<string, never>>;
+
 export interface DropFourResult {
+  outcome: 'win' | 'loss' | 'draw';
   moves: number;
+  level: DropFourLevel;
+  popOut: boolean;
 }
+
+export type DropFourAction = RulesAction<'MOVE', DropFourMove>;
+
+const LEVEL_MULTIPLIER: Record<DropFourLevel, number> = { easy: 1, medium: 1.5, hard: 2 };
+const WIN_POINTS = 600;
+const DRAW_POINTS = 250;
+/** A quick win scores up to this much more: 12 less for each of your turns. */
+const SPEED_BONUS = 300;
+/** Your turns before a pop out game is called a draw. */
+export const DROP_MAX_MOVES = 100;
+
+// ---------------------------------------------------------------- Lines and moves
+
+/** Every line of four cells: across, down and both diagonals (69 in all). */
+export const DROP_WINDOWS: ReadonlyArray<readonly [number, number, number, number]> = (() => {
+  const out: Array<[number, number, number, number]> = [];
+  const dirs = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ];
+  for (let r = 0; r < R; r++)
+    for (let c = 0; c < C; c++)
+      for (const [dr, dc] of dirs) {
+        const er = r + dr * 3;
+        const ec = c + dc * 3;
+        if (er < 0 || er >= R || ec < 0 || ec >= C) continue;
+        out.push([0, 1, 2, 3].map((k) => (r + dr * k) * C + c + dc * k) as [number, number, number, number]);
+      }
+  return out;
+})();
+const WINDOWS_AT: number[][] = Array.from({ length: DROP_CELLS }, () => []);
+DROP_WINDOWS.forEach((w, i) => w.forEach((p) => WINDOWS_AT[p].push(i)));
+
+/** The row a disc dropped in `col` lands in, or -1 when the column is full. */
+export function dropRow(board: ArrayLike<number>, col: number): number {
+  for (let r = R - 1; r >= 0; r--) if (board[r * C + col] === 0) return r;
+  return -1;
+}
+
+/** A line of four of `side` through `cell`, if any. */
+function lineThrough(board: ArrayLike<number>, cell: number, side: number): number[] | undefined {
+  for (const wi of WINDOWS_AT[cell]) {
+    const w = DROP_WINDOWS[wi];
+    if (board[w[0]] === side && board[w[1]] === side && board[w[2]] === side && board[w[3]] === side) return [...w];
+  }
+  return undefined;
+}
+
+/** Any line of four of `side` on the board. */
+export function dropFourLine(board: ArrayLike<number>, side: number): number[] | undefined {
+  for (const w of DROP_WINDOWS) if (board[w[0]] === side && board[w[1]] === side && board[w[2]] === side && board[w[3]] === side) return [...w];
+  return undefined;
+}
+
+/** Every legal move for `side`: drops first (middle columns first), then pops. */
+export function dropFourMoves(board: ArrayLike<number>, side: number, popOut: boolean): DropFourMove[] {
+  const out: DropFourMove[] = [];
+  for (const col of [3, 2, 4, 1, 5, 0, 6]) if (board[col] === 0) out.push({ col });
+  if (popOut) for (const col of [3, 2, 4, 1, 5, 0, 6]) if (board[(R - 1) * C + col] === side) out.push({ col, pop: true });
+  return out;
+}
+
+/** The board after `side` plays `m` (a legal move). */
+export function applyDropFour(board: readonly DropFourCell[], m: DropFourMove, side: 1 | -1): DropFourCell[] {
+  const next = board.slice() as DropFourCell[];
+  if (m.pop) {
+    for (let r = R - 1; r > 0; r--) next[r * C + m.col] = next[(r - 1) * C + m.col];
+    next[m.col] = 0;
+  } else next[dropRow(board, m.col) * C + m.col] = side;
+  return next;
+}
+
+/** Who has won after `side` played `m`: the mover first (a pop can line up four for both). */
+function winner(board: ArrayLike<number>, m: DropFourMove, side: number, row: number): { side: number; line: number[] } | null {
+  if (!m.pop) {
+    const line = lineThrough(board, row * C + m.col, side);
+    return line ? { side, line } : null;
+  }
+  const mine = dropFourLine(board, side);
+  if (mine) return { side, line: mine };
+  const theirs = dropFourLine(board, -side);
+  return theirs ? { side: -side, line: theirs } : null;
+}
+
+// ---------------------------------------------------------------- Computer player
+
+const WIN_VALUE = 1_000_000;
+/** What a line of four is worth to a side holding 1, 2 or 3 of it and the other side none. */
+const LINE_WORTH = [0, 1, 6, 40];
+const CENTRE = [0, 1, 2, 4, 2, 1, 0];
+
+interface Ctx {
+  nodes: number;
+  budget: number;
+  popOut: boolean;
+  aborted: boolean;
+}
+
+function evaluate(b: Int8Array, side: number): number {
+  let v = 0;
+  for (const w of DROP_WINDOWS) {
+    let a = 0;
+    let o = 0;
+    for (let k = 0; k < 4; k++) {
+      const x = b[w[k]];
+      if (x === side) a++;
+      else if (x !== 0) o++;
+    }
+    if (a && !o) v += LINE_WORTH[a];
+    else if (o && !a) v -= LINE_WORTH[o];
+  }
+  for (let p = 0; p < DROP_CELLS; p++) if (b[p] !== 0) v += (b[p] === side ? 1 : -1) * CENTRE[p % C];
+  return v;
+}
+
+function play(b: Int8Array, m: DropFourMove, side: number): { next: Int8Array; row: number } {
+  const next = b.slice();
+  if (m.pop) {
+    for (let r = R - 1; r > 0; r--) next[r * C + m.col] = next[(r - 1) * C + m.col];
+    next[m.col] = 0;
+    return { next, row: -1 };
+  }
+  const row = dropRow(b, m.col);
+  next[row * C + m.col] = side;
+  return { next, row };
+}
+
+function negamax(b: Int8Array, side: number, depth: number, alpha: number, beta: number, ply: number, ctx: Ctx): number {
+  if (++ctx.nodes > ctx.budget) {
+    ctx.aborted = true;
+    return 0;
+  }
+  const moves = dropFourMoves(b, side, ctx.popOut);
+  if (!moves.length) return 0;
+  if (depth <= 0) return evaluate(b, side);
+  let best = -Infinity;
+  for (const m of moves) {
+    const { next, row } = play(b, m, side);
+    const won = winner(next, m, side, row);
+    const v = won ? (won.side === side ? WIN_VALUE - ply : -(WIN_VALUE - ply)) : -negamax(next, -side, depth - 1, -beta, -alpha, ply + 1, ctx);
+    if (ctx.aborted) return 0;
+    if (v > best) best = v;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+/** Search depth (plies) by level; hard deepens until its node budget runs out. */
+const DEPTH: Record<DropFourLevel, number> = { easy: 2, medium: 4, hard: 12 };
+const NODE_BUDGET: Record<DropFourLevel, number> = { easy: 2_000, medium: 12_000, hard: 45_000 };
+/** Chance in ten that the computer plays any move at all instead of its best one. */
+const SLIP: Record<DropFourLevel, number> = { easy: 3, medium: 1, hard: 0 };
+
+/** The computer's move (as side -1). Deterministic for a seed and ply, so the server's replay matches. */
+export function chooseDropFourMove(board: readonly DropFourCell[], level: DropFourLevel, seed: string, plies: number, popOut = false): DropFourMove {
+  const rng = createRng(`${seed}|${plies}`).fork('drop-four-cpu');
+  const b = Int8Array.from(board);
+  let moves = dropFourMoves(b, -1, popOut);
+  if (moves.length <= 1) return moves[0];
+  if (rng.int(10) < SLIP[level]) return rng.pick(moves);
+  // Break ties between equal moves differently from game to game, keeping the middle-first order.
+  moves = moves.map((m, i) => ({ m, k: i * 4 + rng.int(3) })).sort((x, y) => x.k - y.k).map((x) => x.m);
+  let best = moves[0];
+  const ctx: Ctx = { nodes: 0, budget: NODE_BUDGET[level], popOut, aborted: false };
+  for (let depth = 1; depth <= DEPTH[level]; depth++) {
+    let bestHere = moves[0];
+    let bestValue = -Infinity;
+    for (const m of moves) {
+      const { next, row } = play(b, m, -1);
+      const won = winner(next, m, -1, row);
+      const v = won ? (won.side === -1 ? WIN_VALUE : -WIN_VALUE) : -negamax(next, 1, depth - 1, -Infinity, -bestValue, 1, ctx);
+      if (ctx.aborted) break;
+      if (v > bestValue) {
+        bestValue = v;
+        bestHere = m;
+      }
+    }
+    if (ctx.aborted) break;
+    best = bestHere;
+    // Search the best move first next time round.
+    moves = [best, ...moves.filter((m) => m !== best)];
+    if (Math.abs(bestValue) > WIN_VALUE / 2) break;
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- Game
+
+const positionKey = (board: readonly DropFourCell[]) => board.map((c) => c + 1).join('');
+const sameMove = (a: DropFourMove, b: DropFourMove) => a.col === b.col && !!a.pop === !!b.pop;
+
+function turn(state: DropFourState, side: 1 | -1, m: DropFourMove): DropFourState {
+  const row = m.pop ? -1 : dropRow(state.board, m.col);
+  const board = applyDropFour(state.board, m, side);
+  const by = side === 1 ? ('you' as const) : ('cpu' as const);
+  const next: DropFourState = {
+    ...state,
+    board,
+    plies: state.plies + 1,
+    moves: state.moves + (side === 1 ? 1 : 0),
+    lastMoves: [...state.lastMoves, { col: m.col, row, pop: !!m.pop, by }].slice(-6),
+    line: undefined,
+  };
+  const won = winner(board, m, side, row);
+  if (won) return { ...next, over: true, outcome: won.side === 1 ? 'win' : 'loss', endReason: 'four', line: won.line };
+  if (dropFourMoves(board, -side, state.popOut).length === 0) return { ...next, over: true, outcome: 'draw', endReason: state.popOut ? 'no_moves' : 'full' };
+  return next;
+}
+
+const legal = (state: DropFourState, m: DropFourMove) => !state.over && dropFourMoves(state.board, 1, state.popOut).some((x) => sameMove(x, m));
 
 export const dropFourRules: GameRules<DropFourConfig, DropFourState, DropFourAction, DropFourResult> = {
   gameId: DROP_FOUR_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
-  parseConfig: (input) => ({ level: readEnum(asConfigRecord(input), 'level', ['easy', 'medium', 'hard'] as const, 'medium') }),
-  init: (_seed, config) => ({ level: config.level, moves: 0, over: false, elapsedMs: 0 }),
-  parseAction: (type) => (type === 'MOVE' ? { type: 'MOVE', payload: {} } : null),
+  options: [LEVEL_RULES_OPTION, ruleSwitch('popOut', 'Pop out: you may remove your own bottom disc', false)],
+
+  parseConfig(input) {
+    const config = asConfigRecord(input);
+    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), popOut: readBool(config, 'popOut', false) };
+  },
+
+  init(seed, config) {
+    return { level: config.level, popOut: config.popOut, seed, board: Array(DROP_CELLS).fill(0) as DropFourCell[], moves: 0, plies: 0, lastMoves: [], seen: [], over: false, elapsedMs: 0 };
+  },
+
+  parseAction(type, payload) {
+    if (type !== 'MOVE' || !isRecord(payload) || !isNonNegativeInt(payload.col) || payload.col >= DROP_COLS) return null;
+    if (payload.pop !== undefined && typeof payload.pop !== 'boolean') return null;
+    return { type: 'MOVE', payload: payload.pop ? { col: payload.col, pop: true } : { col: payload.col } };
+  },
+
   advance: (state, tMs) => (tMs > state.elapsedMs ? { ...state, elapsedMs: tMs } : state),
-  reduce: (state) => (state.over ? state : { ...state, moves: state.moves + 1, over: true }),
+
+  reduce(state, action) {
+    if (!legal(state, action.payload)) return state;
+    let next = turn(state, 1, action.payload);
+    if (next.over) return next;
+    // The computer answers straight away, inside the same deterministic step.
+    next = turn(next, -1, chooseDropFourMove(next.board, next.level, next.seed, next.plies, next.popOut));
+    if (next.over || !next.popOut) return next;
+    const key = positionKey(next.board);
+    const repeats = next.seen.filter((k) => k === key).length;
+    next = { ...next, seen: [...next.seen, key] };
+    if (repeats >= 2) return { ...next, over: true, outcome: 'draw', endReason: 'repetition' };
+    if (next.moves >= DROP_MAX_MOVES) return { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+    return next;
+  },
+
   isOver: (state) => state.over,
-  score: (state) => (state.over ? 1 : 0),
-  progress: (state) => (state.over ? 1 : 0),
-  result: (state) => ({ moves: state.moves }),
-  limits: { maxActions: 10, maxDurationMs: () => 10 * 60 * 1000, allowPause: true },
+
+  score(state) {
+    if (!state.over) return 0;
+    const points = state.outcome === 'win' ? WIN_POINTS + Math.max(0, SPEED_BONUS - 12 * state.moves) : state.outcome === 'draw' ? DRAW_POINTS : Math.min(120, 5 * state.moves);
+    return Math.round(points * LEVEL_MULTIPLIER[state.level]);
+  },
+
+  progress: (state) => (state.over ? 1 : Math.min(0.95, state.plies / DROP_CELLS)),
+
+  achievements: [
+    { id: 'drop4_first_win', name: 'Four down', description: 'Win a game', earned: (r) => r.outcome === 'win' },
+    { id: 'drop4_hard_win', name: 'Gravity master', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
+    { id: 'drop4_pop_win', name: 'Pop star', description: 'Win a pop out game', earned: (r) => r.outcome === 'win' && r.popOut },
+  ],
+
+  result: (state) => ({ outcome: state.outcome ?? 'draw', moves: state.moves, level: state.level, popOut: state.popOut }),
+
+  limits: { maxActions: 250, maxDurationMs: () => 30 * 60 * 1000, minActionIntervalMs: 200, allowPause: true },
+
   race: { ranking: 'score_then_time' },
+
+  // Nothing is hidden, but the seed would let a battle opponent predict the computer, and the clock changes every tick.
+  view: (state) => ({ ...state, seed: '', elapsedMs: 0 }),
+
+  versus: {
+    ply(state, action) {
+      if (!legal(state, action.payload)) return null;
+      let next = turn(state, 1, action.payload);
+      if (!next.over && next.popOut) {
+        // Positions are kept with whose turn it is: O when the opponent is to move.
+        const key = `O${positionKey(next.board)}`;
+        const repeats = next.seen.filter((k) => k === key).length;
+        next = { ...next, seen: [...next.seen, key] };
+        if (repeats >= 2) next = { ...next, over: true, outcome: 'draw', endReason: 'repetition' };
+        else if (next.plies >= DROP_MAX_MOVES * 2) next = { ...next, over: true, outcome: 'draw', endReason: 'move_limit' };
+      }
+      return { state: next, turnOver: true };
+    },
+    flip: flipDropFour,
+    outcome: (state) => (state.over ? state.outcome ?? 'draw' : null),
+  },
 };
+
+/** The game from the other player's side: the colours swap. */
+export function flipDropFour(state: DropFourState): DropFourState {
+  const flipKey = (k: string) => k.replace(/[02OY]/g, (ch) => ({ '0': '2', '2': '0', O: 'Y', Y: 'O' })[ch] as string);
+  return {
+    ...state,
+    board: state.board.map((c) => (c === 0 ? 0 : -c)) as DropFourCell[],
+    seen: state.seen.map(flipKey),
+    lastMoves: state.lastMoves.map((m) => ({ ...m, by: flipBy(m.by) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
+
+/** Your legal moves now (empty once the game is over). */
+export function dropFourPlayerMoves(state: DropFourState): DropFourMove[] {
+  return state.over ? [] : dropFourMoves(state.board, 1, state.popOut);
+}
