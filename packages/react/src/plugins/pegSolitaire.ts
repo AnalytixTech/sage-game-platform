@@ -6,7 +6,7 @@ import { PegSolitaireView } from '../games/pegSolitaire';
 export const pegSolitaire = definePlugin({
   rules: pegSolitaireRules,
   title: 'Peg Solitaire',
-  instructions: 'Rules to come.',
+  instructions: 'Tap a peg, then the empty hole two steps away in a straight line, to jump over and remove the peg between. Keep jumping until only one peg is left.',
   View: PegSolitaireView,
 });
 
