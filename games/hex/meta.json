@@ -1,13 +1,13 @@
 {
   "name": "Hex",
-  "description": "Hex (description to come).",
-  "blurb": "Hex (blurb to come).",
+  "description": "Join your two edges of a diamond of six-sided cells before the computer joins the other two. Every game has a winner, with an optional swap rule.",
+  "blurb": "Build a chain from top to bottom; blocking is building.",
   "category": "strategy",
   "portalCategory": "Board games",
-  "glyph": "🎮",
-  "color": "#14b8a6",
-  "shade": "#334155",
-  "accentDark": "#14b8a6",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "glyph": "🔷",
+  "color": "#b45309",
+  "shade": "#78350f",
+  "accentDark": "#f59e0b",
+  "accentLight": "#b45309",
+  "art": "<polygon points=\"12.5,13.2 19.0,17.0 19.0,24.5 12.5,28.2 6.0,24.5 6.0,17.0\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"25.5,13.2 32.0,17.0 32.0,24.5 25.5,28.2 19.0,24.5 19.0,17.0\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"38.5,13.2 45.0,17.0 45.0,24.5 38.5,28.2 32.0,24.5 32.0,17.0\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"19.0,24.5 25.5,28.2 25.5,35.8 19.0,39.5 12.5,35.8 12.5,28.2\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"32.0,24.5 38.5,28.2 38.5,35.8 32.0,39.5 25.5,35.8 25.5,28.2\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"45.0,24.5 51.5,28.2 51.5,35.8 45.0,39.5 38.5,35.8 38.5,28.2\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"25.5,35.8 32.0,39.5 32.0,47.0 25.5,50.8 19.0,47.0 19.0,39.5\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"38.5,35.8 45.0,39.5 45.0,47.0 38.5,50.8 32.0,47.0 32.0,39.5\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"51.5,35.8 58.0,39.5 58.0,47.0 51.5,50.8 45.0,47.0 45.0,39.5\" stroke=\"#ffffff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"25.5\" cy=\"20.8\" r=\"3.8\" fill=\"#ffffff\"/><circle cx=\"32.0\" cy=\"32.0\" r=\"3.8\" fill=\"#ffffff\"/><circle cx=\"38.5\" cy=\"43.2\" r=\"3.8\" fill=\"#ffffff\"/><circle cx=\"19.0\" cy=\"32.0\" r=\"3.4\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\"/><circle cx=\"45.0\" cy=\"32.0\" r=\"3.4\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\"/>"
 }

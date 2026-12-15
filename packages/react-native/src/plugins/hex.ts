@@ -6,7 +6,7 @@ import { HexView } from '../games/HexView';
 export const hex = definePlugin({
   rules: hexRules,
   title: 'Hex',
-  instructions: 'Rules to come.',
+  instructions: 'Take turns placing a stone on any empty cell. Join your two edges, top and bottom, with an unbroken chain before the computer joins left and right.',
   View: HexView,
 });
 
