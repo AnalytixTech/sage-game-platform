@@ -1,13 +1,13 @@
 {
   "name": "Drop Four",
-  "description": "Drop Four (description to come).",
-  "blurb": "Drop Four (blurb to come).",
+  "description": "Drop discs into an upright frame of seven columns and be the first to line up four across, down or diagonally.",
+  "blurb": "Drop your discs and line up four first.",
   "category": "strategy",
   "portalCategory": "Board games",
-  "glyph": "🎮",
-  "color": "#22c55e",
-  "shade": "#334155",
-  "accentDark": "#22c55e",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "glyph": "🟠",
+  "color": "#0f766e",
+  "shade": "#134e4a",
+  "accentDark": "#2dd4bf",
+  "accentLight": "#0f766e",
+  "art": "<rect x=\"8\" y=\"22\" width=\"48\" height=\"34\" rx=\"5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"18\" cy=\"46\" r=\"4.5\" fill=\"#ffffff\"/><circle cx=\"28\" cy=\"46\" r=\"4.5\" fill=\"#ffffff\"/><circle cx=\"38\" cy=\"46\" r=\"4.5\" stroke=\"#ffffff\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"46\" cy=\"46\" r=\"4.5\" stroke=\"#ffffff\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"28\" cy=\"33\" r=\"4.5\" stroke=\"#ffffff\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"38\" cy=\"33\" r=\"4.5\" fill=\"#ffffff\"/><circle cx=\"38\" cy=\"10\" r=\"4.5\" fill=\"#ffffff\"/>"
 }

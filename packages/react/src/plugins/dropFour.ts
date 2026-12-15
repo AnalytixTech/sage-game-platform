@@ -6,7 +6,7 @@ import { DropFourView } from '../games/dropFour';
 export const dropFour = definePlugin({
   rules: dropFourRules,
   title: 'Drop Four',
-  instructions: 'Rules to come.',
+  instructions: 'Take turns dropping discs into the columns; each falls to the lowest free cell. The first to line up four across, down or diagonally wins.',
   View: DropFourView,
 });
 

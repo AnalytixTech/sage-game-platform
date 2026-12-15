@@ -161,102 +161,275 @@ function winner(board: ArrayLike<number>, m: DropFourMove, side: number, row: nu
 const WIN_VALUE = 1_000_000;
 /** What a line of four is worth to a side holding 1, 2 or 3 of it and the other side none. */
 const LINE_WORTH = [0, 1, 6, 40];
+/** A three whose empty cell sits on the row that suits its owner (odd rows for the side that moved first). */
+const PARITY_BONUS = 35;
 const CENTRE = [0, 1, 2, 4, 2, 1, 0];
+const ORDER = [3, 2, 4, 1, 5, 0, 6];
 
-interface Ctx {
-  nodes: number;
-  budget: number;
-  popOut: boolean;
-  aborted: boolean;
+/** Fixed random numbers for hashing positions (a plain generator: the computer must stay deterministic). */
+const ZOBRIST = (() => {
+  let x = 0x9e3779b9;
+  const next = () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return x >>> 0;
+  };
+  const table = Array.from({ length: 4 * DROP_CELLS + 2 }, next);
+  return table;
+})();
+/** Hash parts for `side` at `cell`: two 32-bit numbers. */
+const zA = (side: number, cell: number) => ZOBRIST[(side > 0 ? 0 : 2 * DROP_CELLS) + cell];
+const zB = (side: number, cell: number) => ZOBRIST[(side > 0 ? DROP_CELLS : 3 * DROP_CELLS) + cell];
+
+const enum Bound {
+  Exact,
+  Lower,
+  Upper,
+}
+interface Entry {
+  depth: number;
+  value: number;
+  bound: Bound;
+  /** Index of the best move in the move list. */
+  best: number;
 }
 
-function evaluate(b: Int8Array, side: number): number {
+interface Search {
+  b: Int8Array;
+  /** The row the next disc in each column lands in, or -1 when full. */
+  top: Int8Array;
+  hA: number;
+  hB: number;
+  popOut: boolean;
+  /** The side that moved first (threats on odd rows suit it). */
+  first: number;
+  nodes: number;
+  budget: number;
+  aborted: boolean;
+  tt: Map<number, Entry>;
+}
+
+const TT_LIMIT = 400_000;
+
+function startSearch(board: ArrayLike<number>, popOut: boolean, first: number, budget: number): Search {
+  const b = Int8Array.from(board as ArrayLike<number>);
+  const top = new Int8Array(C);
+  let hA = 0;
+  let hB = 0;
+  for (let p = 0; p < DROP_CELLS; p++)
+    if (b[p] !== 0) {
+      hA ^= zA(b[p], p);
+      hB ^= zB(b[p], p);
+    }
+  for (let col = 0; col < C; col++) top[col] = dropRow(b, col);
+  return { b, top, hA, hB, popOut, first, nodes: 0, budget, aborted: false, tt: new Map() };
+}
+
+function evaluate(s: Search, side: number): number {
+  const b = s.b;
   let v = 0;
   for (const w of DROP_WINDOWS) {
     let a = 0;
     let o = 0;
+    let gap = -1;
     for (let k = 0; k < 4; k++) {
       const x = b[w[k]];
       if (x === side) a++;
       else if (x !== 0) o++;
+      else gap = w[k];
     }
     if (a && !o) v += LINE_WORTH[a];
     else if (o && !a) v -= LINE_WORTH[o];
+    if (!s.popOut && (a === 3 || o === 3) && a + o === 3) {
+      // Odd rows (counting 1 from the bottom) suit the side that moved first, even rows the other.
+      const owner = a === 3 ? side : -side;
+      const odd = (R - Math.floor(gap / C)) % 2 === 1;
+      if (odd === (owner === s.first)) v += owner === side ? PARITY_BONUS : -PARITY_BONUS;
+    }
   }
   for (let p = 0; p < DROP_CELLS; p++) if (b[p] !== 0) v += (b[p] === side ? 1 : -1) * CENTRE[p % C];
   return v;
 }
 
-function play(b: Int8Array, m: DropFourMove, side: number): { next: Int8Array; row: number } {
-  const next = b.slice();
-  if (m.pop) {
-    for (let r = R - 1; r > 0; r--) next[r * C + m.col] = next[(r - 1) * C + m.col];
-    next[m.col] = 0;
-    return { next, row: -1 };
-  }
-  const row = dropRow(b, m.col);
-  next[row * C + m.col] = side;
-  return { next, row };
+/** Moves for `side` as numbers: 0–6 drop in that column, 7–13 pop that column. */
+function moveList(s: Search, side: number): number[] {
+  const out: number[] = [];
+  for (const col of ORDER) if (s.top[col] >= 0) out.push(col);
+  if (s.popOut) for (const col of ORDER) if (s.b[(R - 1) * C + col] === side) out.push(col + C);
+  return out;
 }
 
-function negamax(b: Int8Array, side: number, depth: number, alpha: number, beta: number, ply: number, ctx: Ctx): number {
-  if (++ctx.nodes > ctx.budget) {
-    ctx.aborted = true;
+/** Does dropping `side` in `col` make four (the column has room)? */
+function dropWins(s: Search, col: number, side: number): boolean {
+  const cell = s.top[col] * C + col;
+  for (const wi of WINDOWS_AT[cell]) {
+    const w = DROP_WINDOWS[wi];
+    let n = 0;
+    for (let k = 0; k < 4; k++) if (w[k] === cell || s.b[w[k]] === side) n++;
+    if (n === 4) return true;
+  }
+  return false;
+}
+
+/** Plays a move; returns what undo needs (the column as it was, for a pop). */
+function make(s: Search, m: number, side: number): Int8Array | null {
+  if (m < C) {
+    const cell = s.top[m] * C + m;
+    s.b[cell] = side;
+    s.hA ^= zA(side, cell);
+    s.hB ^= zB(side, cell);
+    s.top[m]--;
+    return null;
+  }
+  const col = m - C;
+  const saved = new Int8Array(R);
+  for (let r = 0; r < R; r++) {
+    const cell = r * C + col;
+    saved[r] = s.b[cell];
+    if (saved[r] !== 0) {
+      s.hA ^= zA(saved[r], cell);
+      s.hB ^= zB(saved[r], cell);
+    }
+  }
+  for (let r = R - 1; r > 0; r--) s.b[r * C + col] = s.b[(r - 1) * C + col];
+  s.b[col] = 0;
+  for (let r = 0; r < R; r++) {
+    const cell = r * C + col;
+    if (s.b[cell] !== 0) {
+      s.hA ^= zA(s.b[cell], cell);
+      s.hB ^= zB(s.b[cell], cell);
+    }
+  }
+  s.top[col]++;
+  return saved;
+}
+
+function undo(s: Search, m: number, saved: Int8Array | null) {
+  if (m < C) {
+    s.top[m]++;
+    const cell = s.top[m] * C + m;
+    s.hA ^= zA(s.b[cell], cell);
+    s.hB ^= zB(s.b[cell], cell);
+    s.b[cell] = 0;
+    return;
+  }
+  const col = m - C;
+  for (let r = 0; r < R; r++) {
+    const cell = r * C + col;
+    if (s.b[cell] !== 0) {
+      s.hA ^= zA(s.b[cell], cell);
+      s.hB ^= zB(s.b[cell], cell);
+    }
+    s.b[cell] = saved![r];
+    if (saved![r] !== 0) {
+      s.hA ^= zA(saved![r], cell);
+      s.hB ^= zB(saved![r], cell);
+    }
+  }
+  s.top[col]--;
+}
+
+/** After a pop by `side`: who has four (the popper wins when both do), or 0. */
+function popWinner(s: Search, side: number): number {
+  if (dropFourLine(s.b, side)) return side;
+  return dropFourLine(s.b, -side) ? -side : 0;
+}
+
+const hashKey = (s: Search, side: number) => ((s.hA ^ (side > 0 ? 0 : 0x5bd1e995)) >>> 0) * 0x200000 + (s.hB & 0x1fffff);
+
+function negamax(s: Search, side: number, depth: number, alpha: number, beta: number, ply: number): number {
+  if (++s.nodes > s.budget) {
+    s.aborted = true;
     return 0;
   }
-  const moves = dropFourMoves(b, side, ctx.popOut);
+  const moves = moveList(s, side);
   if (!moves.length) return 0;
-  if (depth <= 0) return evaluate(b, side);
+  // A drop that makes four ends it now.
+  for (const m of moves) if (m < C && dropWins(s, m, side)) return WIN_VALUE - ply;
+  if (depth <= 0) return evaluate(s, side);
+  const key = hashKey(s, side);
+  const entry = s.tt.get(key);
+  const alpha0 = alpha;
+  if (entry && entry.depth >= depth) {
+    if (entry.bound === Bound.Exact) return entry.value;
+    if (entry.bound === Bound.Lower && entry.value >= beta) return entry.value;
+    if (entry.bound === Bound.Upper && entry.value <= alpha) return entry.value;
+  }
+  if (entry && entry.best > 0 && entry.best < moves.length) {
+    const first = moves[entry.best];
+    moves.splice(entry.best, 1);
+    moves.unshift(first);
+  }
   let best = -Infinity;
+  let bestMove = moves[0];
   for (const m of moves) {
-    const { next, row } = play(b, m, side);
-    const won = winner(next, m, side, row);
-    const v = won ? (won.side === side ? WIN_VALUE - ply : -(WIN_VALUE - ply)) : -negamax(next, -side, depth - 1, -beta, -alpha, ply + 1, ctx);
-    if (ctx.aborted) return 0;
-    if (v > best) best = v;
+    const saved = make(s, m, side);
+    let v: number;
+    const popped = m >= C ? popWinner(s, side) : 0;
+    if (popped) v = popped === side ? WIN_VALUE - ply : -(WIN_VALUE - ply);
+    else v = -negamax(s, -side, depth - 1, -beta, -alpha, ply + 1);
+    undo(s, m, saved);
+    if (s.aborted) return 0;
+    if (v > best) {
+      best = v;
+      bestMove = m;
+    }
     if (best > alpha) alpha = best;
     if (alpha >= beta) break;
+  }
+  if (s.tt.size < TT_LIMIT) {
+    const bound = best <= alpha0 ? Bound.Upper : best >= beta ? Bound.Lower : Bound.Exact;
+    s.tt.set(key, { depth, value: best, bound, best: moveList(s, side).indexOf(bestMove) });
   }
   return best;
 }
 
 /** Search depth (plies) by level; hard deepens until its node budget runs out. */
-const DEPTH: Record<DropFourLevel, number> = { easy: 2, medium: 4, hard: 12 };
+const DEPTH: Record<DropFourLevel, number> = { easy: 2, medium: 4, hard: 42 };
 const NODE_BUDGET: Record<DropFourLevel, number> = { easy: 2_000, medium: 12_000, hard: 45_000 };
 /** Chance in ten that the computer plays any move at all instead of its best one. */
 const SLIP: Record<DropFourLevel, number> = { easy: 3, medium: 1, hard: 0 };
 
+const toMove = (m: number): DropFourMove => (m < C ? { col: m } : { col: m - C, pop: true });
+
 /** The computer's move (as side -1). Deterministic for a seed and ply, so the server's replay matches. */
 export function chooseDropFourMove(board: readonly DropFourCell[], level: DropFourLevel, seed: string, plies: number, popOut = false): DropFourMove {
   const rng = createRng(`${seed}|${plies}`).fork('drop-four-cpu');
-  const b = Int8Array.from(board);
-  let moves = dropFourMoves(b, -1, popOut);
-  if (moves.length <= 1) return moves[0];
-  if (rng.int(10) < SLIP[level]) return rng.pick(moves);
+  const discs = board.filter((c) => c !== 0).length;
+  // Without pops, the side to move goes first when the disc count is even.
+  const s = startSearch(board, popOut, discs % 2 === 0 ? -1 : 1, NODE_BUDGET[level]);
+  let moves = moveList(s, -1);
+  if (moves.length <= 1) return toMove(moves[0]);
+  // Always take a four that's there.
+  for (const m of moves) if (m < C && dropWins(s, m, -1)) return toMove(m);
+  if (rng.int(10) < SLIP[level]) return toMove(rng.pick(moves));
   // Break ties between equal moves differently from game to game, keeping the middle-first order.
   moves = moves.map((m, i) => ({ m, k: i * 4 + rng.int(3) })).sort((x, y) => x.k - y.k).map((x) => x.m);
   let best = moves[0];
-  const ctx: Ctx = { nodes: 0, budget: NODE_BUDGET[level], popOut, aborted: false };
+  const empty = board.filter((c) => c === 0).length;
   for (let depth = 1; depth <= DEPTH[level]; depth++) {
     let bestHere = moves[0];
     let bestValue = -Infinity;
     for (const m of moves) {
-      const { next, row } = play(b, m, -1);
-      const won = winner(next, m, -1, row);
-      const v = won ? (won.side === -1 ? WIN_VALUE : -WIN_VALUE) : -negamax(next, 1, depth - 1, -Infinity, -bestValue, 1, ctx);
-      if (ctx.aborted) break;
+      const saved = make(s, m, -1);
+      const popped = m >= C ? popWinner(s, -1) : 0;
+      const v = popped ? popped * -WIN_VALUE : -negamax(s, 1, depth - 1, -Infinity, -bestValue, 1);
+      undo(s, m, saved);
+      if (s.aborted) break;
       if (v > bestValue) {
         bestValue = v;
         bestHere = m;
       }
     }
-    if (ctx.aborted) break;
+    if (s.aborted) break;
     best = bestHere;
     // Search the best move first next time round.
     moves = [best, ...moves.filter((m) => m !== best)];
     if (Math.abs(bestValue) > WIN_VALUE / 2) break;
+    if (!popOut && depth >= empty) break;
   }
-  return best;
+  return toMove(best);
 }
 
 // ---------------------------------------------------------------- Game
