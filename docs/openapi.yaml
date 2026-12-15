@@ -181,6 +181,11 @@ components:
             displayName: { type: [string, 'null'] }
         config: { type: object, description: The settings every player gets. The seed is never sent. }
         expiresAt: { type: [string, 'null'], format: date-time, description: 'Beat my score challenges last 14 days.' }
+        shareUrl:
+          type: [string, 'null']
+          description: >-
+            Beat my score: the short link to share (/c/<challengeId> on this server). It shows a preview card, then opens
+            the app's challenge link address (set in the portal) with the challenge id. Null until that address is set.
     ChallengeEntry:
       type: object
       properties:

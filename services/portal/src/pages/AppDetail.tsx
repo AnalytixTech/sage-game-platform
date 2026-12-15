@@ -673,6 +673,45 @@ function TimeZoneForm({ app, onChange }: { app: AppSummary; onChange: () => void
   );
 }
 
+function ChallengeLinkForm({ app, onChange }: { app: AppSummary; onChange: () => void }) {
+  const [address, setAddress] = useState(app.challengeUrl ?? '');
+  const toast = useToast();
+  const saved = app.challengeUrl ?? '';
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api(`/apps/${app.id}`, { method: 'PATCH', body: json({ challengeUrl: address.trim() || null }) });
+      toast(address.trim() ? 'Challenge link address saved' : 'Challenge links turned off');
+      onChange();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not save', 'error');
+    }
+  };
+  return (
+    <form className="card stack" onSubmit={save}>
+      <h2>Challenge a friend links</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        Where a shared challenge opens in your app. Players share a short link that shows a preview card, then opens this
+        address with the challenge id in place of <code>{'{challengeId}'}</code> (or added as <code>?challenge=</code>). Start
+        a session with that <code>challengeId</code> there. Leave it empty to turn the links off.
+      </p>
+      <div className="row wrap">
+        <label className="grow">
+          Address
+          <input
+            type="url"
+            value={address}
+            maxLength={2048}
+            placeholder="https://myapp.ng/play?challenge={challengeId}"
+            onChange={(e) => setAddress(e.target.value)}
+          />
+        </label>
+        <button className="primary" disabled={address.trim() === saved}>Save address</button>
+      </div>
+    </form>
+  );
+}
+
 function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void }) {
   const [name, setName] = useState(app.name);
   const [confirm, setConfirm] = useState('');
@@ -709,6 +748,7 @@ function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void 
         </div>
       </form>
       <TimeZoneForm app={app} onChange={onChange} />
+      <ChallengeLinkForm app={app} onChange={onChange} />
       <div className="card danger-zone stack">
         <h2>Delete this app</h2>
         <p style={{ margin: 0 }}>This revokes every key and deletes its sessions, results and leaderboards. It cannot be undone.</p>

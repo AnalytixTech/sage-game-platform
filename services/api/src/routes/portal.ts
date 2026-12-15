@@ -19,11 +19,13 @@ import {
   requireMembership,
   revokeApiKey,
   rotateWebhookSecret,
+  setChallengeUrl,
   setGameAccess,
   setTimeZone,
   setWebhook,
   usage,
   usageBreakdown,
+  validateChallengeUrl,
   validateWebhookUrl,
 } from '../services/tenants';
 import { acceptInvite, inviteMember, listTeam, removeMember, revokeInvite } from '../services/invites';
@@ -123,15 +125,20 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
           name: appName.optional(),
           gameIds: gameIds.optional(),
           timeZone: z.string().trim().refine(isTimeZone, 'Unknown time zone, use a name such as Africa/Lagos').optional(),
+          /** Challenge a friend: the app's own web address; empty or null clears it. */
+          challengeUrl: z.string().max(2048).nullable().optional(),
         }),
         req.body
       );
+      const challengeUrl =
+        body.challengeUrl === undefined ? undefined : body.challengeUrl === null || body.challengeUrl.trim() === '' ? null : validateChallengeUrl(body.challengeUrl, ctx.config.env === 'production');
       await ctx.db.transaction().execute(async (q) => {
         if (body.name) {
           await q.updateTable('sagegames_tenants').set({ name: body.name, updated_at: ctx.now() }).where('id', '=', req.params.appId).execute();
         }
         if (body.gameIds) await setGameAccess(q, req.params.appId, body.gameIds);
         if (body.timeZone) await setTimeZone(q, req.params.appId, body.timeZone, ctx.now());
+        if (challengeUrl !== undefined) await setChallengeUrl(q, req.params.appId, challengeUrl, ctx.now());
       });
       res.json((await listTenantsForUser(ctx.db, u.id)).find((a) => a.id === req.params.appId));
     })

@@ -51,6 +51,8 @@ export interface PlayInfo {
   practice?: boolean;
   /** The daily or "beat my score" challenge this game plays. */
   challengeId?: string | null;
+  /** The app has a challenge link address set, so "Challenge a friend" works with no `share` prop. */
+  challengeLinks?: boolean;
 }
 
 /** POST /v2/sessions/:id/complete: the server's verdict after replaying the action log. */
@@ -122,6 +124,11 @@ export interface ChallengeView {
   createdBy: { externalUserId: string; displayName: string | null } | null;
   config: Record<string, unknown>;
   expiresAt: string | null;
+  /**
+   * Beat my score: the short link to share (it shows a preview, then opens your app's challenge
+   * link address). Null or absent until the app sets that address in the portal.
+   */
+  shareUrl?: string | null;
 }
 
 export interface ChallengeEntry {

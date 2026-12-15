@@ -29,7 +29,7 @@
 
 | Component | Props |
 | --- | --- |
-| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url(challenge), text? }`: "Challenge a friend" on the result screen), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
 | `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |

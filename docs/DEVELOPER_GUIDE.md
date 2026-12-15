@@ -218,7 +218,7 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 ### Daily challenges, practice and progress
 
 - **Daily challenge:** create the session with `{ gameId, externalUserId, challenge: 'daily' }`. Everyone gets the same game until midnight in the app's time zone, and the board keeps each player's first finished attempt.
-- **Beat my score:** `GameLauncher` with ``share={{ url: (c) => `https://myapp.ng/play?challenge=${c.challengeId}` }}`` adds "Challenge a friend" to the result screen. When a friend opens the link, create their session with `{ challengeId }`. Challenges last 14 days.
+- **Beat my score:** set your app's **Challenge a friend links** address in the portal (Settings), e.g. `https://myapp.ng/play?challenge={challengeId}`, and `GameLauncher` adds "Challenge a friend" to the result screen by itself. Players share a short link on this server (`/c/<challengeId>`) that shows a preview card in chat apps, then opens your address with the challenge id filled in (or added as `?challenge=` when the address has no `{challengeId}`). When a friend opens it, create their session with `{ challengeId }`. To build the link yourself instead, pass ``share={{ url: (c) => `https://myapp.ng/play?challenge=${c.challengeId}` }}``. Challenges last 14 days.
 - **Practice:** `practiceMode` adds a switch to the intro card. Switching it on calls `getSession({ practice: true })`; create that session with `ranked: false`. Practice games are checked but never ranked and earn no progress.
 - **Progress:** every ranked game updates the player's streak, XP and badges. The result screen shows them, and `session.completed` carries them as `progress`.
 

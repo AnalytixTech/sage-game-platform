@@ -14,6 +14,8 @@ export interface TenantSummary {
   webhookUrl: string | null;
   /** IANA zone for calendar leaderboard periods and daily challenges. */
   timeZone: string;
+  /** The app's own web address for Challenge a friend links, with {challengeId} in it. */
+  challengeUrl: string | null;
   createdAt: string;
 }
 
@@ -70,7 +72,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
   const rows = await q
     .selectFrom('sagegames_tenants as t')
     .innerJoin('sagegames_tenant_members as m', 'm.tenant_id', 't.id')
-    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.created_at'])
+    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.challenge_url', 't.created_at'])
     .where('m.user_id', '=', userId)
     .orderBy('t.created_at')
     .orderBy('t.id')
@@ -95,6 +97,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
     gameIds: access.filter((a) => a.tenant_id === r.id).map((a) => a.game_id),
     webhookUrl: r.webhook_url,
     timeZone: r.time_zone,
+    challengeUrl: r.challenge_url,
     createdAt: r.created_at.toISOString(),
   }));
 }
@@ -352,4 +355,49 @@ export async function usageBreakdown(q: Db, tenantId: string, days: number, now:
 /** Set the app's time zone (an IANA name such as Africa/Lagos). */
 export async function setTimeZone(q: Db, tenantId: string, timeZone: string, now: Date): Promise<void> {
   await q.updateTable('sagegames_tenants').set({ time_zone: timeZone, updated_at: now }).where('id', '=', tenantId).execute();
+}
+
+/** Where {challengeId} goes in an app's challenge link address. */
+export const CHALLENGE_ID_PLACEHOLDER = '{challengeId}';
+
+/**
+ * The app's own web address for Challenge a friend links, e.g.
+ * `https://myapp.ng/play?challenge={challengeId}`. Without {challengeId}, the id is added as a
+ * `challenge` query parameter. https only in production (http is fine for local testing).
+ */
+export function validateChallengeUrl(raw: string, production: boolean): string {
+  const value = raw.trim();
+  let url: URL;
+  try {
+    url = new URL(value.split(CHALLENGE_ID_PLACEHOLDER).join('chal_example'));
+  } catch {
+    throw new HttpError(400, 'Challenge link address is not a valid web address', 'invalid_challenge_url');
+  }
+  if (url.protocol !== 'https:' && (production || url.protocol !== 'http:')) {
+    throw new HttpError(400, 'Challenge link address must start with https://', 'invalid_challenge_url');
+  }
+  if (url.username || url.password) {
+    throw new HttpError(400, 'Challenge link address cannot hold a user name or password', 'invalid_challenge_url');
+  }
+  return value;
+}
+
+/** The app's address for one challenge: {challengeId} filled in, or added as ?challenge=. */
+export function challengeAppLink(template: string, challengeId: string): string {
+  const id = encodeURIComponent(challengeId);
+  if (template.includes(CHALLENGE_ID_PLACEHOLDER)) return template.split(CHALLENGE_ID_PLACEHOLDER).join(id);
+  const url = new URL(template);
+  url.searchParams.set('challenge', challengeId);
+  return url.toString();
+}
+
+/** Set or clear (null) the app's challenge link address. */
+export async function setChallengeUrl(q: Db, tenantId: string, challengeUrl: string | null, now: Date): Promise<void> {
+  await q.updateTable('sagegames_tenants').set({ challenge_url: challengeUrl, updated_at: now }).where('id', '=', tenantId).execute();
+}
+
+/** The app's challenge link address, if it has set one. */
+export async function tenantChallengeUrl(q: Db, tenantId: string): Promise<string | null> {
+  const row = await q.selectFrom('sagegames_tenants').select('challenge_url').where('id', '=', tenantId).executeTakeFirst();
+  return row?.challenge_url ?? null;
 }

@@ -13,6 +13,7 @@ import { appTimeZone } from './leaderboards';
 import { localDate } from './periods';
 import { resolveGame } from './sessions';
 import { rulesFor } from '../catalog';
+import { tenantChallengeUrl } from './tenants';
 
 /** A "beat my score" challenge can be taken up for this long. */
 const FRIEND_DAYS = 14;
@@ -49,6 +50,11 @@ export interface ChallengeView {
   /** The settings every player gets (level, rule set…); the seed is never sent. */
   config: Record<string, unknown>;
   expiresAt: string | null;
+  /**
+   * Beat my score: the link to share (a short link on this platform that opens the app). Null
+   * until the app sets its challenge link address in the portal.
+   */
+  shareUrl: string | null;
 }
 
 export interface ChallengeEntry {
@@ -60,7 +66,7 @@ export interface ChallengeEntry {
   completedAt: string;
 }
 
-export function challengeView(c: ChallengeRow): ChallengeView {
+export function challengeView(c: ChallengeRow, shareUrl: string | null = null): ChallengeView {
   return {
     challengeId: c.id,
     kind: c.kind,
@@ -70,7 +76,15 @@ export function challengeView(c: ChallengeRow): ChallengeView {
     createdBy: c.created_by ? { externalUserId: c.created_by, displayName: c.created_by_name } : null,
     config: c.resolved_config,
     expiresAt: c.expires_at ? new Date(c.expires_at).toISOString() : null,
+    shareUrl,
   };
+}
+
+/** The short link for a "beat my score" challenge, once the app has a challenge link address. */
+export async function challengeShareUrl(ctx: AppContext, c: ChallengeRow): Promise<string | null> {
+  if (c.kind !== 'friend') return null;
+  if (!(await tenantChallengeUrl(ctx.db, c.tenant_id))) return null;
+  return `${ctx.config.publicBaseUrl.replace(/\/+$/, '')}/c/${encodeURIComponent(c.id)}`;
 }
 
 async function loadChallenge(q: Db, tenantId: string, challengeId: string): Promise<ChallengeRow> {
