@@ -1,13 +1,13 @@
 {
   "name": "Code Breaker",
-  "description": "Code Breaker (description to come).",
-  "blurb": "Code Breaker (blurb to come).",
+  "description": "Work out a hidden row of coloured gems from the clues each guess gives back, before your guesses run out.",
+  "blurb": "Crack the gem code in ten guesses.",
   "category": "puzzle",
   "portalCategory": "Puzzle",
-  "glyph": "🎮",
+  "glyph": "🔐",
   "color": "#22c55e",
-  "shade": "#334155",
-  "accentDark": "#22c55e",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "shade": "#14532d",
+  "accentDark": "#4ade80",
+  "accentLight": "#15803d",
+  "art": "<rect x=\"14\" y=\"28\" width=\"36\" height=\"26\" rx=\"5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M22 28v-7a10 10 0 0 1 20 0v7\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"24\" cy=\"41\" r=\"3.5\" fill=\"#ffffff\"/><circle cx=\"32\" cy=\"41\" r=\"3.5\" fill=\"#ffffff\"/><circle cx=\"40\" cy=\"41\" r=\"3.5\" stroke=\"#ffffff\" stroke-width=\"2.5\" fill=\"none\"/><path d=\"M52 10l3 3-3 3-3-3z\" fill=\"#ffffff\"/>"
 }
