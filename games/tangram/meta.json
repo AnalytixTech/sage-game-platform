@@ -1,13 +1,13 @@
 {
   "name": "Tangram",
-  "description": "Tangram (description to come).",
-  "blurb": "Tangram (blurb to come).",
+  "description": "Fill a silhouette with the seven classic pieces: two large triangles, a medium one, two small ones, a square and a parallelogram.",
+  "blurb": "Seven pieces, one shape: slide, turn and flip them to fit.",
   "category": "puzzle",
   "portalCategory": "Puzzle",
-  "glyph": "🎮",
-  "color": "#a855f7",
-  "shade": "#334155",
-  "accentDark": "#a855f7",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "glyph": "🔺",
+  "color": "#0f766e",
+  "shade": "#134e4a",
+  "accentDark": "#2dd4bf",
+  "accentLight": "#0f766e",
+  "art": "<polygon points=\"10 10 54 10 32 32\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"10 10 32 32 10 54\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"54 32 54 54 32 54\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"32 32 43 21 54 32 43 43\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"#ffffff\"/><polygon points=\"43 21 54 10 54 32\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"21 43 32 32 43 43\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><polygon points=\"10 54 21 43 43 43 32 54\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
 }
