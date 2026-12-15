@@ -6,7 +6,7 @@ import { RummyView } from '../games/RummyView';
 export const rummy = definePlugin({
   rules: rummyRules,
   title: 'Rummy',
-  instructions: 'Rules to come.',
+  instructions: 'Draw from the stock or take the top discard, lay down sets and runs or add to melds on the table, then discard one card. Go out first to score the cards left in the other hand.',
   View: RummyView,
 });
 
