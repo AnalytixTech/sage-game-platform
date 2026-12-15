@@ -9,6 +9,8 @@ export * from './components';
 export * from './match';
 export * from './turn';
 export * from './review';
+export { TournamentBracket } from './tournament';
+export type { TournamentBracketProps } from './tournament';
 export { HowToPlay } from './guide';
 export { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
 export * from './games';

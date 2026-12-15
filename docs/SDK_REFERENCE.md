@@ -31,6 +31,7 @@
 | --- | --- |
 | `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
 | `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
+| `TournamentBracket` | A tournament for players to follow: the knockout bracket or the league table, standings and the player's game. `seat`, `load` or `tournament`, `you`, `refreshMs`, `onPlay(game)`, `onOpenGame(game)`, `onClose`, `style`. See [Bracket screen](BATTLES.md#bracket-screen) |
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
 | `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
@@ -80,6 +81,7 @@ For your own game views: `usePlayback(state, frames, reduced)` returns `{ state,
 | `useSage()` | `{ theme, labels, plugins, client, feedback, … }` |
 | `useLauncher(options)` | The launcher's state machine, for a fully custom launcher UI. Also returns `view` (the phase, or `'review'`) and `review { reason, verifying, continue }` |
 | `useTurnGame({ seat \| getSeat \| watchToken, onFinished })` | Play a friend: `{ state, plugin, me, opponent, … }` with moves, resign, rematch and reactions, for your own screen |
+| `useTournament({ seat \| load \| tournament, you, refreshMs })` | `{ tournament, you, loading, error, refresh }`; draw it with `knockoutBracket` or `leagueRounds` |
 | `useMatch({ seat \| getSeat })` | `{ state, me, plugin, view, review, secondsToStart, ready, forfeit, retry }` |
 | `useLeaderboard(session, { scope, limit })` | `{ board, loading, error }` |
 | `useGames({ category })` | The catalog |

@@ -161,3 +161,21 @@ await sage.post('/v2/tournaments', {
 - A game not finished by the round's deadline is settled on time: the player who was due to move loses.
 - `POST /v2/tournaments/:id/seats { externalUserId }` gives a player's seat token for their current game, for `TurnGame`. In the app, `client.tournament(sessionId)` reads the tournament a game belongs to.
 - Webhooks: `tournament.round_started` and `tournament.finished` (see [Webhooks](WEBHOOKS.md)).
+
+### Bracket screen
+
+`TournamentBracket` shows players where a tournament stands, on the web and in React Native. A knockout opens on its bracket: one column per round (Quarter-finals, Semi-finals, Final), with lines joining each game to the next. Places in rounds not drawn yet fill in with each winner as soon as they're known, and read "To be decided" until then. A league opens on its table (played, won, drawn, lost, points), with a Games tab for each round so far. Both have the standings, a status line with the round and the time left, and a winner banner at the end.
+
+```tsx
+<TournamentBracket
+  seat={seat}                      // the player's seat from POST /v2/tournaments/:id/seats
+  onPlay={(game) => openTurnGame()} // shows "Play your game" while the player's game is on
+  onOpenGame={(game) => watch(game.matchId)}
+/>
+```
+
+- Pass `seat` (the player's seat token), `load` (your own fetch, for example from `GET /v2/tournaments/:id` on your backend) or a ready `tournament`.
+- It refreshes every 30 seconds while the tournament is open or running (`refreshMs`, `0` to turn it off), and has a refresh button.
+- The player is worked out from the seat. Pass `you` (their `externalUserId`) with `load` or `tournament`, to mark their games.
+- On a phone the bracket scrolls sideways and opens at the current round. It always runs left to right, also in right-to-left languages.
+- `useTournament(options)` returns `{ tournament, you, loading, error, refresh }` for your own screen, and `knockoutBracket(view, labels, you)` and `leagueRounds(view, labels, you)` give each round's games ready to draw.
