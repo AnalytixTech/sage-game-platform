@@ -6,7 +6,7 @@ import { CrazyEightsView } from '../games/CrazyEightsView';
 export const crazyEights = definePlugin({
   rules: crazyEightsRules,
   title: 'Crazy Eights',
-  instructions: 'Rules to come.',
+  instructions: 'Play a card that matches the top card’s suit or rank; an eight is wild and names the next suit. Can’t play? Draw from the stock. Empty your hand first to win.',
   View: CrazyEightsView,
 });
 
