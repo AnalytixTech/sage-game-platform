@@ -642,6 +642,52 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   check(true, 'options: Play starts the game after a pick');
 }
 
+// ---- Tournament bracket: each round lines up with the one before it; a phone swipes sideways to
+// the round being played; the standings and league table open; nothing breaks on any sample
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tournament&t=semis&you=chidi`, { waitUntil: 'networkidle' });
+  await page.getByTestId('bracket-game-2-1').waitFor({ timeout: 5000 });
+  await settle();
+  await shot('tournament_0_knockout_phone');
+  const box = async (id) => page.getByTestId(id).boundingBox();
+  const [a, b, semi] = [await box('bracket-game-1-0'), await box('bracket-game-1-1'), await box('bracket-game-2-0')];
+  const mid = (r) => r.y + r.height / 2;
+  check(a && b && semi && Math.abs(mid(semi) - (mid(a) + mid(b)) / 2) < 2, `tournament: a semi-final sits between the two games that feed it (${a && mid(a)}, ${b && mid(b)} -> ${semi && mid(semi)})`);
+  check(semi && a && semi.x > a.x + a.width, 'tournament: each round is a column to the right of the one before');
+  const scroll = await page.getByTestId('tournament-bracket-scroll').evaluate((el) => ({ left: el.scrollLeft, width: el.scrollWidth, room: el.clientWidth }));
+  check(scroll.width > scroll.room && scroll.left > 0, `tournament: on a phone the bracket scrolls sideways, opened at the semi-finals (left ${scroll.left}, ${scroll.width} in ${scroll.room})`);
+  check(await page.getByTestId('tournament-your-game').isVisible(), 'tournament: your game being played shows a Play button');
+  check((await text()).includes('To be decided'), 'tournament: the final shows a place still to be decided');
+  await page.getByRole('tab', { name: 'Standings' }).click();
+  await page.getByTestId('standing-ada').waitFor({ timeout: 5000 });
+  await shot('tournament_1_knockout_standings');
+  check((await text()).includes('Out in Quarter-finals'), 'tournament: the standings say who went out in which round');
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tournament&t=semis&you=chidi&wide=1`, { waitUntil: 'networkidle' });
+  await page.getByTestId('bracket-game-3-0').waitFor({ timeout: 5000 });
+  await settle();
+  await shot('tournament_2_knockout_laptop');
+  const wide = await page.getByTestId('tournament-bracket-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  check(wide, 'tournament: on a laptop the whole bracket fits without scrolling');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const t of ['byes', 'league', 'finished', 'open']) {
+    await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tournament&t=${t}&you=bayo`, { waitUntil: 'networkidle' });
+    await page.getByTestId('tournament-bracket').waitFor({ timeout: 5000 });
+    await settle();
+    await shot(`tournament_3_${t}`);
+  }
+  await page.goto(`${BASE}?${EXTRA.slice(1)}&view=tournament&t=league&you=bayo`, { waitUntil: 'networkidle' });
+  await page.getByTestId('standing-ada').waitFor({ timeout: 5000 });
+  check((await text()).includes('Office Whot league'), 'tournament: a league opens on its table');
+  await page.getByRole('tab', { name: 'Games' }).click();
+  await page.getByTestId('bracket-game-2-1').waitFor({ timeout: 5000 });
+  await shot('tournament_4_league_games');
+  check((await text()).includes('1 more round to come'), 'tournament: the league games list the rounds still to come');
+}
+
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();
 process.exit(failures.length ? 1 : 0);

@@ -8,6 +8,8 @@ export type { CompletionResult, SessionCredentials, Leaderboard, Game, MatchStan
 export * from './GameLauncher';
 export * from './MatchLauncher';
 export * from './TurnGame';
+export { TournamentBracket } from './TournamentBracket';
+export type { TournamentBracketProps } from './TournamentBracket';
 export * from './GamePreview';
 export { HowToPlay } from './HowToPlay';
 export * from './GameCatalog';

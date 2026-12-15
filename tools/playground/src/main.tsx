@@ -8,6 +8,7 @@
  *   &preset=arcade|darkNavy|light|minimal       a preset (default arcade; &theme=light still works)
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
  *   &motion=off                                 reduced motion
+ *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,8 +38,10 @@ import {
   morabaraba,
   tsoro,
   fanorona,
+  TournamentBracket,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
+import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
 
 const params = new URLSearchParams(window.location.search);
 const brand = params.get('brand');
@@ -150,7 +153,19 @@ function mockFetch(gameId: string): typeof fetch {
   };
 }
 
+const sampleTournament = sampleTournaments[(params.get('t') ?? 'semis') as keyof typeof sampleTournaments] ?? sampleTournaments.semis;
+const sampleYou = params.get('you') ?? 'chidi';
+
 function WebApp() {
+  if (view === 'tournament') {
+    return (
+      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+        <div style={{ maxWidth: params.get('wide') ? 'none' : 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
+          <Web.TournamentBracket tournament={sampleTournament} you={sampleYou} refreshMs={0} onPlay={() => undefined} onOpenGame={() => undefined} />
+        </div>
+      </Web.SageGameProvider>
+    );
+  }
   const plugins = { memory: Web.memoryMatch, quiz: Web.quizMaster, sudoku: Web.sudoku, wordsearch: Web.wordSearch, wordrush: Web.wordRush, ayo: Web.ayo, draughts: Web.draughts, whot: Web.whot, tsoro: Web.tsoroYematatu, dara: Web.dara, mora: Web.morabaraba, tsoro4: Web.tsoro, fano: Web.fanorona };
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
@@ -220,6 +235,15 @@ function BattleApp() {
 function App() {
   if (view === 'battle') return <BattleApp />;
   if (web) return <WebApp />;
+  if (view === 'tournament') {
+    return (
+      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+        <View style={{ height: '100vh' as unknown as number, backgroundColor: theme.colors.background }}>
+          <TournamentBracket tournament={sampleTournament} you={sampleYou} refreshMs={0} onPlay={() => undefined} onOpenGame={() => undefined} />
+        </View>
+      </SageGameProvider>
+    );
+  }
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
