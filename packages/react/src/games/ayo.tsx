@@ -1,6 +1,6 @@
 import React, { CSSProperties, memo } from 'react';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, ayoFrames, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, usePlayback } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoBoardFrames, ayoEvents, ayoStoreStatus, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, usePlayback } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useBump, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
@@ -130,7 +130,7 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const motion = useMotion();
   // Your sowing and the computer's reply, played back seed by seed.
-  const pb = usePlayback(real, ayoFrames, motion.reduced);
+  const pb = usePlayback(real, ayoBoardFrames, motion.reduced);
   const state = pb.state;
   const board = useAyo(state, dispatch, { paused: paused || pb.busy, ended });
   const { events, seq } = useGameEvents(state, ayoEvents, 'sow');
@@ -166,11 +166,12 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     ? null
     : pb.busy
       ? labels.computerMoving
-      : board.lastCpu
+      : ayoStoreStatus(state, labels) ??
+        (board.lastCpu
       ? board.lastCpu.captured > 0
         ? labels.computerCaptured.replace('{n}', String(board.lastCpu.captured))
         : labels.computerPlayed
-      : labels.yourTurn;
+      : labels.yourTurn);
   const disabled = paused || ended || board.locked || pb.busy;
 
   const stats = (

@@ -1,13 +1,13 @@
 {
   "name": "Mine Field",
-  "description": "Mine Field (description to come).",
-  "blurb": "Mine Field (blurb to come).",
+  "description": "Open every safe cell of a hidden mine field, using the numbers that count the mines around each cell, and flag the mines you find.",
+  "blurb": "Read the numbers, flag the mines, clear the field.",
   "category": "puzzle",
   "portalCategory": "Puzzle",
-  "glyph": "🎮",
+  "glyph": "💣",
   "color": "#ef4444",
-  "shade": "#334155",
-  "accentDark": "#ef4444",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "shade": "#991b1b",
+  "accentDark": "#f87171",
+  "accentLight": "#b91c1c",
+  "art": "<circle cx=\"26\" cy=\"38\" r=\"12\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M26 18v4M26 54v4M6 38h4M42 38h4M12 24l3 3M37 49l3 3M12 52l3-3M37 27l3-3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M46 8v22\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M47 8l11 5-11 5z\" fill=\"#ffffff\"/>"
 }

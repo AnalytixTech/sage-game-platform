@@ -3,8 +3,11 @@
  * views. Kept in its own file so the other games' controllers stay untouched.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ayoPlayablePits, AyoMove, AyoState } from '@sagegames/game-ayo';
+import { applyMove as applyAyoMove, AYO_GAME_ID, ayoPlayablePits, AyoMove, AyoState, positionOf, sowStore } from '@sagegames/game-ayo';
 import type { EventDetector, GameEvent } from './events';
+import { ayoFrames } from './frames';
+import { gameText, type SageLabels } from './labels';
+import { PLAYBACK_MS, PlaybackFrame, seedMs } from './playback';
 
 type Dispatch = (type: string, payload?: unknown) => void;
 
@@ -125,4 +128,92 @@ export function useAyo(state: AyoState, dispatch: Dispatch, options: { paused?: 
   );
 
   return { playable, lastYou, lastCpu, focus, setFocus, sow, onKey, locked };
+}
+
+// ---------------------------------------------------------------- Six-pit store rules
+
+/** Words used only by the store rule set (language packs replace them through labels.gameText). */
+export const AYO_STORE_TEXT = {
+  extraTurn: 'Your last seed reached your store: play again.',
+  computerExtra: 'The computer reached its store and played again.',
+};
+
+/** The store rule set's own words, with any the labels replace. */
+export const ayoStoreText = (labels: Pick<SageLabels, 'gameText'>) => gameText(labels, AYO_GAME_ID, AYO_STORE_TEXT);
+
+/**
+ * The line under the board for the store rule set, or null to use the usual one: your extra turn,
+ * or the computer's run of extra turns.
+ */
+export function ayoStoreStatus(state: AyoState, labels: Pick<SageLabels, 'gameText'>): string | null {
+  if (state.variant !== 'store' || state.over) return null;
+  const text = ayoStoreText(labels);
+  const last = state.lastMoves[state.lastMoves.length - 1];
+  if (last?.by === 'you' && last.extra) return text.extraTurn;
+  const before = state.lastMoves[state.lastMoves.length - 2];
+  if (last?.by === 'cpu' && before?.by === 'cpu' && before.extra) return text.computerExtra;
+  return null;
+}
+
+/**
+ * Store rules: seeds lifted, dropped one place at a time (pits and the mover's own store), then a
+ * capture of the facing pit; every extra turn plays out as its own move.
+ */
+export function ayoStoreFrames(prev: AyoState, next: AyoState): PlaybackFrame<AyoState>[] | null {
+  const k = next.plies - prev.plies;
+  if (k <= 0 || k > next.lastMoves.length) return null;
+  const moves = next.lastMoves.slice(next.lastMoves.length - k);
+  const frames: PlaybackFrame<AyoState>[] = [];
+  const running = { over: false, outcome: undefined, endReason: undefined } as const;
+  let pits = prev.pits.slice();
+  let stores: [number, number] = [prev.stores[0], prev.stores[1]];
+  let lastMoves = prev.lastMoves.slice();
+  let plies = prev.plies;
+  let yourMoves = prev.moves;
+  for (let i = 0; i < moves.length; i++) {
+    const m = moves[i];
+    const side = m.by === 'you' ? 0 : 1;
+    plies += 1;
+    if (m.by === 'you') yourMoves += 1;
+    lastMoves = [...lastMoves, m];
+    const frame = (p: number[], s: [number, number], ms: number, doomed?: number[]): PlaybackFrame<AyoState> => ({
+      state: { ...prev, ...running, pits: p, stores: s, lastMoves, plies, moves: yourMoves },
+      ms,
+      by: m.by,
+      doomed,
+    });
+    if (pits[m.pit] <= 0) return null;
+    const sown = sowStore(pits, m.pit, side);
+    const per = seedMs(sown.steps.length);
+    const work = pits.slice();
+    const banked: [number, number] = [stores[0], stores[1]];
+    work[m.pit] = 0;
+    frames.push(frame(work.slice(), [banked[0], banked[1]], per));
+    for (const at of sown.steps) {
+      if (at < 0) banked[side] += 1;
+      else work[at] += 1;
+      frames.push(frame(work.slice(), [banked[0], banked[1]], per));
+    }
+    const after = applyAyoMove({ ...positionOf(prev, side), pits, stores }, m.pit, 'store');
+    if (after.captured > 0) {
+      const taken = after.pos.pits.map((n, p) => (n === 0 && work[p] > 0 ? p : -1)).filter((p) => p >= 0);
+      frames[frames.length - 1].doomed = taken;
+      frames[frames.length - 1].ms += PLAYBACK_MS.capture;
+      frames.push(frame(after.pos.pits.slice(), after.pos.stores, PLAYBACK_MS.capture));
+    }
+    pits = after.pos.pits;
+    stores = after.pos.stores;
+    const nextBy = moves[i + 1]?.by;
+    if (frames.length && nextBy && nextBy !== m.by) frames[frames.length - 1].ms += PLAYBACK_MS.reply;
+  }
+  // The end of the game sweeps each row into its own store: the real last state shows that.
+  const swept = next.over && next.pits.every((n) => n === 0);
+  if (!swept && (pits.some((n, i) => n !== next.pits[i]) || stores[0] !== next.stores[0] || stores[1] !== next.stores[1])) return null;
+  frames.push({ state: next, ms: 0, by: moves[moves.length - 1].by });
+  return frames;
+}
+
+/** The playback frames for any Ayo rule set. */
+export function ayoBoardFrames(prev: AyoState, next: AyoState): PlaybackFrame<AyoState>[] | null {
+  return next.variant === 'store' ? ayoStoreFrames(prev, next) : ayoFrames(prev, next);
 }
