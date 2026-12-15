@@ -6,7 +6,7 @@ import { ReversiView } from '../games/reversi';
 export const reversi = definePlugin({
   rules: reversiRules,
   title: 'Reversi',
-  instructions: 'Rules to come.',
+  instructions: 'Place a disc so that a line of the other colour sits between it and one of yours: those discs turn over. Most discs when neither side can move wins.',
   View: ReversiView,
 });
 
