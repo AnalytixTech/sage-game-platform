@@ -1,13 +1,13 @@
 {
   "name": "Hearts",
-  "description": "Hearts (description to come).",
-  "blurb": "Hearts (blurb to come).",
+  "description": "Pass three cards, follow suit and dodge every heart and the queen of spades against three computer players; the lowest score wins.",
+  "blurb": "Dodge the hearts and the queen of spades. Lowest score wins.",
   "category": "card",
   "portalCategory": "Cards",
-  "glyph": "🎮",
+  "glyph": "♥️",
   "color": "#f59e0b",
-  "shade": "#334155",
+  "shade": "#b45309",
   "accentDark": "#f59e0b",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "accentLight": "#b45309",
+  "art": "<rect x=\"10\" y=\"8\" width=\"30\" height=\"44\" rx=\"5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" transform=\"rotate(-10 25 30)\"/><path d=\"M38 54 C26 45 22 39 22 33 C22 28 26 25 30 25 C33 25 36 27 38 30 C40 27 43 25 46 25 C50 25 54 28 54 33 C54 39 50 45 38 54 Z\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
 }

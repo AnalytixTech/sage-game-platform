@@ -6,7 +6,7 @@ import { SpadesView } from '../games/spades';
 export const spades = definePlugin({
   rules: spadesRules,
   title: 'Spades',
-  instructions: 'Rules to come.',
+  instructions: 'Bid the tricks you expect to take, then follow suit; spades beat every other suit. With your partner, make your bids and be first to the target score.',
   View: SpadesView,
 });
 

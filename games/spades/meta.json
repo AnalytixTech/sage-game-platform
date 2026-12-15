@@ -1,13 +1,13 @@
 {
   "name": "Spades",
-  "description": "Spades (description to come).",
-  "blurb": "Spades (blurb to come).",
+  "description": "Bid your tricks with a computer partner, follow suit and trump with spades to reach the target score before the other pair.",
+  "blurb": "Bid with your partner; spades always win the trick.",
   "category": "card",
   "portalCategory": "Cards",
-  "glyph": "🎮",
+  "glyph": "♠️",
   "color": "#14b8a6",
-  "shade": "#334155",
+  "shade": "#0f766e",
   "accentDark": "#14b8a6",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "accentLight": "#0f766e",
+  "art": "<path d=\"M32 8 C26 18 14 24 14 34 C14 40 19 44 24 44 C27 44 30 42 31 40 L28 54 L36 54 L33 40 C34 42 37 44 40 44 C45 44 50 40 50 34 C50 24 38 18 32 8 Z\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M8 14 L8 50 M56 14 L56 50\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
 }

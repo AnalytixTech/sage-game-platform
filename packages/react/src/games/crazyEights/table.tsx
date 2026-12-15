@@ -1,11 +1,11 @@
 /**
  * Pieces of a card table shared by the modern card games of this set (Crazy Eights, Hearts,
- * Spades, Rummy): a hand that fits its width, another player's seat, and a suit picker.
+ * Spades, Rummy): a hand that fits its width, another player’s seat, a suit picker and a trick.
  */
 import React, { CSSProperties, ReactNode } from 'react';
 import type { CardSuit } from '@sagegames/engine';
 import { alpha, SageTheme } from '@sagegames/react-headless';
-import { row, stack, typeStyle } from '../../ui';
+import { Pop, row, stack, typeStyle } from '../../ui';
 import { CARD_ASPECT, PlayingCard, SUIT_SYMBOLS } from '../cards';
 
 /** Cards may overlap down to this share of their width before the hand wraps onto another row. */
@@ -178,5 +178,61 @@ export function SuitMark({ suit, size = 18 }: { suit: CardSuit; size?: number })
     <span aria-hidden style={{ color: suit === 'H' || suit === 'D' ? '#c8102e' : '#111827', background: '#ffffff', borderRadius: size, width: size + 6, height: size + 6, display: 'inline-grid', placeItems: 'center', fontSize: size, lineHeight: 1 }}>
       {SUIT_SYMBOLS[suit]}
     </span>
+  );
+}
+
+/** One card of a trick: who played it (0 you, then clockwise round the table) and the card. */
+export interface TrickCard {
+  by: number;
+  card: number;
+}
+
+/**
+ * The cards of a trick in the middle of a four-seat table: you at the bottom, then the seats
+ * clockwise (left, top, right). `center` shows while the trick is empty.
+ */
+export function TrickArea({
+  trick,
+  cardW,
+  theme,
+  seatName,
+  cardName,
+  winner,
+  testId,
+  label,
+  center,
+}: {
+  trick: readonly TrickCard[];
+  cardW: number;
+  theme: SageTheme;
+  seatName: (seat: number) => string;
+  cardName: (card: number) => string;
+  /** Seat whose card takes the trick, outlined once all four are down. */
+  winner?: number | null;
+  testId?: string;
+  label: string;
+  center?: ReactNode;
+}) {
+  const cardH = Math.round(cardW * CARD_ASPECT);
+  const w = Math.round(cardW * 3.2);
+  const h = Math.round(cardH * 2.3);
+  const place = (seat: number): CSSProperties => {
+    if (seat === 0) return { left: (w - cardW) / 2, bottom: 0 };
+    if (seat === 2) return { left: (w - cardW) / 2, top: 0 };
+    if (seat === 1) return { left: 0, top: (h - cardH) / 2 };
+    return { right: 0, top: (h - cardH) / 2 };
+  };
+  const spoken = trick.map((p) => `${seatName(p.by)}: ${cardName(p.card)}`).join(', ');
+  return (
+    <div data-testid={testId} role="group" aria-label={spoken ? `${label}: ${spoken}` : label} style={{ position: 'relative', width: w, height: h, flex: 'none' }}>
+      {!trick.length && center ? <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{center}</div> : null}
+      {trick.map((p) => (
+        <div key={p.card} style={{ position: 'absolute', ...place(p.by), zIndex: 1 }}>
+          <Pop trigger={p.card}>
+            <PlayingCard card={p.card} width={cardW} theme={theme} highlight={winner === p.by} label={`${seatName(p.by)}: ${cardName(p.card)}`} testId={testId ? `${testId}-${p.card}` : undefined} />
+          </Pop>
+        </div>
+      ))}
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { HeartsView } from '../games/hearts';
 export const hearts = definePlugin({
   rules: heartsRules,
   title: 'Hearts',
-  instructions: 'Rules to come.',
+  instructions: 'Follow suit if you can and avoid taking hearts (1 point each) and the queen of spades (13). When someone reaches the target, the lowest score wins.',
   View: HeartsView,
 });
 
