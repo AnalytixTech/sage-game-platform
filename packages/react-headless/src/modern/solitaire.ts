@@ -60,6 +60,9 @@ export const SOLITAIRE_TEXT = {
   passesLeft: '{n} passes left',
   lastPass: 'Last pass through the stock',
   score: 'Score',
+  drawOne: 'Draw one',
+  drawThree: 'Draw three',
+  onePass: 'Limited passes',
   keys: 'Arrows to move, Enter to pick up and put down, D to deal, U to undo, H for a hint',
 };
 export type SolitaireText = typeof SOLITAIRE_TEXT;
@@ -193,6 +196,38 @@ export function solitaireStatus(state: SolitaireState, sel: PatienceSel | null, 
 export function solitaireMoving(state: Pick<SolitaireState, 'last'>): SolitaireStep[] {
   const auto = state.last.filter((s) => s.auto);
   return auto.length ? auto.slice(-1) : state.last;
+}
+
+/** The level and rules in play, for a caption: "Medium · Draw three". */
+export function solitaireCaption(state: Pick<SolitaireState, 'level' | 'drawThree' | 'unlimitedPasses'>, labels: SageLabels): string {
+  const text = solitaireText(labels);
+  const level = labels.choiceNames?.[`level.${state.level}`] ?? state.level;
+  return [level, state.drawThree ? text.drawThree : text.drawOne, ...(state.unlimitedPasses ? [] : [text.onePass])].join(' · ');
+}
+
+/** Where the hint points on the table: the card (and those above it) and the pile it goes to. */
+export function solitaireHintMark(state: SolitaireState): { from: number; index: number; to: number } | null {
+  const h = state.hint;
+  if (!h) return null;
+  if ('draw' in h) return { from: SOL_STOCK, index: Math.max(0, state.stock.length - 1), to: -1 };
+  const { from, to, count } = h;
+  if (from < SOL_COLUMNS) {
+    const card = state.up[from][state.up[from].length - count];
+    return { from, index: state.down[from].length + state.up[from].length - count, to: to >= SOL_FOUNDATION ? SOL_FOUNDATION + Math.floor(card / 13) : to };
+  }
+  if (from === SOL_WASTE) {
+    const card = state.waste[state.waste.length - 1];
+    return { from, index: state.waste.length - 1, to: to >= SOL_FOUNDATION ? SOL_FOUNDATION + Math.floor(card / 13) : to };
+  }
+  return { from, index: Math.max(0, state.foundations[from - SOL_FOUNDATION] - 1), to };
+}
+
+/** The cards that just arrived somewhere, for the table to slide in (null when nothing moved onto a pile). */
+export function solitaireArrival(state: Pick<SolitaireState, 'last'>): { from: number; to: number; count: number } | null {
+  const steps = solitaireMoving(state);
+  const step = steps[steps.length - 1];
+  if (!step || step.to === SOL_STOCK) return null;
+  return { from: step.from, to: step.to, count: step.cards.length };
 }
 
 /** Takes an auto step back off the table (for frames). */
