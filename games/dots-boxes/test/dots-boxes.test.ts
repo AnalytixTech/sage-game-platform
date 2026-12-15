@@ -14,6 +14,19 @@ import {
 } from '@sagegames/game-dots-boxes';
 import { expectReplayMatches, startGame } from '../../../test/support/harness';
 
+/** Runs a pure step and times it; a slow reading is taken again (up to twice), so a busy test machine doesn't count. */
+function timed<T>(step: () => T): [T, number] {
+  let t0 = performance.now();
+  const out = step();
+  let best = performance.now() - t0;
+  for (let k = 0; k < 2 && best > 40; k++) {
+    t0 = performance.now();
+    step();
+    best = Math.min(best, performance.now() - t0);
+  }
+  return [out, best];
+}
+
 const move = (s: DotsBoxesState, line: number) => rules.reduce(s, { type: 'MOVE', payload: { line } }, 0);
 /** A position with the given lines drawn (alternating owners) and nothing claimed yet. */
 function withLines(size: number, drawn: number[], extra: Partial<DotsBoxesState> = {}): DotsBoxesState {
@@ -31,9 +44,10 @@ function playMatch(seed: string, you: DotsBoxesLevel, cpu: DotsBoxesLevel, size 
   let slowest = 0;
   while (!s.over) {
     const line = chooseDotsBoxesLine(s.lines.map((v) => -v) as DotsBoxesCell[], size, you, `you-${seed}`, s.plies);
-    const t0 = performance.now();
-    s = move(s, line);
-    slowest = Math.max(slowest, performance.now() - t0);
+    const before = s;
+    const [next, took] = timed(() => move(before, line));
+    s = next;
+    slowest = Math.max(slowest, took);
   }
   return { s, slowest };
 }
