@@ -6,8 +6,9 @@ import { FreecellView } from '../games/freecell';
 export const freecell = definePlugin({
   rules: freecellRules,
   title: 'FreeCell',
-  instructions: 'Rules to come.',
+  instructions: 'Every card is face up: build the four foundations up by suit from ace to king. Stack the columns down in alternating colours and park cards in the free cells; tap or drag a card to move it.',
   View: FreecellView,
+  input: 'drag',
 });
 
 export default freecell;
