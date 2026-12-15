@@ -6,7 +6,7 @@ import { KakuroView } from '../games/kakuro';
 export const kakuro = definePlugin({
   rules: kakuroRules,
   title: 'Kakuro',
-  instructions: 'Rules to come.',
+  instructions: 'Fill the white cells with digits 1 to 9 so each run adds up to the clue at its start. A digit can’t repeat within a run.',
   View: KakuroView,
 });
 

@@ -6,7 +6,7 @@ import { NonogramView } from '../games/NonogramView';
 export const nonogram = definePlugin({
   rules: nonogramRules,
   title: 'Nonogram',
-  instructions: 'Rules to come.',
+  instructions: 'The numbers by each row and column give the runs of filled cells in that line. Fill the right cells to reveal the hidden picture.',
   View: NonogramView,
 });
 
