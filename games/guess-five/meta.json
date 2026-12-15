@@ -1,13 +1,13 @@
 {
   "name": "Guess Five",
-  "description": "Guess Five (description to come).",
-  "blurb": "Guess Five (blurb to come).",
+  "description": "Find a hidden five-letter word in six guesses, using the blue and pink marks each guess earns.",
+  "blurb": "Six guesses to crack a five-letter word.",
   "category": "word",
   "portalCategory": "Word",
-  "glyph": "🎮",
-  "color": "#10b981",
-  "shade": "#334155",
-  "accentDark": "#10b981",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "glyph": "🔎",
+  "color": "#2f6fdf",
+  "shade": "#1b3a7a",
+  "accentDark": "#6c9cf0",
+  "accentLight": "#1d4fb8",
+  "art": "<rect x=\"4\" y=\"14\" width=\"9\" height=\"10\" rx=\"2\" fill=\"#ffffff\"/><rect x=\"16\" y=\"14\" width=\"9\" height=\"10\" rx=\"2\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"28\" y=\"14\" width=\"9\" height=\"10\" rx=\"2\" fill=\"#ffffff\"/><rect x=\"40\" y=\"14\" width=\"9\" height=\"10\" rx=\"2\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"52\" y=\"14\" width=\"9\" height=\"10\" rx=\"2\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"30\" cy=\"42\" r=\"9\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M37 49l8 8\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
 }
