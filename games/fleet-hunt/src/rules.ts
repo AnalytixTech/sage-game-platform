@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, Rng, ruleSwitch } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, Rng, ruleSwitch } from '@sagegames/engine';
 
 export const FLEET_HUNT_GAME_ID = 'game_fleet_hunt_001';
 
@@ -15,6 +15,10 @@ export const FLEET_HUNT_GAME_ID = 'game_fleet_hunt_001';
  * Switches: "salvo" gives each side one shot per ship it still has afloat each turn (off by
  * default: one shot a turn). "touching" lets ships lie next to each other (on by default); off,
  * no two ships may touch, not even corner to corner.
+ *
+ * Two people (Play a friend): each places a fleet in turn (the first player, then the second), and
+ * then they take turns firing, the first player first. Each sees only their own fleet and the
+ * enemy ships they have sunk.
  */
 
 export type FleetHuntLevel = 'easy' | 'medium' | 'hard';
@@ -22,7 +26,11 @@ export const FLEET_SIZE = 10;
 export const FLEET_CELLS = FLEET_SIZE * FLEET_SIZE;
 
 /** The fleet: every side has one of each. */
-export const FLEET_SHIPS: ReadonlyArray<{ id: string; name: string; size: number }> = [
+export const FLEET_SHIPS: ReadonlyArray<{
+  id: string;
+  name: string;
+  size: number;
+}> = [
   { id: 'galleon', name: 'Galleon', size: 5 },
   { id: 'clipper', name: 'Clipper', size: 4 },
   { id: 'corvette', name: 'Corvette', size: 3 },
@@ -37,6 +45,8 @@ export interface FleetHuntConfig {
   salvo: boolean;
   /** Ships may lie next to each other (on by default). */
   touching: boolean;
+  /** Two people: the second fleet is placed by the other player, not by the computer (set by Play a friend). */
+  twoPlayer: boolean;
 }
 
 /** Marks on a sea, by cell: 0 not shot, 1 miss, 2 hit, 3 part of a sunk ship. */
@@ -56,6 +66,10 @@ export interface FleetHuntState {
   touching: boolean;
   seed: string;
   phase: 'setup' | 'battle';
+  /** Your fleet is placed and you said so (START). */
+  ready: boolean;
+  /** The other fleet is placed: always for the computer, after their START for a friend. */
+  cpuReady: boolean;
   /** Your ships' cells, by index in FLEET_SHIPS (empty while not yet placed). */
   ships: number[][];
   /** The computer's ships' cells; in the view only sunk ships keep their cells until the game ends. */
@@ -66,8 +80,9 @@ export interface FleetHuntState {
   cpuMarks: FleetMark[];
   /** Auto-placements asked for so far (each one draws a new layout). */
   autoPlaced: number;
-  /** Your turns in the battle. */
+  /** Your turns in the battle, and the other side's. */
   turns: number;
+  cpuTurns: number;
   /** Your shots, hits among them. */
   shots: number;
   hits: number;
@@ -96,7 +111,11 @@ export type FleetHuntAction =
   | RulesAction<'START', Record<string, never>>
   | RulesAction<'FIRE', { cells: number[] }>;
 
-const LEVEL_MULTIPLIER: Record<FleetHuntLevel, number> = { easy: 1, medium: 1.5, hard: 2 };
+const LEVEL_MULTIPLIER: Record<FleetHuntLevel, number> = {
+  easy: 1,
+  medium: 1.5,
+  hard: 2,
+};
 
 // ---------------------------------------------------------------- Placing ships
 
@@ -187,9 +206,17 @@ export function fleetShotsAllowed(state: Pick<FleetHuntState, 'salvo' | 'ships' 
 
 // ---------------------------------------------------------------- Computer player
 
-/** Ship indexes still afloat on a sea as the shooter knows it (sunk ships were announced). */
-function unsunk(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>): number[] {
-  return FLEET_SHIPS.map((_, i) => i).filter((i) => !sunkShips.has(i));
+/** Ship indexes still afloat (sunk ships were announced). */
+const unsunk = (sunkShips: ReadonlySet<number>) => FLEET_SHIPS.map((_, i) => i).filter((i) => !sunkShips.has(i));
+
+/** Cells that can't hold a ship: when ships may not touch, every cell around a sunk ship. */
+function ruledOut(marks: readonly FleetMark[], touching: boolean): Set<number> {
+  const out = new Set<number>();
+  if (touching) return out;
+  marks.forEach((m, p) => {
+    if (m === 3) for (const q of around(p)) if (marks[q] === 0) out.add(q);
+  });
+  return out;
 }
 
 /** Cells next to `cell` across and down. */
@@ -205,8 +232,8 @@ function cross(cell: number): number[] {
 }
 
 /** Hunt and target: shoot next to unsunk hits, along their line when there are two; else a random cell on the checkerboard. */
-function huntTarget(marks: readonly FleetMark[], avoid: ReadonlySet<number>, rng: Rng): number {
-  const open = (p: number) => marks[p] === 0 && !avoid.has(p);
+function huntTarget(marks: readonly FleetMark[], avoid: ReadonlySet<number>, empty: ReadonlySet<number>, rng: Rng): number {
+  const open = (p: number) => marks[p] === 0 && !avoid.has(p) && !empty.has(p);
   const hits = marks.map((m, p) => (m === 2 ? p : -1)).filter((p) => p >= 0);
   if (hits.length) {
     const lined: number[] = [];
@@ -225,19 +252,20 @@ function huntTarget(marks: readonly FleetMark[], avoid: ReadonlySet<number>, rng
   }
   const even = marks.map((_, p) => p).filter((p) => open(p) && (Math.floor(p / FLEET_SIZE) + (p % FLEET_SIZE)) % 2 === 0);
   const any = marks.map((_, p) => p).filter(open);
-  return rng.pick(even.length ? even : any);
+  const last = marks.map((_, p) => p).filter((p) => marks[p] === 0 && !avoid.has(p));
+  return rng.pick(even.length ? even : any.length ? any : last);
 }
 
 /** Probability density: count every way the unsunk ships could still lie, and shoot where most of them cover. */
-function density(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>, avoid: ReadonlySet<number>, rng: Rng): number {
+function density(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>, avoid: ReadonlySet<number>, empty: ReadonlySet<number>, rng: Rng): number {
   const heat = new Array<number>(FLEET_CELLS).fill(0);
   const hitsLeft = marks.some((m) => m === 2);
-  for (const i of unsunk(marks, sunkShips)) {
+  for (const i of unsunk(sunkShips)) {
     const size = FLEET_SHIPS[i].size;
     for (let cell = 0; cell < FLEET_CELLS; cell++)
       for (const down of [false, true]) {
         const cells = fleetShipCells(cell, size, down);
-        if (!cells || cells.some((p) => marks[p] === 1 || marks[p] === 3)) continue;
+        if (!cells || cells.some((p) => marks[p] === 1 || marks[p] === 3 || empty.has(p))) continue;
         const covered = cells.filter((p) => marks[p] === 2).length;
         // While there are hits to finish off, only lines through them count, weighted by how many.
         if (hitsLeft && covered === 0) continue;
@@ -254,21 +282,24 @@ function density(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>, av
       ties = [p];
     } else if (heat[p] === best) ties.push(p);
   }
-  if (best <= 0 && hitsLeft) return density(marks.map((m) => (m === 2 ? 3 : m)) as FleetMark[], sunkShips, avoid, rng);
+  if (best <= 0 && hitsLeft) return density(marks.map((m) => (m === 2 ? 3 : m)) as FleetMark[], sunkShips, avoid, empty, rng);
+  if (best <= 0) return huntTarget(marks, avoid, empty, rng);
   return rng.pick(ties);
 }
 
 /**
  * The computer's shots at a sea it sees as `marks`, knowing which ships it has sunk: random on
- * easy, hunt and target on medium, probability density on hard. Deterministic for a seed and ply.
+ * easy, hunt and target on medium, probability density on hard (which also rules out the water
+ * around sunk ships when ships may not touch). Deterministic for a seed and ply.
  */
-export function chooseFleetShots(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>, count: number, level: FleetHuntLevel, seed: string, plies: number): number[] {
+export function chooseFleetShots(marks: readonly FleetMark[], sunkShips: ReadonlySet<number>, count: number, level: FleetHuntLevel, seed: string, plies: number, touching = true): number[] {
   const rng = createRng(`${seed}|${plies}`).fork('fleet-hunt-cpu');
   const chosen = new Set<number>();
+  const empty = level === 'hard' ? ruledOut(marks, touching) : new Set<number>();
   for (let k = 0; k < count; k++) {
     const open = marks.map((_, p) => p).filter((p) => marks[p] === 0 && !chosen.has(p));
     if (!open.length) break;
-    const cell = level === 'easy' ? rng.pick(open) : level === 'medium' ? huntTarget(marks, chosen, rng) : density(marks, sunkShips, chosen, rng);
+    const cell = level === 'easy' ? rng.pick(open) : level === 'medium' ? huntTarget(marks, chosen, empty, rng) : density(marks, sunkShips, chosen, empty, rng);
     chosen.add(cell);
   }
   return [...chosen];
@@ -279,7 +310,7 @@ export function chooseFleetShots(marks: readonly FleetMark[], sunkShips: Readonl
 const shipsSunk = (fleet: readonly (readonly number[])[], marks: readonly FleetMark[]) => new Set(fleet.map((s, i) => (s.length && s.every((p) => marks[p] === 3) ? i : -1)).filter((i) => i >= 0));
 const allSunk = (marks: readonly FleetMark[]) => marks.filter((m) => m === 3).length === FLEET_TOTAL;
 
-/** Fire a volley at the computer's sea (true) or yours (false); returns the shots with their results. */
+/** Fire a volley at a sea; returns the shots with their results. */
 function volley(marks: FleetMark[], fleet: readonly (readonly number[])[], cells: readonly number[], by: 'you' | 'cpu'): FleetShot[] {
   return cells.map((cell) => {
     const result = shoot(marks, fleet, cell);
@@ -296,7 +327,12 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), salvo: readBool(config, 'salvo', false), touching: readBool(config, 'touching', true) };
+    return {
+      level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'),
+      salvo: readBool(config, 'salvo', false),
+      touching: readBool(config, 'touching', true),
+      twoPlayer: readBool(config, 'twoPlayer', false),
+    };
   },
 
   init(seed, config) {
@@ -306,12 +342,15 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
       touching: config.touching,
       seed,
       phase: 'setup',
+      ready: false,
+      cpuReady: !config.twoPlayer,
       ships: FLEET_SHIPS.map(() => []),
-      cpuShips: fleetRandomLayout(createRng(seed).fork('fleet-hunt-cpu-fleet'), config.touching),
+      cpuShips: config.twoPlayer ? FLEET_SHIPS.map(() => []) : cpuFleet(seed, config.touching),
       yourMarks: Array(FLEET_CELLS).fill(0) as FleetMark[],
       cpuMarks: Array(FLEET_CELLS).fill(0) as FleetMark[],
       autoPlaced: 0,
       turns: 0,
+      cpuTurns: 0,
       shots: 0,
       hits: 0,
       moves: 0,
@@ -322,7 +361,7 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
     };
   },
 
-  parseAction(type, payload) {
+  parseAction(type, payload): FleetHuntAction | null {
     const p = isRecord(payload) ? payload : {};
     const shipOk = (v: unknown): v is number => isNonNegativeInt(v) && v < FLEET_SHIPS.length;
     switch (type) {
@@ -332,8 +371,9 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
       case 'LIFT':
         return shipOk(p.ship) ? { type, payload: { ship: p.ship } } : null;
       case 'AUTO':
+        return { type: 'AUTO', payload: {} };
       case 'START':
-        return { type, payload: {} };
+        return { type: 'START', payload: {} };
       case 'FIRE': {
         const cells = p.cells;
         if (!Array.isArray(cells) || cells.length < 1 || cells.length > FLEET_SHIPS.length) return null;
@@ -352,42 +392,27 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
   reduce(state, action) {
     if (state.over) return state;
     if (state.phase === 'setup') {
-      if (action.type === 'PLACE') {
-        const { ship, cell, down } = action.payload;
-        const cells = fleetShipCells(cell, FLEET_SHIPS[ship].size, down);
-        if (!cells || !fleetFits(state.ships, cells, state.touching, ship)) return state;
-        const ships = state.ships.map((s, i) => (i === ship ? cells : s));
-        return { ...state, ships, moves: state.moves + 1 };
-      }
-      if (action.type === 'LIFT') {
-        if (!state.ships[action.payload.ship].length) return state;
-        return { ...state, ships: state.ships.map((s, i) => (i === action.payload.ship ? [] : s)), moves: state.moves + 1 };
-      }
-      if (action.type === 'AUTO') {
-        const ships = fleetRandomLayout(createRng(`${state.seed}|auto|${state.autoPlaced}`).fork('fleet-hunt-auto'), state.touching);
-        return { ...state, ships, autoPlaced: state.autoPlaced + 1, moves: state.moves + 1 };
-      }
-      if (action.type === 'START') {
-        if (state.ships.some((s) => !s.length)) return state;
-        return { ...state, phase: 'battle', moves: state.moves + 1 };
-      }
-      return state;
+      const next = setup(state, action);
+      if (!next || action.type !== 'START') return next ?? state;
+      // Solo: the computer's fleet is already out (placed now if a two-person config left it empty).
+      const cpuShips = next.cpuShips.some((s) => !s.length) ? cpuFleet(next.seed, next.touching) : next.cpuShips;
+      return { ...next, cpuShips, cpuReady: true, phase: 'battle' };
     }
-    if (action.type !== 'FIRE') return state;
-    const cells = action.payload.cells;
-    if (cells.length !== fleetShotsAllowed(state, 'you') || cells.some((c) => state.yourMarks[c] !== 0)) return state;
-    const yourMarks = state.yourMarks.slice();
-    const mine = volley(yourMarks, state.cpuShips, cells, 'you');
-    const hits = mine.filter((s) => s.result !== 'miss').length;
-    let next: FleetHuntState = { ...state, yourMarks, turns: state.turns + 1, shots: state.shots + cells.length, hits: state.hits + hits, moves: state.moves + 1, plies: state.plies + 1, lastShots: mine };
-    if (allSunk(yourMarks)) return { ...next, over: true, outcome: 'win' };
+    const next = fire(state, action);
+    if (!next || next.over) return next ?? state;
     // The computer fires back straight away, inside the same deterministic step.
-    const reply = chooseFleetShots(next.cpuMarks, shipsSunk(next.ships, next.cpuMarks), fleetShotsAllowed(next, 'cpu'), next.level, next.seed, next.plies);
+    const reply = chooseFleetShots(next.cpuMarks, shipsSunk(next.ships, next.cpuMarks), fleetShotsAllowed(next, 'cpu'), next.level, next.seed, next.plies, next.touching);
     const cpuMarks = next.cpuMarks.slice();
     const theirs = volley(cpuMarks, next.ships, reply, 'cpu');
-    next = { ...next, cpuMarks, plies: next.plies + 1, lastShots: [...mine, ...theirs] };
-    if (allSunk(cpuMarks)) return { ...next, over: true, outcome: 'loss' };
-    return next;
+    const after: FleetHuntState = {
+      ...next,
+      cpuMarks,
+      cpuTurns: next.cpuTurns + 1,
+      plies: next.plies + 1,
+      lastShots: [...next.lastShots, ...theirs],
+    };
+    if (allSunk(cpuMarks)) return { ...after, over: true, outcome: 'loss' };
+    return after;
   },
 
   isOver: (state) => state.over,
@@ -411,10 +436,30 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
   }),
 
   achievements: [
-    { id: 'fleet_hunt_win', name: 'Admiral', description: 'Sink the whole enemy fleet', earned: (r) => r.outcome === 'win' },
-    { id: 'fleet_hunt_sharp', name: 'Sharp eye', description: 'Win with at least half your shots on target', earned: (r) => r.outcome === 'win' && r.shots > 0 && r.hits * 2 >= r.shots },
-    { id: 'fleet_hunt_hard', name: 'Sea wolf', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' },
-    { id: 'fleet_hunt_untouched', name: 'Full fleet', description: 'Win without losing a ship', earned: (r) => r.outcome === 'win' && r.shipsLost === 0 },
+    {
+      id: 'fleet_hunt_win',
+      name: 'Admiral',
+      description: 'Sink the whole enemy fleet',
+      earned: (r) => r.outcome === 'win',
+    },
+    {
+      id: 'fleet_hunt_sharp',
+      name: 'Sharp eye',
+      description: 'Win with at least half your shots on target',
+      earned: (r) => r.outcome === 'win' && r.shots > 0 && r.hits * 2 >= r.shots,
+    },
+    {
+      id: 'fleet_hunt_hard',
+      name: 'Sea wolf',
+      description: 'Beat the computer on Hard',
+      earned: (r) => r.outcome === 'win' && r.level === 'hard',
+    },
+    {
+      id: 'fleet_hunt_untouched',
+      name: 'Full fleet',
+      description: 'Win without losing a ship',
+      earned: (r) => r.outcome === 'win' && r.shipsLost === 0,
+    },
   ],
 
   limits: {
@@ -431,9 +476,119 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
     ...state,
     seed: '',
     elapsedMs: 0,
-    cpuShips: state.over ? state.cpuShips : state.cpuShips.map((s) => (s.every((p) => state.yourMarks[p] === 3) ? s : [])),
+    cpuShips: state.over ? state.cpuShips : state.cpuShips.map((s) => (s.length && s.every((p) => state.yourMarks[p] === 3) ? s : [])),
   }),
+
+  versus: {
+    ply(state, action) {
+      if (state.over) return null;
+      if (state.phase === 'setup') {
+        if (state.ready) return null;
+        const next = setup(state, action);
+        if (!next) return null;
+        if (action.type !== 'START') return { state: next, turnOver: false };
+        // Both fleets out: the battle starts, and the first player fires first.
+        return {
+          state: next.cpuReady ? { ...next, phase: 'battle' } : next,
+          turnOver: true,
+        };
+      }
+      const next = fire(state, action);
+      return next ? { state: next, turnOver: true } : null;
+    },
+    flip: flipFleetHunt,
+    outcome: (state) => (state.over ? (state.outcome ?? null) : null),
+    config: { twoPlayer: true },
+  },
 };
+
+/** The computer's fleet for a game, from its seed. */
+function cpuFleet(seed: string, touching: boolean): number[][] {
+  return fleetRandomLayout(createRng(seed).fork('fleet-hunt-cpu-fleet'), touching);
+}
+
+/** A placing action on your own sea; null when it isn't allowed. */
+function setup(state: FleetHuntState, action: FleetHuntAction): FleetHuntState | null {
+  if (action.type === 'PLACE') {
+    const { ship, cell, down } = action.payload;
+    const cells = fleetShipCells(cell, FLEET_SHIPS[ship].size, down);
+    if (!cells || !fleetFits(state.ships, cells, state.touching, ship)) return null;
+    return {
+      ...state,
+      ships: state.ships.map((s, i) => (i === ship ? cells : s)),
+      moves: state.moves + 1,
+    };
+  }
+  if (action.type === 'LIFT') {
+    if (!state.ships[action.payload.ship].length) return null;
+    return {
+      ...state,
+      ships: state.ships.map((s, i) => (i === action.payload.ship ? [] : s)),
+      moves: state.moves + 1,
+    };
+  }
+  if (action.type === 'AUTO') {
+    const ships = fleetRandomLayout(createRng(`${state.seed}|auto|${state.autoPlaced}`).fork('fleet-hunt-auto'), state.touching);
+    return {
+      ...state,
+      ships,
+      autoPlaced: state.autoPlaced + 1,
+      moves: state.moves + 1,
+    };
+  }
+  if (action.type === 'START') {
+    if (state.ships.some((s) => !s.length)) return null;
+    return { ...state, ready: true, moves: state.moves + 1 };
+  }
+  return null;
+}
+
+/** Your volley in the battle; null when it isn't a legal one. */
+function fire(state: FleetHuntState, action: FleetHuntAction): FleetHuntState | null {
+  if (action.type !== 'FIRE') return null;
+  const cells = action.payload.cells;
+  if (cells.length !== fleetShotsAllowed(state, 'you') || cells.some((c) => state.yourMarks[c] !== 0)) return null;
+  const yourMarks = state.yourMarks.slice();
+  const mine = volley(yourMarks, state.cpuShips, cells, 'you');
+  const hits = mine.filter((s) => s.result !== 'miss').length;
+  const next: FleetHuntState = {
+    ...state,
+    yourMarks,
+    turns: state.turns + 1,
+    shots: state.shots + cells.length,
+    hits: state.hits + hits,
+    moves: state.moves + 1,
+    plies: state.plies + 1,
+    lastShots: mine,
+  };
+  return allSunk(yourMarks) ? { ...next, over: true, outcome: 'win' } : next;
+}
+
+/** Shots called at a sea, and how many of them hit. */
+const tally = (marks: readonly FleetMark[]) => ({
+  shots: marks.filter((m) => m !== 0).length,
+  hits: marks.filter((m) => m >= 2).length,
+});
+
+/** The game from the other player's side: the fleets, the seas and the counts swap. */
+export function flipFleetHunt(state: FleetHuntState): FleetHuntState {
+  const theirs = tally(state.cpuMarks);
+  return {
+    ...state,
+    ready: state.cpuReady,
+    cpuReady: state.ready,
+    ships: state.cpuShips,
+    cpuShips: state.ships,
+    yourMarks: state.cpuMarks,
+    cpuMarks: state.yourMarks,
+    turns: state.cpuTurns,
+    cpuTurns: state.turns,
+    shots: theirs.shots,
+    hits: theirs.hits,
+    lastShots: state.lastShots.map((s) => ({ ...s, by: flipBy(s.by) })),
+    outcome: flipOutcome(state.outcome),
+  };
+}
 
 /** Your shots for the turn are still open on these cells. */
 export const fleetOpenCells = (state: Pick<FleetHuntState, 'yourMarks'>) => state.yourMarks.map((m, p) => (m === 0 ? p : -1)).filter((p) => p >= 0);
