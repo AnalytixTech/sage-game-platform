@@ -38,7 +38,7 @@ function markdownDocs(): Plugin {
       const lines = [
         '# SageGames',
         '',
-        '> Casual games for your app (Quiz Master, Memory Match, Sudoku Arena, Word Search and Word Rush, plus eight African classics: Ayo Olopon, Draughts, Naija Whot, Tsoro Yematatu, Dara, Morabaraba, Tsoro and Fanorona), with scores the server verifies, live battles, per-chat leaderboards, webhooks and a theme that matches your app. Works in React Native / Expo and on the web.',
+        '> Casual games for your app (Quiz Master, Memory Match, Sudoku Arena, Word Search and Word Rush, eight African classics such as Ayo Olopon, Draughts and Naija Whot, and 44 board, card, word and puzzle games such as Chess, Go, Ludo, Solitaire and Word Grid), with scores the server verifies, live battles, per-chat leaderboards, webhooks and a theme that matches your app. Works in React Native / Expo and on the web.',
         '',
         'SDK packages: @sagegames/react-native (React Native / Expo), @sagegames/react (React web), @sagegames/react-headless (provider, launcher and game hooks) and @sagegames/core (API client and game runtime). Developers sign up and create API keys in the developer portal. SageGames can also be self-hosted with Docker on any SQL database.',
         '',

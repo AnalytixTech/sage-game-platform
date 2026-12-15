@@ -1,6 +1,6 @@
 # Games
 
-Thirteen games, the same on React Native and the web. Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
+57 games, the same on React Native and the web: the 13 below, and 44 board, card, word and puzzle games listed in [More games](#more-games). Every game is deterministic: the server gives each session a seed, the app records moves, and the server replays them to compute the score. Send options in `config` when you create a session or match; invalid config is rejected with `400 invalid_config`.
 
 | Game | `gameId` | Pause | Battle winner |
 | --- | --- | --- | --- |
@@ -124,7 +124,7 @@ The computer answers inside the same move, so the server's replay reproduces it.
 
 | Config | Default | |
 | --- | --- | --- |
-| `variant` | `ayo` | `ayo`, or `oware` (Akan rules: a move that would capture every seed the opponent has captures nothing) |
+| `variant` | `ayo` | `ayo`; `oware` (Akan rules: a move that would capture every seed the opponent has captures nothing); or `store` (six pits a side and a store each: you sow into your own store and skip the computer's, a last seed in your store gives another turn, and a last seed in your own empty pit takes it and the seeds opposite) |
 | `level` | `medium` | `easy`, `medium`, `hard` |
 
 `result`: `outcome` (`win`, `loss`, `draw`), `seedsCaptured`, `opponentSeeds`, `moves`, `variant`, `level`.
@@ -147,6 +147,7 @@ The computer answers inside the same move, so the server's replay reproduces it.
 | `kenyan` | 8x8, 12 each | No | Any | A king lands on the square right after the piece it takes |
 | `mozambican` | 8x8, 12 each | Yes | Most, a king counting two | Three kings against one must win within 13 moves |
 | `international` | 10x10, 20 each | Yes | Most | A man that reaches the far row mid-capture carries on as a man |
+| `english` | 8x8, 12 each | No | Any | Kings move and capture one square at a time |
 
 Local rules vary from town to town. Where the written sources are silent (the Kenyan men's backward capture, and the Mozambican capture and crowning details), the closest well-documented neighbouring rules are used.
 
@@ -154,7 +155,7 @@ Local rules vary from town to town. Where the written sources are silent (the Ke
 
 | Config | Default | |
 | --- | --- | --- |
-| `rules` | `african` | `african`, `ghanaian`, `tanzanian`, `kenyan`, `mozambican`, `international` |
+| `rules` | `african` | `african`, `ghanaian`, `tanzanian`, `kenyan`, `mozambican`, `international`, `english` |
 | `level` | `medium` | `easy`, `medium`, `hard` |
 
 `result`: `outcome` (`win`, `loss`, `draw`), `piecesCaptured`, `piecesLost`, `moves`, `rules`, `level`.
@@ -298,3 +299,71 @@ Actions: `MOVE` with `path` `[from, to]`, or `[from, to, first]` when the step c
 `result`: `outcome` (`win`, `loss`, `draw`), `moves`, `captured`, `lost`, `level`.
 
 Tap one of your pieces and then where it goes. When a move could take two ways, tap the computer piece that starts the line you want. During a capture run your piece stays picked up: tap its next landing point, or press Stop here. On the web, the arrow keys move between points, Enter taps, Esc puts a picked piece back and S stops a run.
+
+## More games
+
+These 44 games follow the same rules as the 13 above: a seed from the server, moves replayed to score, and `config` checked on create. Every one takes `level` (`easy`, `medium`, `hard`, default `medium`); against the computer it sets how well the computer plays, and in a puzzle it sets the size or how hard the deal is. Switches are on/off house rules, set before the game starts and locked once play begins. Games marked "Two people" can be played as Play a friend matches. Card and puzzle games hide hands, decks and answers from the app until the game ends, so their solo results stay off public boards.
+
+### Board games
+
+| Game | `gameId` | What it is | Options | Two people | Pause |
+| --- | --- | --- | --- | --- | --- |
+| Tic-Tac-Toe | `game_tic_tac_toe_001` | Take turns marking a 3 by 3 grid and line up three of your crosses before the computer lines up its rings. | `level`, `misere` (switch) | Yes | Yes |
+| Five in a Row | `game_five_in_a_row_001` | Place stones on a 15 by 15 board and be the first to make an unbroken line of five, across, down or diagonally. | `level`, `exactFive` (switch) | Yes | Yes |
+| Drop Four | `game_drop_four_001` | Drop discs into an upright frame of seven columns and be the first to line up four across, down or diagonally. | `level`, `popOut` (switch) | Yes | Yes |
+| Reversi | `game_reversi_001` | Place discs to trap lines of the other colour and turn them over; whoever has more discs when neither side can move wins. | `level`, `anti` (switch) | Yes | Yes |
+| Dots and Boxes | `game_dots_boxes_001` | Take turns joining dots with lines; close the fourth side of a box to claim it and go again, and hold the most boxes at the end. | `level`, `size` | Yes | Yes |
+| Hex | `game_hex_001` | Join your two edges of a diamond of six-sided cells before the computer joins the other two. Every game has a winner, with an optional swap rule. | `level`, `size`, `swapRule` (switch) | Yes | Yes |
+| Chess | `game_chess_001` | The classic game of kings: move your pieces, guard your king and checkmate the computer or a friend, with an optional shuffled back row. | `level`, `colour`, `shuffled` (switch) | Yes | Yes |
+| Xiangqi | `game_xiangqi_001` | The classic game of generals across the river: cannons jump, horses can be blocked, and you trap the other general inside its palace. | `level`, `colour` | Yes | Yes |
+| Go | `game_go_001` | Place black stones on a 9, 13 or 19 line board, surround empty points and capture stones with no liberties left. Two passes end the game and the bigger area wins. | `level`, `size`, `komi` (switch), `superko` (switch) | Yes | Yes |
+| Chinese Checkers | `game_chinese_checkers_001` | Race your ten pieces across a six-pointed star into the far point, stepping or jumping in long chains over any piece, before the computer gets its own across. | `level`, `longJumps` (switch) | Yes | Yes |
+| Nine Men's Morris | `game_nine_mens_morris_001` | The old mill game: place nine pieces, slide them along the lines and make rows of three to remove the other side's pieces. | `level`, `flying` (switch), `millsSafe` (switch) | Yes | Yes |
+| Fleet Hunt | `game_fleet_hunt_001` | Hide your five ships on a 10 by 10 sea, then trade shots with the computer to sink its hidden fleet before it sinks yours. | `level`, `salvo` (switch), `touching` (switch) | Yes | Yes |
+| Ludo | `game_ludo_001` | Race your four tokens round the cross-shaped board and home to the centre, sending rival tokens back to their yards on the way. | `opponents`, `level`, `sixToLeave` (switch), `sixAgain` (switch), `safeSquares` (switch), `exactFinish` (switch), `captureBonus` (switch) | No | Yes |
+| Snakes and Ladders | `game_snakes_ladders_001` | Race your token up a hundred numbered squares, climbing ladders and sliding down snakes, against up to three computer players. | `opponents`, `level`, `exactFinish` (switch), `sixAgain` (switch) | No | Yes |
+| Backgammon | `game_backgammon_001` | Race your fifteen checkers round the board and bear them off first, hitting lone rival checkers and building closed points to block them. | `level`, `gammons` (switch), `backgammons` (switch), `nackgammon` (switch) | Yes | Yes |
+| Five Dice | `game_five_dice_001` | Roll five dice up to three times a turn, hold the ones you like and fill thirteen scoring boxes, alone against a target or against the computer. | `opponent`, `level`, `fiveBonus` (switch), `inOrder` (switch) | Yes | Yes |
+| Property Trade | `game_property_trade_001` | Roll round a ring of West African streets against one to three computers, buying, building houses and towers, and collecting rent in cowries until one player is left or the richest wins. | `level`, `opponents`, `rounds`, `auctions` (switch), `jailRent` (switch), `shadePot` (switch), `doubleStart` (switch) | No | Yes |
+| Dominoes | `game_dominoes_001` | Match the ends of a double-six line against the computer or a friend, in the draw game or the block game, with optional All fives scoring. | `level`, `target`, `draw` (switch), `allFives` (switch) | Yes | Yes |
+| Number Tiles | `game_number_tiles_001` | Lay runs and groups of numbered tiles against one to three computers, rebuilding the sets on the table to fit your own, until someone empties their rack. | `level`, `opponents`, `opening` (switch), `stars` (switch) | No | Yes |
+
+### Card games
+
+| Game | `gameId` | What it is | Options | Two people | Pause |
+| --- | --- | --- | --- | --- | --- |
+| Solitaire | `game_solitaire_001` | Classic seven-column patience: build the foundations up by suit from ace to king, stacking the columns down in alternating colours, on a deal that can always be won. | `level`, `drawThree` (switch), `unlimitedPasses` (switch) | No | Yes |
+| FreeCell | `game_freecell_001` | Every card is dealt face up: use four free cells and empty columns to untangle eight columns and build each suit from ace to king, on a deal that can always be won. | `level`, `sameSuit` (switch), `autoPlay` (switch) | No | Yes |
+| Spider Solitaire | `game_spider_solitaire_001` | Two packs, ten columns, eight runs to build: stack cards down from king to ace in one suit and clear the table, with one, two or four suits by level and a deal that can always be won. | `level`, `noEmptyDeal` (switch) | No | Yes |
+| Crazy Eights | `game_crazy_eights_001` | Match the top card by suit or rank, play an eight to name a new suit, and be first to empty your hand against up to three computer players. | `opponents`, `level`, `drawUntil` (switch), `twosDrawTwo` (switch), `queenSkips` (switch) | Yes | Yes |
+| Hearts | `game_hearts_001` | Pass three cards, follow suit and dodge every heart and the queen of spades against three computer players; the lowest score wins. | `level`, `target`, `passing` (switch), `moon` (switch), `jackMinusTen` (switch) | No | Yes |
+| Spades | `game_spades_001` | Bid your tricks with a computer partner, follow suit and trump with spades to reach the target score before the other pair. | `level`, `target`, `nil` (switch), `bagPenalty` (switch) | No | Yes |
+| Rummy | `game_rummy_001` | Draw, lay down sets and runs, add to melds on the table and discard, racing a computer or a friend to empty your hand and reach the target score. | `level`, `target`, `aceHigh` (switch), `rummyDouble` (switch) | Yes | Yes |
+
+### Word games
+
+| Game | `gameId` | What it is | Options | Two people | Pause |
+| --- | --- | --- | --- | --- | --- |
+| Word Grid | `game_word_grid_001` | Lay letter tiles on a crossword board, hit the tinted squares and outscore the computer word by word. | `level`, `wildTiles` (switch), `openRacks` (switch) | Yes | Yes |
+| Guess Five | `game_guess_five_001` | Find a hidden five-letter word in six guesses, using the blue and pink marks each guess earns. | `level`, `useHints` (switch) | No | Yes |
+| Letter Hive | `game_letter_hive_001` | Make words from seven honeycomb letters, always using the centre one, and climb the ranks to your goal. | `level`, `rareWords` (switch) | No | Yes |
+| Unscramble | `game_unscramble_001` | Put jumbled letters back in order to find each hidden word before the round's clock runs out. | `level`, `anyWord` (switch), `hints` (switch) | No | Yes |
+| Hangman | `game_hangman_001` | Guess a hidden word one letter at a time before the lantern's light runs out. | `level`, `showCategory` (switch), `revealEnds` (switch) | Yes | Yes |
+| Crossword | `game_crossword_001` | Fill a small grid with the answers to across and down clues, with a fresh grid every game. | `level`, `showMistakes` (switch) | No | Yes |
+| Word Ladder | `game_word_ladder_001` | Climb from one word to another by changing a single letter at a time, through real words only. | `level`, `addRemove` (switch) | No | Yes |
+| Cryptogram | `game_cryptogram_001` | Crack a secret alphabet, one letter at a time, to read an old proverb. | `level`, `showCounts` (switch), `hideSpaces` (switch) | No | Yes |
+
+### Puzzles
+
+| Game | `gameId` | What it is | Options | Two people | Pause |
+| --- | --- | --- | --- | --- | --- |
+| Code Breaker | `game_code_breaker_001` | Work out a hidden row of coloured gems from the clues each guess gives back, before your guesses run out. | `level`, `repeats` (switch) | No | Yes |
+| Number Merge | `game_number_merge_001` | Slide numbered tiles around a grid so equal numbers merge and double, and build up to the target tile before the grid fills. | `level`, `undo` (switch), `fours` (switch) | No | Yes |
+| Mine Field | `game_mine_field_001` | Open every safe cell of a hidden mine field, using the numbers that count the mines around each cell, and flag the mines you find. | `level`, `noGuess` (switch) | No | Yes |
+| Math Cage | `game_math_cage_001` | Fill the grid so each number appears once in every row and column, while the numbers in each cage reach its target by adding, taking away, multiplying or dividing. | `level`, `showOps` (switch) | No | Yes |
+| Kakuro | `game_kakuro_001` | Fill the white cells with digits 1 to 9 so each run across and down adds up to its clue, without repeating a digit in a run. | `level`, `showCombos` (switch) | No | Yes |
+| Nonogram | `game_nonogram_001` | Use the number clues beside each row and above each column to fill in the right cells and reveal a hidden picture. | `level`, `showMistakes` (switch) | No | Yes |
+| Mahjong Solitaire | `game_mahjong_solitaire_001` | Clear a stacked table of picture tiles by taking matching pairs of free tiles. | `level`, `shuffles` (switch) | No | Yes |
+| Sliding Puzzle | `game_sliding_puzzle_001` | Slide numbered or picture tiles through one empty gap until they are back in order. | `level`, `pictureTiles` (switch) | No | Yes |
+| Peg Solitaire | `game_peg_solitaire_001` | Jump pegs over one another on a cross-shaped board until a single peg is left. | `level`, `board`, `onMark` (switch) | No | Yes |
+| Tangram | `game_tangram_001` | Fill a silhouette with the seven classic pieces: two large triangles, a medium one, two small ones, a square and a parallelogram. | `level`, `pieceHints` (switch) | No | Yes |

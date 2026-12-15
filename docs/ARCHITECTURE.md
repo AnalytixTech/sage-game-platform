@@ -8,7 +8,7 @@ SageGames lets host apps (for example Japabudz) embed casual games with scores t
 | --- | --- | --- |
 | `@sagegames/types` | Shared types: the `GameRules` contract, action logs, API responses | everywhere |
 | `@sagegames/engine` | Seeded random generator, the `Play` loop, action-log parsing, `replay()` | client **and** server |
-| `@sagegames/game-*` (13 games) | Each game's rules as a pure reducer, plus its content (question bank, dictionary, dice, Sudoku variants) | client **and** server |
+| `@sagegames/game-*` (57 games) | Each game's rules as a pure reducer, plus its content (question bank, dictionary, dice, Sudoku variants) | client **and** server |
 | `@sagegames/core` | HTTP client, `GameRuntime` (plays a game and records moves), `SessionController` (session → play → submit → result) | client |
 | `@sagegames/react-headless` | Provider, theme, labels, `useLauncher`, and interaction hooks for each game | React (web and native) |
 | `@sagegames/react-native` | React Native views, launcher, results, leaderboard | iOS / Android / Expo |
