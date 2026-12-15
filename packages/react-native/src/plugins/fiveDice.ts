@@ -6,7 +6,7 @@ import { FiveDiceView } from '../games/FiveDiceView';
 export const fiveDice = definePlugin({
   rules: fiveDiceRules,
   title: 'Five Dice',
-  instructions: 'Rules to come.',
+  instructions: 'Roll five dice up to three times a turn, holding the ones you want, then score them in one of thirteen boxes. Fill the card for the highest total.',
   View: FiveDiceView,
 });
 
