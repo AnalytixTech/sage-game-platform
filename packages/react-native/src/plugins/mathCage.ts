@@ -6,7 +6,7 @@ import { MathCageView } from '../games/MathCageView';
 export const mathCage = definePlugin({
   rules: mathCageRules,
   title: 'Math Cage',
-  instructions: 'Rules to come.',
+  instructions: 'Fill the grid so each number appears once in every row and column. The numbers in each cage must reach its target with the sign shown.',
   View: MathCageView,
 });
 
