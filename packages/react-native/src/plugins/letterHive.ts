@@ -1,4 +1,5 @@
 import { definePlugin } from '@sagegames/react-headless';
+import { preloadDictionary } from '@sagegames/game-word-rush';
 import { letterHiveRules } from '@sagegames/game-letter-hive';
 import { LetterHiveView } from '../games/LetterHiveView';
 
@@ -6,8 +7,10 @@ import { LetterHiveView } from '../games/LetterHiveView';
 export const letterHive = definePlugin({
   rules: letterHiveRules,
   title: 'Letter Hive',
-  instructions: 'Rules to come.',
+  instructions: 'Make words of four or more letters from the hive, always using the centre letter, and climb the ranks to your goal.',
   View: LetterHiveView,
+  // Decode the word list during the intro, not on the first word.
+  prepare: preloadDictionary,
 });
 
 export default letterHive;
