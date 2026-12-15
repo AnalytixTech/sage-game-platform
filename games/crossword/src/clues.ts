@@ -32,7 +32,6 @@ bay: Part of the sea curving into land
 bed: Where you sleep
 bee: Insect that makes honey
 beg: Ask very humbly
-bet: Wager
 bib: Baby's eating cloth
 big: Large
 bin: Container for rubbish
@@ -84,7 +83,7 @@ eve: Night before a holiday
 eye: You see with it
 fan: Supporter, or cooler that spins
 far: A long way off
-fat: Plump
+fat: Butter or oil, for example
 fed: Gave food to
 fee: Price paid for a service
 few: Not many
@@ -104,7 +103,6 @@ gas: Not a solid or a liquid
 gem: Precious stone
 get: Receive
 gum: Sticky sweet to chew
-gun: Starting signal at a race
 gut: Belly
 guy: Fellow
 gym: Place to exercise
@@ -203,7 +201,6 @@ pit: Stone of a fruit, or a hole
 pod: Case that holds peas
 pop: Burst with a bang
 pot: Cooking pan
-pub: Village inn
 pup: Young dog or seal
 put: Place
 rag: Old scrap of cloth
@@ -217,7 +214,6 @@ rib: Bone in the chest
 rid: Free from
 rim: Edge of a cup
 rip: Tear
-rob: Steal from
 rod: Fishing pole
 rot: Decay
 row: Line of seats
@@ -272,11 +268,10 @@ tub: Bath
 tug: Pull hard
 two: Pair
 urn: Large vase
-use: Make use of
+use: Put to work
 van: Small truck
 vet: Animal doctor
 wag: Dog's tail movement
-war: Fighting between nations
 was: Existed
 wax: Candle material
 way: Path or route

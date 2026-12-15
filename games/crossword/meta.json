@@ -1,13 +1,13 @@
 {
   "name": "Crossword",
-  "description": "Crossword (description to come).",
-  "blurb": "Crossword (blurb to come).",
+  "description": "Fill a small grid with the answers to across and down clues, with a fresh grid every game.",
+  "blurb": "Small grids, plain clues, a new puzzle every time.",
   "category": "word",
   "portalCategory": "Word",
-  "glyph": "🎮",
+  "glyph": "✏️",
   "color": "#22c55e",
-  "shade": "#334155",
-  "accentDark": "#22c55e",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "shade": "#14532d",
+  "accentDark": "#4ade80",
+  "accentLight": "#15803d",
+  "art": "<rect x=\"10\" y=\"10\" width=\"44\" height=\"44\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M24.7 10v44M39.3 10v44M10 24.7h44M10 39.3h44\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"10\" y=\"10\" width=\"14.7\" height=\"14.7\" fill=\"#ffffff\"/><rect x=\"39.3\" y=\"39.3\" width=\"14.7\" height=\"14.7\" fill=\"#ffffff\"/><path d=\"M28 33l3 3 5-6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
 }
