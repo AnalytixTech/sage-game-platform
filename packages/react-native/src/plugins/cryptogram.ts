@@ -6,7 +6,7 @@ import { CryptogramView } from '../games/CryptogramView';
 export const cryptogram = definePlugin({
   rules: cryptogramRules,
   title: 'Cryptogram',
-  instructions: 'Rules to come.',
+  instructions: 'An old proverb is hidden behind a secret alphabet. Work out which letter each code letter stands for until the proverb reads clearly.',
   View: CryptogramView,
 });
 
