@@ -452,7 +452,7 @@ export const fleetHuntRules: GameRules<FleetHuntConfig, FleetHuntState, FleetHun
       id: 'fleet_hunt_hard',
       name: 'Sea wolf',
       description: 'Beat the computer on Hard',
-      earned: (r) => r.outcome === 'win' && r.level === 'hard',
+      earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)),
     },
     {
       id: 'fleet_hunt_untouched',

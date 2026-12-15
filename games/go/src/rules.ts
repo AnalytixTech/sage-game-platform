@@ -550,7 +550,7 @@ export const goRules: GameRules<GoConfig, GoState, GoAction, GoResult> = {
 
   achievements: [
     { id: 'go_first_win', name: 'First territory', description: 'Win a game of Go', earned: (r) => r.outcome === 'win' },
-    { id: 'go_hard_win', name: 'Strong shape', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' },
+    { id: 'go_hard_win', name: 'Strong shape', description: 'Beat the computer on Hard', earned: (r) => r.outcome === 'win' && r.level === 'hard' && !('vs' in (r as object)) },
     { id: 'go_full_board', name: 'Full board', description: 'Win on the 19 by 19 board', earned: (r) => r.outcome === 'win' && r.size === 19 },
     { id: 'go_big_margin', name: 'Landslide', description: 'Win by 20 points or more', earned: (r) => r.outcome === 'win' && r.margin >= 20 },
   ],
