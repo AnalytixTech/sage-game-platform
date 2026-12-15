@@ -6,7 +6,7 @@ import { NumberTilesView } from '../games/NumberTilesView';
 export const numberTiles = definePlugin({
   rules: numberTilesRules,
   title: 'Number Tiles',
-  instructions: 'Rules to come.',
+  instructions: 'Lay runs of one colour and groups of one number from your rack, add to the sets on the table or rebuild them, and draw when you can’t play. Empty your rack first to win.',
   View: NumberTilesView,
 });
 
