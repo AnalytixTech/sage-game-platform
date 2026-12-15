@@ -6,7 +6,7 @@ import { PropertyTradeView } from '../games/propertyTrade';
 export const propertyTrade = definePlugin({
   rules: propertyTradeRules,
   title: 'Property Trade',
-  instructions: 'Rules to come.',
+  instructions: 'Roll round the ring, buy the streets you stop on and collect rent from anyone who lands there. Complete a colour group to build houses and towers, and be the last one standing or the richest when the rounds run out.',
   View: PropertyTradeView,
 });
 
