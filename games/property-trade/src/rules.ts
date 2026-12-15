@@ -18,8 +18,8 @@ export const PROPERTY_TRADE_GAME_ID = 'game_property_trade_001';
  * game with a round limit, the richest player when it runs out wins.
  *
  * Trading is kept simple: on your turn you may offer cowries for one of a computer's unbuilt
- * streets, stations or utilities, and it says yes or no. The computers don't trade among
- * themselves.
+ * streets, stations or utilities, and it says yes or no. A computer may buy the street it
+ * needs for a group from another computer the same way, but never makes you an offer.
  *
  * The computers play their turns inside the same deterministic step as your action.
  */
