@@ -245,7 +245,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'backgammon',
       name: 'Backgammon',
-      description: 'Backgammon (description to come).',
+      description: 'Race your fifteen checkers round the board and bear them off first, hitting lone rival checkers and building closed points to block them.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -258,7 +258,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'chess',
       name: 'Chess',
-      description: 'Chess (description to come).',
+      description: 'The classic game of kings: move your pieces, guard your king and checkmate the computer or a friend, with an optional shuffled back row.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -271,7 +271,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'chinese-checkers',
       name: 'Chinese Checkers',
-      description: 'Chinese Checkers (description to come).',
+      description: 'Race your ten pieces across a six-pointed star into the far point, stepping or jumping in long chains over any piece, before the computer gets its own across.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -284,7 +284,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'code-breaker',
       name: 'Code Breaker',
-      description: 'Code Breaker (description to come).',
+      description: 'Work out a hidden row of coloured gems from the clues each guess gives back, before your guesses run out.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -297,7 +297,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'crazy-eights',
       name: 'Crazy Eights',
-      description: 'Crazy Eights (description to come).',
+      description: 'Match the top card by suit or rank, play an eight to name a new suit, and be first to empty your hand against up to three computer players.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -310,7 +310,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'crossword',
       name: 'Crossword',
-      description: 'Crossword (description to come).',
+      description: 'Fill a small grid with the answers to across and down clues, with a fresh grid every game.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -323,7 +323,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'cryptogram',
       name: 'Cryptogram',
-      description: 'Cryptogram (description to come).',
+      description: 'Crack a secret alphabet, one letter at a time, to read an old proverb.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -336,7 +336,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'dominoes',
       name: 'Dominoes',
-      description: 'Dominoes (description to come).',
+      description: 'Match the ends of a double-six line against the computer or a friend, in the draw game or the block game, with optional All fives scoring.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -349,7 +349,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'dots-boxes',
       name: 'Dots and Boxes',
-      description: 'Dots and Boxes (description to come).',
+      description: 'Take turns joining dots with lines; close the fourth side of a box to claim it and go again, and hold the most boxes at the end.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -362,7 +362,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'drop-four',
       name: 'Drop Four',
-      description: 'Drop Four (description to come).',
+      description: 'Drop discs into an upright frame of seven columns and be the first to line up four across, down or diagonally.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -375,7 +375,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'five-dice',
       name: 'Five Dice',
-      description: 'Five Dice (description to come).',
+      description: 'Roll five dice up to three times a turn, hold the ones you like and fill thirteen scoring boxes, alone against a target or against the computer.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -388,7 +388,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'five-in-a-row',
       name: 'Five in a Row',
-      description: 'Five in a Row (description to come).',
+      description: 'Place stones on a 15 by 15 board and be the first to make an unbroken line of five, across, down or diagonally.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -401,7 +401,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'fleet-hunt',
       name: 'Fleet Hunt',
-      description: 'Fleet Hunt (description to come).',
+      description: 'Hide your five ships on a 10 by 10 sea, then trade shots with the computer to sink its hidden fleet before it sinks yours.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -414,7 +414,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'freecell',
       name: 'FreeCell',
-      description: 'FreeCell (description to come).',
+      description: 'Every card is dealt face up: use four free cells and empty columns to untangle eight columns and build each suit from ace to king, on a deal that can always be won.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -427,7 +427,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'go',
       name: 'Go',
-      description: 'Go (description to come).',
+      description: 'Place black stones on a 9, 13 or 19 line board, surround empty points and capture stones with no liberties left. Two passes end the game and the bigger area wins.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -440,7 +440,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'guess-five',
       name: 'Guess Five',
-      description: 'Guess Five (description to come).',
+      description: 'Find a hidden five-letter word in six guesses, using the blue and pink marks each guess earns.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -453,7 +453,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'hangman',
       name: 'Hangman',
-      description: 'Hangman (description to come).',
+      description: 'Guess a hidden word one letter at a time before the lantern\'s light runs out.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -466,7 +466,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'hearts',
       name: 'Hearts',
-      description: 'Hearts (description to come).',
+      description: 'Pass three cards, follow suit and dodge every heart and the queen of spades against three computer players; the lowest score wins.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -479,7 +479,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'hex',
       name: 'Hex',
-      description: 'Hex (description to come).',
+      description: 'Join your two edges of a diamond of six-sided cells before the computer joins the other two. Every game has a winner, with an optional swap rule.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -492,7 +492,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'kakuro',
       name: 'Kakuro',
-      description: 'Kakuro (description to come).',
+      description: 'Fill the white cells with digits 1 to 9 so each run across and down adds up to its clue, without repeating a digit in a run.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -505,7 +505,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'letter-hive',
       name: 'Letter Hive',
-      description: 'Letter Hive (description to come).',
+      description: 'Make words from seven honeycomb letters, always using the centre one, and climb the ranks to your goal.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -518,7 +518,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'ludo',
       name: 'Ludo',
-      description: 'Ludo (description to come).',
+      description: 'Race your four tokens round the cross-shaped board and home to the centre, sending rival tokens back to their yards on the way.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -531,7 +531,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'mahjong-solitaire',
       name: 'Mahjong Solitaire',
-      description: 'Mahjong Solitaire (description to come).',
+      description: 'Clear a stacked table of picture tiles by taking matching pairs of free tiles.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -544,7 +544,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'math-cage',
       name: 'Math Cage',
-      description: 'Math Cage (description to come).',
+      description: 'Fill the grid so each number appears once in every row and column, while the numbers in each cage reach its target by adding, taking away, multiplying or dividing.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -557,7 +557,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'mine-field',
       name: 'Mine Field',
-      description: 'Mine Field (description to come).',
+      description: 'Open every safe cell of a hidden mine field, using the numbers that count the mines around each cell, and flag the mines you find.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -570,7 +570,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'nine-mens-morris',
       name: 'Nine Men\'s Morris',
-      description: 'Nine Men\'s Morris (description to come).',
+      description: 'The old mill game: place nine pieces, slide them along the lines and make rows of three to remove the other side\'s pieces.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -583,7 +583,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'nonogram',
       name: 'Nonogram',
-      description: 'Nonogram (description to come).',
+      description: 'Use the number clues beside each row and above each column to fill in the right cells and reveal a hidden picture.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -596,7 +596,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'number-merge',
       name: 'Number Merge',
-      description: 'Number Merge (description to come).',
+      description: 'Slide numbered tiles around a grid so equal numbers merge and double, and build up to the target tile before the grid fills.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -609,7 +609,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'number-tiles',
       name: 'Number Tiles',
-      description: 'Number Tiles (description to come).',
+      description: 'Lay runs and groups of numbered tiles against one to three computers, rebuilding the sets on the table to fit your own, until someone empties their rack.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -622,7 +622,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'peg-solitaire',
       name: 'Peg Solitaire',
-      description: 'Peg Solitaire (description to come).',
+      description: 'Jump pegs over one another on a cross-shaped board until a single peg is left.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -635,7 +635,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'property-trade',
       name: 'Property Trade',
-      description: 'Property Trade (description to come).',
+      description: 'Roll round a ring of West African streets against one to three computers, buying, building houses and towers, and collecting rent in cowries until one player is left or the richest wins.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -648,7 +648,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'reversi',
       name: 'Reversi',
-      description: 'Reversi (description to come).',
+      description: 'Place discs to trap lines of the other colour and turn them over; whoever has more discs when neither side can move wins.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -661,7 +661,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'rummy',
       name: 'Rummy',
-      description: 'Rummy (description to come).',
+      description: 'Draw, lay down sets and runs, add to melds on the table and discard, racing a computer or a friend to empty your hand and reach the target score.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -674,7 +674,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'sliding-puzzle',
       name: 'Sliding Puzzle',
-      description: 'Sliding Puzzle (description to come).',
+      description: 'Slide numbered or picture tiles through one empty gap until they are back in order.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -687,7 +687,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'snakes-ladders',
       name: 'Snakes and Ladders',
-      description: 'Snakes and Ladders (description to come).',
+      description: 'Race your token up a hundred numbered squares, climbing ladders and sliding down snakes, against up to three computer players.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -700,7 +700,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'solitaire',
       name: 'Solitaire',
-      description: 'Solitaire (description to come).',
+      description: 'Classic seven-column patience: build the foundations up by suit from ace to king, stacking the columns down in alternating colours, on a deal that can always be won.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -713,7 +713,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'spades',
       name: 'Spades',
-      description: 'Spades (description to come).',
+      description: 'Bid your tricks with a computer partner, follow suit and trump with spades to reach the target score before the other pair.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -726,7 +726,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'spider-solitaire',
       name: 'Spider Solitaire',
-      description: 'Spider Solitaire (description to come).',
+      description: 'Two packs, ten columns, eight runs to build: stack cards down from king to ace in one suit and clear the table, with one, two or four suits by level and a deal that can always be won.',
       version: '1.0.0',
       category: 'card',
       status: 'published',
@@ -739,7 +739,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'tangram',
       name: 'Tangram',
-      description: 'Tangram (description to come).',
+      description: 'Fill a silhouette with the seven classic pieces: two large triangles, a medium one, two small ones, a square and a parallelogram.',
       version: '1.0.0',
       category: 'puzzle',
       status: 'published',
@@ -752,7 +752,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'tic-tac-toe',
       name: 'Tic-Tac-Toe',
-      description: 'Tic-Tac-Toe (description to come).',
+      description: 'Take turns marking a 3 by 3 grid and line up three of your crosses before the computer lines up its rings.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
@@ -765,7 +765,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'unscramble',
       name: 'Unscramble',
-      description: 'Unscramble (description to come).',
+      description: 'Put jumbled letters back in order to find each hidden word before the round\'s clock runs out.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -778,7 +778,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'word-grid',
       name: 'Word Grid',
-      description: 'Word Grid (description to come).',
+      description: 'Lay letter tiles on a crossword board, hit the tinted squares and outscore the computer word by word.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -791,7 +791,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'word-ladder',
       name: 'Word Ladder',
-      description: 'Word Ladder (description to come).',
+      description: 'Climb from one word to another by changing a single letter at a time, through real words only.',
       version: '1.0.0',
       category: 'word',
       status: 'published',
@@ -804,7 +804,7 @@ export const CATALOG: CatalogEntry[] = [
     game: {
       slug: 'xiangqi',
       name: 'Xiangqi',
-      description: 'Xiangqi (description to come).',
+      description: 'The classic game of generals across the river: cannons jump, horses can be blocked, and you trap the other general inside its palace.',
       version: '1.0.0',
       category: 'strategy',
       status: 'published',
