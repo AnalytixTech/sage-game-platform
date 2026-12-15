@@ -6,7 +6,7 @@ import { LudoView } from '../games/LudoView';
 export const ludo = definePlugin({
   rules: ludoRules,
   title: 'Ludo',
-  instructions: 'Rules to come.',
+  instructions: 'Roll the die and move a token that many squares round the board; a six brings a token out of your yard. Land on a rival to send it home, and be first to get all four tokens to the centre.',
   View: LudoView,
 });
 
