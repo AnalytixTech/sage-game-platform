@@ -6,7 +6,7 @@ import { ChessView } from '../games/chess';
 export const chess = definePlugin({
   rules: chessRules,
   title: 'Chess',
-  instructions: 'Rules to come.',
+  instructions: 'Tap a piece, then the square it moves to. Checkmate the other king to win: attack it so it has no safe square and no way to block or take the attacker.',
   View: ChessView,
 });
 

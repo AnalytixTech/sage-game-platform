@@ -6,7 +6,7 @@ import { XiangqiView } from '../games/XiangqiView';
 export const xiangqi = definePlugin({
   rules: xiangqiRules,
   title: 'Xiangqi',
-  instructions: 'Rules to come.',
+  instructions: 'Tap a piece, then the point it moves to. Trap the other general so it can’t escape, or leave the other side with no legal move.',
   View: XiangqiView,
 });
 
