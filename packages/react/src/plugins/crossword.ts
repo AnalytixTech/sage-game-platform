@@ -6,7 +6,7 @@ import { CrosswordView } from '../games/crossword';
 export const crossword = definePlugin({
   rules: crosswordRules,
   title: 'Crossword',
-  instructions: 'Rules to come.',
+  instructions: 'Fill the grid with the answers to the clues, across and down. Tap a square and type; Check and Reveal help when you are stuck.',
   View: CrosswordView,
 });
 

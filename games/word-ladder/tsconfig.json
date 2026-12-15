@@ -11,6 +11,12 @@
     },
     {
       "path": "../../packages/engine"
+    },
+    {
+      "path": "../crossword"
+    },
+    {
+      "path": "../word-rush"
     }
   ],
   "include": [

@@ -1,13 +1,13 @@
 {
   "name": "Cryptogram",
-  "description": "Cryptogram (description to come).",
-  "blurb": "Cryptogram (blurb to come).",
+  "description": "Crack a secret alphabet, one letter at a time, to read an old proverb.",
+  "blurb": "Break the code, read the proverb.",
   "category": "word",
   "portalCategory": "Word",
-  "glyph": "🎮",
+  "glyph": "🔐",
   "color": "#f59e0b",
-  "shade": "#334155",
-  "accentDark": "#f59e0b",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "shade": "#78350f",
+  "accentDark": "#fbbf24",
+  "accentLight": "#b45309",
+  "art": "<path d=\"M10 22h10M27 22h10M44 22h10M10 44h10M27 44h10M44 44h10\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M12 16l3-8 3 8M29 8v8h6M50 8l-4 8M46 8l4 8\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M15 50v6M32 50v6M49 50v6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M15 26v14M32 26v14M49 26v14\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-dasharray=\"2 4\" fill=\"none\"/>"
 }

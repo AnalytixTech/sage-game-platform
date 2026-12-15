@@ -6,7 +6,7 @@ import { WordLadderView } from '../games/WordLadderView';
 export const wordLadder = definePlugin({
   rules: wordLadderRules,
   title: 'Word Ladder',
-  instructions: 'Rules to come.',
+  instructions: 'Climb from the start word to the target, changing one letter at a time. Every rung must be a real word.',
   View: WordLadderView,
 });
 
