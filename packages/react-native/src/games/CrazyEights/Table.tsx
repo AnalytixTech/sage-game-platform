@@ -1,12 +1,13 @@
 /**
  * Pieces of a card table for React Native, shared by the modern card games of this set (Crazy
- * Eights, Hearts, Spades, Rummy): a hand that fits its width, another player's seat, a suit picker.
+ * Eights, Hearts, Spades, Rummy): a hand that fits its width, another player’s seat, a suit picker
+ * and a trick.
  */
 import React, { ReactNode } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import type { CardSuit } from '@sagegames/engine';
 import { alpha, SageTheme } from '@sagegames/react-headless';
-import { typeStyle } from '../../ui/primitives';
+import { Pop, typeStyle } from '../../ui/primitives';
 import { CARD_ASPECT, PlayingCard, SUIT_SYMBOLS } from '../Cards';
 
 const MIN_SHOW = 0.42;
@@ -141,6 +142,61 @@ export function SuitMark({ suit, size = 16 }: { suit: CardSuit; size?: number })
   return (
     <View style={{ width: size + 6, height: size + 6, borderRadius: size, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: size, color: suit === 'H' || suit === 'D' ? '#c8102e' : '#111827' }}>{SUIT_SYMBOLS[suit]}</Text>
+    </View>
+  );
+}
+
+/** One card of a trick: who played it (0 you, then clockwise round the table) and the card. */
+export interface TrickCard {
+  by: number;
+  card: number;
+}
+
+/**
+ * The cards of a trick in the middle of a four-seat table: you at the bottom, then the seats
+ * clockwise (left, top, right). `center` shows while the trick is empty.
+ */
+export function TrickArea({
+  trick,
+  cardW,
+  theme,
+  seatName,
+  cardName,
+  winner,
+  testID,
+  label,
+  center,
+}: {
+  trick: readonly TrickCard[];
+  cardW: number;
+  theme: SageTheme;
+  seatName: (seat: number) => string;
+  cardName: (card: number) => string;
+  winner?: number | null;
+  testID?: string;
+  label: string;
+  center?: ReactNode;
+}) {
+  const cardH = Math.round(cardW * CARD_ASPECT);
+  const w = Math.round(cardW * 3.2);
+  const h = Math.round(cardH * 2.3);
+  const place = (seat: number): ViewStyle => {
+    if (seat === 0) return { left: (w - cardW) / 2, bottom: 0 };
+    if (seat === 2) return { left: (w - cardW) / 2, top: 0 };
+    if (seat === 1) return { left: 0, top: (h - cardH) / 2 };
+    return { right: 0, top: (h - cardH) / 2 };
+  };
+  const spoken = trick.map((p) => `${seatName(p.by)}: ${cardName(p.card)}`).join(', ');
+  return (
+    <View testID={testID} accessible accessibilityLabel={spoken ? `${label}: ${spoken}` : label} style={{ width: w, height: h }}>
+      {!trick.length && center ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>{center}</View> : null}
+      {trick.map((p) => (
+        <View key={p.card} style={[{ position: 'absolute', zIndex: 1 }, place(p.by)]}>
+          <Pop trigger={p.card}>
+            <PlayingCard card={p.card} width={cardW} theme={theme} highlight={winner === p.by} label={`${seatName(p.by)}: ${cardName(p.card)}`} testID={testID ? `${testID}-${p.card}` : undefined} />
+          </Pop>
+        </View>
+      ))}
     </View>
   );
 }
