@@ -6,7 +6,7 @@ import { DotsBoxesView } from '../games/DotsBoxesView';
 export const dotsBoxes = definePlugin({
   rules: dotsBoxesRules,
   title: 'Dots and Boxes',
-  instructions: 'Rules to come.',
+  instructions: 'Take turns drawing a line between two dots. Draw the fourth side of a box to claim it and go again; most boxes wins.',
   View: DotsBoxesView,
 });
 
