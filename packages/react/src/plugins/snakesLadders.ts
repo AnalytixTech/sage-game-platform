@@ -6,7 +6,7 @@ import { SnakesLaddersView } from '../games/snakesLadders';
 export const snakesLadders = definePlugin({
   rules: snakesLaddersRules,
   title: 'Snakes and Ladders',
-  instructions: 'Rules to come.',
+  instructions: 'Roll the die to move your token along the numbered squares: a ladder’s foot carries you up, a snake’s head sends you down. First to reach square 100 wins.',
   View: SnakesLaddersView,
 });
 
