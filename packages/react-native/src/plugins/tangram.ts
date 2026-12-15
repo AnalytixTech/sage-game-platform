@@ -6,7 +6,9 @@ import { TangramView } from '../games/TangramView';
 export const tangram = definePlugin({
   rules: tangramRules,
   title: 'Tangram',
-  instructions: 'Rules to come.',
+  instructions:
+    'Fill the dark outline with all seven pieces. Drag a piece from the tray onto the board; it snaps into line when you let go. Tap a piece to pick it, then turn it by 45° or flip it with the buttons. Drag a piece back to the tray to put it away.',
+  input: 'drag',
   View: TangramView,
 });
 
