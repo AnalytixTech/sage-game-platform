@@ -1,13 +1,13 @@
 {
   "name": "Backgammon",
-  "description": "Backgammon (description to come).",
-  "blurb": "Backgammon (blurb to come).",
+  "description": "Race your fifteen checkers round the board and bear them off first, hitting lone rival checkers and building closed points to block them.",
+  "blurb": "Roll, race, hit and bear off",
   "category": "strategy",
   "portalCategory": "Board games",
-  "glyph": "🎮",
-  "color": "#14b8a6",
-  "shade": "#334155",
-  "accentDark": "#14b8a6",
-  "accentLight": "#334155",
-  "art": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+  "glyph": "🎲",
+  "color": "#0f766e",
+  "shade": "#134e4a",
+  "accentDark": "#2dd4bf",
+  "accentLight": "#0f766e",
+  "art": "<path d=\"M8 10l5 20 5-20M23 10l5 20 5-20M8 54l5-20 5 20M23 54l5-20 5 20\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M38 8v48\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"50\" cy=\"16\" r=\"6\" fill=\"#ffffff\"/><circle cx=\"50\" cy=\"32\" r=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" fill=\"none\"/><circle cx=\"50\" cy=\"48\" r=\"6\" fill=\"#ffffff\"/>"
 }

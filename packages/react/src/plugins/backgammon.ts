@@ -6,7 +6,7 @@ import { BackgammonView } from '../games/backgammon';
 export const backgammon = definePlugin({
   rules: backgammonRules,
   title: 'Backgammon',
-  instructions: 'Rules to come.',
+  instructions: 'Roll two dice and move your checkers round the board into your home, hitting lone rival checkers on the way. Bear all fifteen off first to win.',
   View: BackgammonView,
 });
 
