@@ -6,7 +6,7 @@ import { MahjongSolitaireView } from '../games/MahjongSolitaireView';
 export const mahjongSolitaire = definePlugin({
   rules: mahjongSolitaireRules,
   title: 'Mahjong Solitaire',
-  instructions: 'Rules to come.',
+  instructions: 'Tap two free tiles with the same picture to take them off the table. A tile is free when nothing covers it and its left or right side is open; clear the whole table to win.',
   View: MahjongSolitaireView,
 });
 
