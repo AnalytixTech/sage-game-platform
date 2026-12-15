@@ -222,8 +222,9 @@ describe('word grid: the computer', () => {
         s = next;
       }
       expect(s.over).toBe(true);
-      // Hard looks at up to about 1.4 million steps; a few hundred ms is the aim.
-      expect(slowest).toBeLessThan(level === 'hard' ? 1500 : 1000);
+      // Hard looks at up to about 1.4 million steps; a few hundred ms is the aim on a quiet machine.
+      // The bound is loose so a busy parallel test run doesn't make it flaky.
+      expect(slowest).toBeLessThan(level === 'hard' ? 4000 : 3000);
     }
   });
 
