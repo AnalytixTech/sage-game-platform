@@ -6,7 +6,7 @@ import { DominoesView } from '../games/dominoes';
 export const dominoes = definePlugin({
   rules: dominoesRules,
   title: 'Dominoes',
-  instructions: 'Rules to come.',
+  instructions: 'Play a tile that matches an open end of the line; draw or pass when nothing fits. Empty your hand first to score the pips the computer is left holding.',
   View: DominoesView,
 });
 
