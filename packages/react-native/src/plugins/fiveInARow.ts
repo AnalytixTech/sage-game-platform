@@ -6,7 +6,7 @@ import { FiveInARowView } from '../games/FiveInARowView';
 export const fiveInARow = definePlugin({
   rules: fiveInARowRules,
   title: 'Five in a Row',
-  instructions: 'Rules to come.',
+  instructions: 'Take turns placing stones where the lines cross. The first to make an unbroken line of five across, down or diagonally wins.',
   View: FiveInARowView,
 });
 
