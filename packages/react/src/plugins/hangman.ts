@@ -6,7 +6,7 @@ import { HangmanView } from '../games/hangman';
 export const hangman = definePlugin({
   rules: hangmanRules,
   title: 'Hangman',
-  instructions: 'Rules to come.',
+  instructions: 'Guess the hidden word one letter at a time. Each wrong letter dims the lantern, so find the word before its light goes out.',
   View: HangmanView,
 });
 
