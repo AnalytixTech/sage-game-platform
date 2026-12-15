@@ -25,7 +25,8 @@ export interface PatienceTableProps {
   width: number;
   maxHeight: number;
   disabled: boolean;
-  moving: PatienceMoving | null;
+  /** The cards that just arrived, to fade in: one move, or several at once (a deal). */
+  moving: PatienceMoving | PatienceMoving[] | null;
   hint: { from: number; index: number; to: number } | null;
   testID: string;
   onLayout?: React.ComponentProps<typeof View>['onLayout'];
@@ -65,13 +66,15 @@ export function PatienceTableView({ table, pick, theme, accent, width, maxHeight
   const fans = new Map(table.rows.map((p) => [p.id, fan(p)]));
   const rowsH = Math.max(cardH, ...[...fans.values()].map((f) => f.height));
   const sel = pick.sel;
+  const moves = !moving ? [] : Array.isArray(moving) ? moving : [moving];
 
   const renderCard = (pile: PatiencePile, i: number, left: number, top: number) => {
     const card = pile.cards[i];
     const lifted = !!sel && sel.pile === pile.id && i >= sel.index;
     const hinted = !!hint && ((hint.from === pile.id && i >= hint.index) || (hint.to === pile.id && i === pile.cards.length - 1));
     const target = !!sel && pick.targets.has(pile.id) && i === pile.cards.length - 1;
-    const arrived = !!moving && moving.to === pile.id && i >= pile.cards.length - moving.count;
+    const came = moves.find((m) => m.to === pile.id);
+    const arrived = !!came && i >= pile.cards.length - came.count;
     const face = (
       <PlayingCard
         card={card}
@@ -89,7 +92,7 @@ export function PatienceTableView({ table, pick, theme, accent, width, maxHeight
     return (
       <View key={i} style={{ position: 'absolute', left, top, zIndex: i + 1 }}>
         {arrived ? (
-          <FadeSlide trigger={moving!.key} from={pile.kind === 'foundation' ? 'bottom' : 'top'} distance={Math.round(cardH * 0.4)}>
+          <FadeSlide trigger={came!.key} from={pile.kind === 'foundation' ? 'bottom' : 'top'} distance={Math.round(cardH * 0.4)}>
             {face}
           </FadeSlide>
         ) : (

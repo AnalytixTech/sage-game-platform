@@ -33,7 +33,8 @@ export interface PatienceTableProps {
   /** Height the whole table may take before columns squeeze their cards closer. */
   maxHeight: number;
   disabled: boolean;
-  moving: PatienceMoving | null;
+  /** The cards that just arrived, to slide in: one move, or several at once (a deal). */
+  moving: PatienceMoving | PatienceMoving[] | null;
   hint: PatienceHintMark | null;
   /** Show where the keyboard cursor is. */
   showFocus: boolean;
@@ -97,31 +98,37 @@ export function PatienceTableView({ table, pick, rules, theme, accent, width, ma
   const rowsH = Math.max(cardH, ...[...fans.values()].map((f) => f.height));
   const height = topH + rowsH;
 
-  // Slide the cards that just arrived from the pile they left.
-  const movingKey = moving?.key ?? null;
+  // Slide the cards that just arrived from the pile they left (a deal moves one card to each column).
+  const moves = !moving ? [] : Array.isArray(moving) ? moving : [moving];
+  const movingKey = moves.length ? moves[0].key : null;
   useLayoutEffect(() => {
-    if (!moving || motion.reduced || !root.current) return;
+    if (!moves.length || motion.reduced || !root.current) return;
     if (dropped.current) {
       dropped.current = false;
       return;
     }
     const box = root.current;
-    const src = box.querySelector(`[data-slot="${moving.from}"]`) as HTMLElement | null;
-    const dest = box.querySelector(`[data-slot="${moving.to}"]`) as HTMLElement | null;
-    if (!src || !dest) return;
-    const cards = Array.from(dest.querySelectorAll('[data-index]')) as HTMLElement[];
-    const arrived = cards.slice(-moving.count);
-    const s = src.getBoundingClientRect();
-    const srcCards = src.querySelectorAll('[data-index]');
-    const anchor = srcCards.length ? (srcCards[srcCards.length - 1] as HTMLElement).getBoundingClientRect() : s;
-    arrived.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
-      const dx = anchor.left - r.left;
-      const dy = anchor.top + (srcCards.length ? cardH * 0.27 : 0) + i * cardH * 0.2 - r.top;
-      el.animate?.([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 50 }, { transform: 'translate(0, 0)', zIndex: 50 }], {
-        duration: Math.max(1, motion.ms('base')),
-        easing: 'cubic-bezier(.25,.8,.3,1)',
-        fill: 'backwards',
+    moves.forEach((m, k) => {
+      const src = box.querySelector(`[data-slot="${m.from}"]`) as HTMLElement | null;
+      const dest = box.querySelector(`[data-slot="${m.to}"]`) as HTMLElement | null;
+      if (!src || !dest) return;
+      const cards = Array.from(dest.querySelectorAll('[data-index]')) as HTMLElement[];
+      const arrived = cards.slice(-m.count);
+      const s = src.getBoundingClientRect();
+      const srcCards = src.querySelectorAll('[data-index]');
+      const anchor = srcCards.length ? (srcCards[srcCards.length - 1] as HTMLElement).getBoundingClientRect() : s;
+      // A deal comes off the top of the stock, not from below a fanned card.
+      const fanned = srcCards.length > 0 && moves.length === 1;
+      arrived.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const dx = anchor.left - r.left;
+        const dy = anchor.top + (fanned ? cardH * 0.27 : 0) + i * cardH * 0.2 - r.top;
+        el.animate?.([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 50 }, { transform: 'translate(0, 0)', zIndex: 50 }], {
+          duration: Math.max(1, motion.ms('base')),
+          delay: k * Math.round(motion.ms('base') * 0.15),
+          easing: 'cubic-bezier(.25,.8,.3,1)',
+          fill: 'backwards',
+        });
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

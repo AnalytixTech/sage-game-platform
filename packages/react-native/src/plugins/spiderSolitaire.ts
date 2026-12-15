@@ -6,7 +6,7 @@ import { SpiderSolitaireView } from '../games/SpiderSolitaireView';
 export const spiderSolitaire = definePlugin({
   rules: spiderSolitaireRules,
   title: 'Spider Solitaire',
-  instructions: 'Rules to come.',
+  instructions: 'Build eight runs of one suit from king down to ace to clear the table. Put any card on one a rank higher; cards of one suit in order move together. Tap a card, then where it goes, and tap the stock to deal a card onto every column.',
   View: SpiderSolitaireView,
 });
 
