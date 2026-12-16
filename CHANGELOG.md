@@ -2,7 +2,7 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
-## Unreleased (SDK)
+## 2.6.0
 
 Additive: a game started without the new options plays exactly as before, and saved games and replays are unchanged.
 
