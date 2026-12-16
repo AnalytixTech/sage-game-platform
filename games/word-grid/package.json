@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-word-grid",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Word Grid Game Module for SageGame Platform",
   "repository": {
     "type": "git",
@@ -24,9 +24,9 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.5.0",
-    "@sagegames/types": "2.5.0",
-    "@sagegames/game-word-rush": "2.5.0"
+    "@sagegames/engine": "2.6.0",
+    "@sagegames/types": "2.6.0",
+    "@sagegames/game-word-rush": "2.6.0"
   },
   "files": [
     "dist"
