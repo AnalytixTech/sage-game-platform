@@ -22,7 +22,7 @@ const withHoles = (you: number[], cpu: number[], extra: Partial<Tsoro4State> = {
 
 describe('tsoro: setup', () => {
   it('defaults to medium and rejects other levels', () => {
-    expect(rules.parseConfig({})).toEqual({ level: 'medium' });
+    expect(rules.parseConfig({})).toEqual({ level: 'medium', relay: true, singlesLast: true });
     expect(() => rules.parseConfig({ level: 'expert' })).toThrow();
   });
 

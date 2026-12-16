@@ -41,6 +41,18 @@ export type GameEvent =
   // Whot
   | { kind: 'cardsPicked'; cards: number }
   | { kind: 'lastCard'; player: number }
+  // Shared by the modern set (board, dice, cards, word and number games)
+  | { kind: 'scored'; points: number }
+  | { kind: 'pointsLost'; points: number }
+  | { kind: 'diceRolled'; dice: number[] }
+  | { kind: 'check' }
+  | { kind: 'passed'; by: 'you' | 'cpu' }
+  | { kind: 'trickWon'; by: 'you' | 'cpu' | 'partner' }
+  | { kind: 'trickLost' }
+  | { kind: 'goodGuess' }
+  | { kind: 'badGuess' }
+  | { kind: 'cleared'; cells: number[] }
+  | { kind: 'solved' }
   // Any game
   | { kind: 'complete' };
 
@@ -159,6 +171,17 @@ export const FEEDBACK_FOR: Record<GameEvent['kind'], FeedbackKind> = {
   crowned: 'success',
   cardsPicked: 'warning',
   lastCard: 'warning',
+  scored: 'success',
+  pointsLost: 'warning',
+  diceRolled: 'tap',
+  check: 'warning',
+  passed: 'tap',
+  trickWon: 'success',
+  trickLost: 'warning',
+  goodGuess: 'success',
+  badGuess: 'error',
+  cleared: 'success',
+  solved: 'celebrate',
   complete: 'celebrate',
 };
 
@@ -178,6 +201,7 @@ export function gameSoundFor(events: GameEvent[]): GameSound | null {
   if (events.some((e) => e.kind === 'crowned')) return 'crown';
   if (events.some((e) => e.kind === 'seedsCaptured' || e.kind === 'seedsLost' || e.kind === 'piecesCaptured' || e.kind === 'piecesLost')) return 'capture';
   if (events.some((e) => e.kind === 'cardsPicked')) return 'deal';
+  if (events.some((e) => e.kind === 'trickWon' || e.kind === 'trickLost')) return 'card';
   return null;
 }
 

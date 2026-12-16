@@ -57,6 +57,8 @@ export interface TenantsTable {
   webhook_secret: string | null;
   /** IANA zone for calendar leaderboard periods (today, this week, this month). */
   time_zone: Generated<string>;
+  /** The app's own web address for Challenge a friend links ({challengeId} is filled in). */
+  challenge_url: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

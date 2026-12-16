@@ -1,0 +1,13 @@
+{
+  "name": "FreeCell",
+  "description": "Every card is dealt face up: use four free cells and empty columns to untangle eight columns and build each suit from ace to king, on a deal that can always be won.",
+  "blurb": "All cards face up, four free cells, one way home.",
+  "category": "card",
+  "portalCategory": "Cards",
+  "glyph": "♣️",
+  "color": "#f43f5e",
+  "shade": "#334155",
+  "accentDark": "#f43f5e",
+  "accentLight": "#334155",
+  "art": "<rect x=\"6\" y=\"8\" width=\"11\" height=\"15\" rx=\"2.5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"20\" y=\"8\" width=\"11\" height=\"15\" rx=\"2.5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"34\" y=\"8\" width=\"11\" height=\"15\" rx=\"2.5\" fill=\"#ffffff\"/><rect x=\"48\" y=\"8\" width=\"11\" height=\"15\" rx=\"2.5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14 32h20M14 39h20\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"14\" y=\"46\" width=\"20\" height=\"12\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M44 36v20M38 50l6 6 6-6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

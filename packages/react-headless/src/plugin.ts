@@ -20,7 +20,14 @@ export interface GameOption {
   /** The config key the choice sets, as the game's rules read it (for example `level`). */
   key: string;
   label: string;
-  choices: ReadonlyArray<{ value: string | number; label: string }>;
+  choices: ReadonlyArray<{ value: string | number | boolean; label: string }>;
+  /** 'switch' for a rule the player turns on or off (see RulesOption.kind). */
+  kind?: 'choice' | 'switch';
+}
+
+/** True when the option is an on/off rule switch rather than a list of choices. */
+export function isSwitchOption(option: GameOption): boolean {
+  return option.kind === 'switch' || (option.choices.length === 2 && option.choices.every((c) => typeof c.value === 'boolean'));
 }
 
 /**
@@ -65,24 +72,39 @@ export const LEVEL_OPTION: GameOption = {
 
 /**
  * The choices to show on the intro card. Every game played against the computer shows its level
- * by default; `gameOptions: true` shows all of a game's choices (rule set, board size…), and
+ * and its rule switches by default; `gameOptions: true` shows all of a game's choices (rule set, board size…), and
  * `false` shows none. Choices need a way to ask for a new session (`getSession`).
  */
 export function introChoices(plugin: GamePlugin | undefined, gameOptions: boolean | undefined, canPick: boolean): ReadonlyArray<GameOption> | undefined {
   if (!plugin?.options?.length || !canPick || gameOptions === false) return undefined;
-  const list = gameOptions ? plugin.options : plugin.options.filter((o) => o.key === 'level');
+  // By default a game shows its level and its rule switches; true adds every other choice.
+  const list = gameOptions ? plugin.options : plugin.options.filter((o) => o.key === 'level' || isSwitchOption(o));
   return list.length ? list : undefined;
 }
 
 /**
  * The value of each option in a parsed config, or the first choice where the config holds none of them.
  */
-export function chosenOptions(options: ReadonlyArray<GameOption>, config: Record<string, unknown> | undefined): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
+export function chosenOptions(options: ReadonlyArray<GameOption>, config: Record<string, unknown> | undefined): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
   for (const o of options) {
     const v = config?.[o.key];
     const match = o.choices.find((ch) => ch.value === v);
     out[o.key] = match ? match.value : o.choices[0].value;
+  }
+  return out;
+}
+
+/**
+ * The rule switches a config sets away from their usual position, for showing the rules of a game
+ * someone else set up (Play a friend, a challenge). Empty when every switch is as usual.
+ */
+export function changedRules(plugin: GamePlugin | undefined, config: Record<string, unknown> | undefined): Array<{ option: GameOption; on: boolean }> {
+  const out: Array<{ option: GameOption; on: boolean }> = [];
+  for (const o of plugin?.options ?? []) {
+    if (!isSwitchOption(o)) continue;
+    const v = config?.[o.key];
+    if (typeof v === 'boolean' && v !== o.choices[0].value) out.push({ option: o, on: v });
   }
   return out;
 }

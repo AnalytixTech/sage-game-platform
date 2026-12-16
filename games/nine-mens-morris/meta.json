@@ -1,0 +1,13 @@
+{
+  "name": "Nine Men's Morris",
+  "description": "The old mill game: place nine pieces, slide them along the lines and make rows of three to remove the other side's pieces.",
+  "blurb": "Make mills, remove pieces, fly with three.",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🔘",
+  "color": "#0ea5e9",
+  "shade": "#075985",
+  "accentDark": "#38bdf8",
+  "accentLight": "#0369a1",
+  "art": "<rect x=\"8\" y=\"8\" width=\"48\" height=\"48\" rx=\"2\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"18\" y=\"18\" width=\"28\" height=\"28\" rx=\"2\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"27\" y=\"27\" width=\"10\" height=\"10\" rx=\"1\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M8 32h19M37 32h19M32 37v19\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"#ffffff\"/><circle cx=\"32\" cy=\"8\" r=\"5\" fill=\"#ffffff\"/><circle cx=\"56\" cy=\"8\" r=\"5\" fill=\"#ffffff\"/><path d=\"M32 13v14\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/>"
+}

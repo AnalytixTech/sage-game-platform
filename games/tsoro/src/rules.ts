@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const TSORO4_GAME_ID = 'game_tsoro_001';
 
@@ -23,6 +23,9 @@ export const TSORO4_GAME_ID = 'game_tsoro_001';
  *  - in an empty hole: your turn ends.
  * A side with no seeds left loses. After 100 of your moves, whoever has more seeds wins.
  * The player always goes first.
+ *
+ * Two rules can be switched off before the game: relaying (the turn then ends where the last seed
+ * lands, after any capture there) and "singles last" (a single seed may then be moved at any time).
  */
 
 export type Tsoro4Level = 'easy' | 'medium' | 'hard';
@@ -49,6 +52,16 @@ export function tsoro4Opposite(side: 0 | 1, hole: number): [number, number] {
 
 export interface Tsoro4Config {
   level: Tsoro4Level;
+  /** Keep sowing from an occupied hole the last seed lands in (on by default). */
+  relay: boolean;
+  /** A single seed may be moved only when no hole holds two (on by default). */
+  singlesLast: boolean;
+}
+
+/** The rules switched on or off before the game; a missing one is on. */
+export interface Tsoro4Rules {
+  relay?: boolean;
+  singlesLast?: boolean;
 }
 
 export interface Tsoro4Played {
@@ -62,6 +75,10 @@ export interface Tsoro4Played {
 
 export interface Tsoro4State {
   level: Tsoro4Level;
+  /** The "relay" switch; read as on when missing. */
+  relay?: boolean;
+  /** The "singles last" switch; read as on when missing. */
+  singlesLast?: boolean;
   seed: string;
   /** Seeds in each hole: [your loop, computer's loop]. */
   holes: [number[], number[]];
@@ -104,8 +121,11 @@ const SPEED_BONUS = 400;
 
 const sum = (a: readonly number[]) => a.reduce((n, x) => n + x, 0);
 
+/** The rules of a game in progress. */
+export const tsoro4Switches = (state: Pick<Tsoro4State, 'relay' | 'singlesLast'>): Tsoro4Rules => ({ relay: state.relay !== false, singlesLast: state.singlesLast !== false });
+
 /** Holes `side` may sow from. */
-export function tsoro4Moves(holes: readonly (readonly number[])[], side: 0 | 1): number[] {
+export function tsoro4Moves(holes: readonly (readonly number[])[], side: 0 | 1, rules: Tsoro4Rules = {}): number[] {
   const mine = holes[side];
   const big: number[] = [];
   const single: number[] = [];
@@ -113,6 +133,7 @@ export function tsoro4Moves(holes: readonly (readonly number[])[], side: 0 | 1):
     if (mine[i] >= 2) big.push(i);
     else if (mine[i] === 1) single.push(i);
   }
+  if (rules.singlesLast === false) return [...big, ...single].sort((a, b) => a - b);
   return big.length ? big : single;
 }
 
@@ -124,7 +145,7 @@ export interface Tsoro4Sowing {
 }
 
 /** Sow from `hole` for `side`, relaying and capturing as the rules say. */
-export function sowTsoro4(holes: readonly (readonly number[])[], side: 0 | 1, hole: number): Tsoro4Sowing {
+export function sowTsoro4(holes: readonly (readonly number[])[], side: 0 | 1, hole: number, rules: Tsoro4Rules = {}): Tsoro4Sowing {
   const next: [number[], number[]] = [holes[0].slice(), holes[1].slice()];
   const mine = next[side];
   const theirs = next[1 - side];
@@ -149,6 +170,7 @@ export function sowTsoro4(holes: readonly (readonly number[])[], side: 0 | 1, ho
         return { holes: next, captured, from: [inner, outer] };
       }
     }
+    if (rules.relay === false) break;
   }
   return { holes: next, captured: 0, from: [] };
 }
@@ -160,20 +182,21 @@ const WIN_VALUE = 100_000;
 interface SearchCtx {
   nodes: number;
   budget: number;
+  rules: Tsoro4Rules;
 }
 
 /** Seeds on `side`'s rows less the opponent's, and a little for full inner holes that guard against capture. */
-function evaluate(holes: readonly (readonly number[])[], side: 0 | 1): number {
+function evaluate(holes: readonly (readonly number[])[], side: 0 | 1, rules: Tsoro4Rules): number {
   const other = (1 - side) as 0 | 1;
-  return (sum(holes[side]) - sum(holes[other])) * 10 + tsoro4Moves(holes, side).length - tsoro4Moves(holes, other).length;
+  return (sum(holes[side]) - sum(holes[other])) * 10 + tsoro4Moves(holes, side, rules).length - tsoro4Moves(holes, other, rules).length;
 }
 
 function negamax(holes: [number[], number[]], side: 0 | 1, depth: number, alpha: number, beta: number, ply: number, ctx: SearchCtx): number {
   ctx.nodes++;
-  const moves = tsoro4Moves(holes, side);
+  const moves = tsoro4Moves(holes, side, ctx.rules);
   if (moves.length === 0) return -WIN_VALUE + ply;
-  if (depth <= 0 || ctx.nodes >= ctx.budget) return evaluate(holes, side);
-  const sown = moves.map((h) => sowTsoro4(holes, side, h));
+  if (depth <= 0 || ctx.nodes >= ctx.budget) return evaluate(holes, side, ctx.rules);
+  const sown = moves.map((h) => sowTsoro4(holes, side, h, ctx.rules));
   // Captures first, so the search cuts off sooner.
   sown.sort((a, b) => b.captured - a.captured);
   let value = -Infinity;
@@ -187,13 +210,13 @@ function negamax(holes: [number[], number[]], side: 0 | 1, depth: number, alpha:
 }
 
 /** The computer's move. Deterministic for a seed and ply, so the server's replay matches. */
-export function chooseTsoro4Hole(holes: [number[], number[]], level: Tsoro4Level, seed: string, plies: number): number {
+export function chooseTsoro4Hole(holes: [number[], number[]], level: Tsoro4Level, seed: string, plies: number, rules: Tsoro4Rules = {}): number {
   const rng = createRng(`${seed}|${plies}`).fork('tsoro-cpu');
-  const moves = rng.shuffle(tsoro4Moves(holes, 1));
+  const moves = rng.shuffle(tsoro4Moves(holes, 1, rules));
   if (moves.length <= 1) return moves[0];
   if (rng.int(10) < SLIP[level]) return moves[0];
-  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level] };
-  const sown = moves.map((h) => ({ h, s: sowTsoro4(holes, 1, h) })).sort((a, b) => b.s.captured - a.s.captured);
+  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level], rules };
+  const sown = moves.map((h) => ({ h, s: sowTsoro4(holes, 1, h, rules) })).sort((a, b) => b.s.captured - a.s.captured);
   let best = sown[0].h;
   let bestValue = -Infinity;
   for (const { h, s } of sown) {
@@ -209,7 +232,8 @@ export function chooseTsoro4Hole(holes: [number[], number[]], level: Tsoro4Level
 // ---------------------------------------------------------------- Game
 
 function ply(state: Tsoro4State, side: 0 | 1, hole: number): Tsoro4State {
-  const s = sowTsoro4(state.holes, side, hole);
+  const rules = tsoro4Switches(state);
+  const s = sowTsoro4(state.holes, side, hole, rules);
   const captured: [number, number] = side === 0 ? [state.captured[0] + s.captured, state.captured[1]] : [state.captured[0], state.captured[1] + s.captured];
   const next: Tsoro4State = {
     ...state,
@@ -219,7 +243,7 @@ function ply(state: Tsoro4State, side: 0 | 1, hole: number): Tsoro4State {
     lastMoves: [...state.lastMoves, { hole, by: side === 0 ? ('you' as const) : ('cpu' as const), captured: s.captured, from: s.from }].slice(-LOG_SIZE),
   };
   const other = (1 - side) as 0 | 1;
-  if (tsoro4Moves(s.holes, other).length === 0) return { ...next, over: true, outcome: side === 0 ? 'win' : 'loss', endReason: 'no_seeds' };
+  if (tsoro4Moves(s.holes, other, rules).length === 0) return { ...next, over: true, outcome: side === 0 ? 'win' : 'loss', endReason: 'no_seeds' };
   return next;
 }
 
@@ -232,16 +256,22 @@ function settle(state: Tsoro4State): Tsoro4State {
 export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsoro4Result> = {
   gameId: TSORO4_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
+  options: [LEVEL_RULES_OPTION, ruleSwitch('relay', 'Keep sowing from a full hole'), ruleSwitch('singlesLast', 'Single seeds only when no hole has two')],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium') };
+    return {
+      level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'),
+      relay: readBool(config, 'relay', true),
+      singlesLast: readBool(config, 'singlesLast', true),
+    };
   },
 
   init(seed, config) {
     return {
       level: config.level,
+      relay: config.relay,
+      singlesLast: config.singlesLast,
       seed,
       holes: [Array(TSORO4_LOOP).fill(TSORO4_START_SEEDS), Array(TSORO4_LOOP).fill(TSORO4_START_SEEDS)],
       captured: [0, 0],
@@ -265,11 +295,11 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
   reduce(state, action) {
     if (state.over) return state;
     const hole = action.payload.hole;
-    if (!tsoro4Moves(state.holes, 0).includes(hole)) return state;
+    if (!tsoro4Moves(state.holes, 0, tsoro4Switches(state)).includes(hole)) return state;
     let next = ply({ ...state, moves: state.moves + 1 }, 0, hole);
     if (next.over) return next;
     // The computer answers straight away, inside the same deterministic step.
-    next = ply(next, 1, chooseTsoro4Hole(next.holes, next.level, next.seed, next.plies));
+    next = ply(next, 1, chooseTsoro4Hole(next.holes, next.level, next.seed, next.plies, tsoro4Switches(next)));
     if (next.over) return next;
     return next.moves >= TSORO4_MAX_MOVES ? settle(next) : next;
   },
@@ -313,7 +343,7 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
     ply(state, action) {
       if (state.over) return null;
       const hole = action.payload.hole;
-      if (!tsoro4Moves(state.holes, 0).includes(hole)) return null;
+      if (!tsoro4Moves(state.holes, 0, tsoro4Switches(state)).includes(hole)) return null;
       const next = ply({ ...state, moves: state.moves + 1 }, 0, hole);
       // Both players' moves count here, so the limit is twice the solo one.
       return { state: !next.over && next.plies >= TSORO4_MAX_MOVES * 2 ? settle(next) : next, turnOver: true };
@@ -331,5 +361,5 @@ export const tsoroRules: GameRules<Tsoro4Config, Tsoro4State, Tsoro4Action, Tsor
 
 /** The holes the player may sow from now (empty when the game is over). */
 export function tsoro4PlayableHoles(state: Tsoro4State): number[] {
-  return state.over ? [] : tsoro4Moves(state.holes, 0);
+  return state.over ? [] : tsoro4Moves(state.holes, 0, tsoro4Switches(state));
 }

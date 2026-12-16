@@ -16,6 +16,7 @@ export const defaultLabels = {
   // Catalog filter
   catalogAll: 'All',
   catalogAfrican: 'African board games',
+  catalogBoard: 'Board games',
   catalogCards: 'Cards',
   catalogWord: 'Word',
   catalogPuzzle: 'Puzzles',
@@ -189,6 +190,48 @@ export const defaultLabels = {
   watchersCount: '{n, plural, one {# watching} other {# watching}}',
   moveRefused: "That move isn't allowed",
   opponent: 'Opponent',
+  // Tournament bracket
+  tournamentKnockout: 'Knockout',
+  tournamentLeague: 'League',
+  tournamentBracket: 'Bracket',
+  tournamentGames: 'Games',
+  tournamentRound: 'Round {n}',
+  tournamentRoundOf: 'Round {n} of {total}',
+  tournamentFinal: 'Final',
+  tournamentSemiFinals: 'Semi-finals',
+  tournamentQuarterFinals: 'Quarter-finals',
+  tournamentOpen: 'Not started yet',
+  tournamentStartsAt: 'Starts {time}',
+  tournamentPlayersIn: '{n, plural, one {# player} other {# players}} in',
+  tournamentFinished: 'Finished',
+  tournamentCancelled: 'Cancelled',
+  tournamentRunning: 'In progress',
+  tournamentWinner: '{name} won the tournament',
+  tournamentYouWon: 'You won the tournament!',
+  tournamentLive: 'Live',
+  tournamentTimeLeft: '{time} left',
+  tournamentBye: 'Bye',
+  tournamentTbd: 'To be decided',
+  tournamentDraw: 'Draw',
+  tournamentWalkover: 'Walkover',
+  tournamentYourGame: 'Your game is ready',
+  tournamentPlayYourGame: 'Play your game',
+  tournamentWatch: 'Watch',
+  tournamentOut: 'Out in {round}',
+  tournamentSeed: 'Seed {n}',
+  tournamentMoreRounds: '{n, plural, one {# more round to come} other {# more rounds to come}}',
+  tournamentRefresh: 'Refresh',
+  /** Column heads of the league table, short, then in full for screen readers. */
+  tournamentPlayedShort: 'P',
+  tournamentWonShort: 'W',
+  tournamentDrawnShort: 'D',
+  tournamentLostShort: 'L',
+  tournamentPointsShort: 'Pts',
+  tournamentPlayed: 'Played',
+  tournamentWon: 'Won',
+  tournamentDrawn: 'Drawn',
+  tournamentLost: 'Lost',
+  tournamentPoints: 'Points',
   // How to play (two-player games)
   howToPlay: 'How to play',
   guideGoal: 'Goal',
@@ -199,6 +242,11 @@ export const defaultLabels = {
   guidePracticeBoard: 'Practice board: not ranked',
   /** Translations of the guides, by game id; anything left out stays in English (see guides.ts). */
   guides: {} as Record<string, Partial<GameGuide>>,
+  /**
+   * Words used by one game only, by game id then key (see gameText). Each game keeps its English
+   * words beside its view; a language pack can replace any of them here.
+   */
+  gameText: {} as Record<string, Record<string, string>>,
   // Choices on the intro card: names by option key, and choice names by "key.value".
   // A key or choice with no entry here keeps the game's own wording.
   optionNames: {
@@ -229,6 +277,9 @@ export const defaultLabels = {
   } as Record<string, string>,
   // Animations switch (intro card and pause screen)
   animations: 'Animations',
+  /** A rule switch on the intro card (Must capture, Flying kings…). */
+  ruleOn: 'On',
+  ruleOff: 'Off',
   animationsOn: 'On',
   animationsOff: 'Off',
   // Screen reader descriptions of boards and cards
@@ -317,11 +368,20 @@ export function fmt(labels: Pick<SageLabels, 'locale'> | string, template: strin
 }
 
 /** The name of an intro-card option and of one of its choices, from the labels when they have one. */
+/**
+ * One game's own words: its English defaults with any the labels replace (labels.gameText[gameId]).
+ * Fill values with fmt, like any label.
+ */
+export function gameText<T extends Record<string, string>>(labels: Pick<SageLabels, 'gameText'>, gameId: string, defaults: T): T {
+  const local = labels.gameText?.[gameId];
+  return local ? ({ ...defaults, ...local } as T) : defaults;
+}
+
 export function optionName(labels: SageLabels, option: { key: string; label: string }): string {
   return labels.optionNames?.[option.key] ?? option.label;
 }
 
-export function choiceName(labels: SageLabels, key: string, choice: { value: string | number; label: string }): string {
+export function choiceName(labels: SageLabels, key: string, choice: { value: string | number | boolean; label: string }): string {
   return labels.choiceNames?.[`${key}.${choice.value}`] ?? choice.label;
 }
 

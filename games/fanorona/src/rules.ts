@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const FANORONA_GAME_ID = 'game_fanorona_001';
 
@@ -87,6 +87,18 @@ export function fanoronaStartBoard(): FanoronaCell[] {
 
 export interface FanoronaConfig {
   level: FanoronaLevel;
+  /** Capturing is compulsory (on by default). */
+  mustCapture: boolean;
+  /** After a capture the same piece may carry on capturing (on by default). */
+  captureRuns: boolean;
+  /** The game's very first turn takes one capture only (on by default). */
+  firstTurnSingle: boolean;
+}
+
+/** The rules switched on or off before the game; a missing one is on. */
+export interface FanoronaRules {
+  mustCapture?: boolean;
+  captureRuns?: boolean;
 }
 
 /**
@@ -115,6 +127,12 @@ export interface FanoronaChain {
 
 export interface FanoronaState {
   level: FanoronaLevel;
+  /** The "must capture" switch picked before the game; read as on when missing. */
+  mustCapture: boolean;
+  /** The "capture runs" switch; read as on when missing. */
+  captureRuns?: boolean;
+  /** The "one capture on the first turn" switch; read as on when missing. */
+  firstTurnSingle?: boolean;
   seed: string;
   board: FanoronaCell[];
   /** Your turns started so far. */
@@ -197,11 +215,15 @@ function stepsFrom(board: readonly FanoronaCell[], from: number, side: FanoronaS
   return out;
 }
 
-/** The steps `side` may make: captures when any capture exists, otherwise plain moves. */
-export function fanoronaSteps(board: readonly FanoronaCell[], side: FanoronaSide, chain: FanoronaChain | null = null): FanoronaStep[] {
+/**
+ * The steps `side` may make: captures when any capture exists, otherwise plain moves. With
+ * `mustCapture` false (the switch turned off before the game) plain moves are open too.
+ */
+export function fanoronaSteps(board: readonly FanoronaCell[], side: FanoronaSide, chain: FanoronaChain | null = null, mustCapture = true): FanoronaStep[] {
   if (chain) return stepsFrom(board, chain.at, side, chain);
   const all: FanoronaStep[] = [];
   for (let p = 0; p < FANO_POINTS; p++) if (board[p] === side) all.push(...stepsFrom(board, p, side, null));
+  if (!mustCapture) return all;
   const captures = all.filter((s) => s.taken.length > 0);
   return captures.length ? captures : all;
 }
@@ -225,10 +247,10 @@ interface Turn {
 }
 
 /** Every whole turn `side` can play, stopping after any capture or carrying on. */
-function turns(board: readonly FanoronaCell[], side: FanoronaSide, single: boolean, limit = 400): Turn[] {
+function turns(board: readonly FanoronaCell[], side: FanoronaSide, single: boolean, must = true, limit = 400): Turn[] {
   const out: Turn[] = [];
   const grow = (b: FanoronaCell[], steps: FanoronaStep[], taken: number, chain: FanoronaChain | null) => {
-    for (const s of fanoronaSteps(b, side, chain)) {
+    for (const s of fanoronaSteps(b, side, chain, must)) {
       if (out.length >= limit) return;
       const nb = applyFanoronaStep(b, s);
       const t = { steps: [...steps, s], board: nb, taken: taken + s.taken.length };
@@ -248,7 +270,18 @@ const WIN_VALUE = 100_000;
 interface SearchCtx {
   nodes: number;
   budget: number;
+  must: boolean;
+  single: boolean;
 }
+
+/** The rules of a game in progress. */
+export const fanoronaSwitches = (state: Pick<FanoronaState, 'mustCapture' | 'captureRuns'>): FanoronaRules => ({
+  mustCapture: state.mustCapture !== false,
+  captureRuns: state.captureRuns !== false,
+});
+
+/** True when a turn ends after this capture: runs switched off, or the game's first turn takes one capture only. */
+const turnEndsAfterCapture = (state: FanoronaState, first: boolean) => state.captureRuns === false || (first && state.firstTurnSingle !== false);
 
 function negamax(board: FanoronaCell[], side: FanoronaSide, depth: number, alpha: number, beta: number, ply: number, ctx: SearchCtx): number {
   ctx.nodes++;
@@ -256,7 +289,7 @@ function negamax(board: FanoronaCell[], side: FanoronaSide, depth: number, alpha
   const theirs = count(board, -side as FanoronaSide);
   if (mine === 0) return -WIN_VALUE + ply;
   if (depth <= 0 || ctx.nodes >= ctx.budget) return (mine - theirs) * 10;
-  const options = turns(board, side, false);
+  const options = turns(board, side, ctx.single, ctx.must);
   if (options.length === 0) return -WIN_VALUE + ply;
   options.sort((a, b) => b.taken - a.taken);
   let value = -Infinity;
@@ -270,12 +303,14 @@ function negamax(board: FanoronaCell[], side: FanoronaSide, depth: number, alpha
 }
 
 /** The computer's whole turn as a list of steps. Deterministic for a seed and ply, so the server's replay matches. */
-export function chooseFanoronaTurn(board: FanoronaCell[], level: FanoronaLevel, seed: string, plies: number): FanoronaStep[] {
+export function chooseFanoronaTurn(board: FanoronaCell[], level: FanoronaLevel, seed: string, plies: number, rules: FanoronaRules = {}): FanoronaStep[] {
   const rng = createRng(`${seed}|${plies}`).fork('fanorona-cpu');
-  const options = rng.shuffle(turns(board, -1, false));
+  const must = rules.mustCapture !== false;
+  const single = rules.captureRuns === false;
+  const options = rng.shuffle(turns(board, -1, single, must));
   if (options.length <= 1) return options[0]?.steps ?? [];
   if (rng.int(10) < SLIP[level]) return options[0].steps;
-  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level] };
+  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level], must, single };
   options.sort((a, b) => b.taken - a.taken);
   let best = options[0];
   let bestValue = -Infinity;
@@ -309,7 +344,7 @@ function logStep(state: FanoronaState, s: FanoronaStep, by: 'you' | 'cpu'): Fano
 function endTurn(state: FanoronaState): FanoronaState {
   let next: FanoronaState = { ...state, chain: null };
   if (count(next.board, -1) === 0) return { ...next, over: true, outcome: 'win', endReason: 'no_pieces' };
-  const reply = chooseFanoronaTurn(next.board, next.level, next.seed, next.plies);
+  const reply = chooseFanoronaTurn(next.board, next.level, next.seed, next.plies, fanoronaSwitches(next));
   if (reply.length === 0) return { ...next, over: true, outcome: 'win', endReason: 'no_moves' };
   for (const s of reply) next = logStep(next, s, 'cpu');
   if (count(next.board, 1) === 0) return { ...next, over: true, outcome: 'loss', endReason: 'no_pieces' };
@@ -322,16 +357,22 @@ function endTurn(state: FanoronaState): FanoronaState {
 export const fanoronaRules: GameRules<FanoronaConfig, FanoronaState, FanoronaAction, FanoronaResult> = {
   gameId: FANORONA_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
+  options: [LEVEL_RULES_OPTION, ruleSwitch('mustCapture', 'Must capture'), ruleSwitch('captureRuns', 'Keep capturing after a capture'), ruleSwitch('firstTurnSingle', 'One capture on the first turn')],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium') };
+    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), mustCapture: readBool(config, 'mustCapture', true),
+      captureRuns: readBool(config, 'captureRuns', true),
+      firstTurnSingle: readBool(config, 'firstTurnSingle', true),
+    };
   },
 
   init(seed, config) {
     return {
       level: config.level,
+      mustCapture: config.mustCapture,
+      captureRuns: config.captureRuns,
+      firstTurnSingle: config.firstTurnSingle,
       seed,
       board: fanoronaStartBoard(),
       moves: 0,
@@ -360,11 +401,11 @@ export const fanoronaRules: GameRules<FanoronaConfig, FanoronaState, FanoronaAct
   reduce(state, action) {
     if (state.over) return state;
     if (action.type === 'STOP') return state.chain ? endTurn(state) : state;
-    const s = fanoronaSteps(state.board, 1, state.chain).find((x) => sameStep(x.path, action.payload.path));
+    const s = fanoronaSteps(state.board, 1, state.chain, state.mustCapture !== false).find((x) => sameStep(x.path, action.payload.path));
     if (!s) return state;
     const starting = !state.chain;
     let next = logStep(starting ? { ...state, moves: state.moves + 1 } : state, s, 'you');
-    if (s.taken.length === 0 || next.moves === 1) return endTurn(next);
+    if (s.taken.length === 0 || turnEndsAfterCapture(state, next.moves === 1)) return endTurn(next);
     const chain: FanoronaChain = {
       at: s.path[1],
       dir: s.dir,
@@ -414,12 +455,12 @@ export const fanoronaRules: GameRules<FanoronaConfig, FanoronaState, FanoronaAct
     ply(state, action) {
       if (state.over) return null;
       if (action.type === 'STOP') return state.chain ? { state: endVersusTurn(state), turnOver: true } : null;
-      const s = fanoronaSteps(state.board, 1, state.chain).find((x) => sameStep(x.path, action.payload.path));
+      const s = fanoronaSteps(state.board, 1, state.chain, state.mustCapture !== false).find((x) => sameStep(x.path, action.payload.path));
       if (!s) return null;
       // The game's very first move takes one capture only.
       const first = state.plies === 0;
       const next = logStep(state.chain ? state : { ...state, moves: state.moves + 1 }, s, 'you');
-      if (s.taken.length === 0 || first) return { state: endVersusTurn(next), turnOver: true };
+      if (s.taken.length === 0 || turnEndsAfterCapture(state, first)) return { state: endVersusTurn(next), turnOver: true };
       const chain: FanoronaChain = {
         at: s.path[1],
         dir: s.dir,
@@ -461,5 +502,5 @@ export function flipFanorona(state: FanoronaState): FanoronaState {
 
 /** The steps you may tap now (empty when the game is over). */
 export function fanoronaPlayerMoves(state: FanoronaState): FanoronaPath[] {
-  return state.over ? [] : fanoronaSteps(state.board, 1, state.chain).map((s) => s.path);
+  return state.over ? [] : fanoronaSteps(state.board, 1, state.chain, state.mustCapture !== false).map((s) => s.path);
 }

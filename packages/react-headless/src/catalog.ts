@@ -1,12 +1,13 @@
 /**
- * The player's filter on the game catalog: African board games, cards, word, puzzle and quiz.
+ * The player's filter on the game catalog: African board games, other board games, cards, word,
+ * puzzle and quiz.
  * Groups are worked out from each game's id and category, so new games land in the right one.
  */
 import { useMemo, useState } from 'react';
 import { Game } from '@sagegames/types';
 import { SageLabels } from './labels';
 
-export type CatalogGroup = 'all' | 'african' | 'cards' | 'word' | 'puzzle' | 'quiz';
+export type CatalogGroup = 'all' | 'african' | 'board' | 'cards' | 'word' | 'puzzle' | 'quiz';
 
 /** The board games played across Africa. Naija Whot is a card game, so it sits under cards. */
 const AFRICAN_BOARD_GAMES = new Set([
@@ -31,18 +32,19 @@ export function catalogGroupOf(game: Pick<Game, 'id' | 'category'>): Exclude<Cat
     case 'trivia':
       return 'quiz';
     case 'strategy':
-      return 'african';
+      return 'board';
     default:
       return 'puzzle';
   }
 }
 
-const ORDER: Exclude<CatalogGroup, 'all'>[] = ['african', 'cards', 'word', 'puzzle', 'quiz'];
+const ORDER: Exclude<CatalogGroup, 'all'>[] = ['african', 'board', 'cards', 'word', 'puzzle', 'quiz'];
 
 export function catalogGroupLabel(labels: SageLabels, group: CatalogGroup): string {
   const map: Record<CatalogGroup, string> = {
     all: labels.catalogAll,
     african: labels.catalogAfrican,
+    board: labels.catalogBoard,
     cards: labels.catalogCards,
     word: labels.catalogWord,
     puzzle: labels.catalogPuzzle,

@@ -1,0 +1,13 @@
+{
+  "name": "Kakuro",
+  "description": "Fill the white cells with digits 1 to 9 so each run across and down adds up to its clue, without repeating a digit in a run.",
+  "blurb": "A crossword where every answer is a sum.",
+  "category": "puzzle",
+  "portalCategory": "Puzzle",
+  "glyph": "➕",
+  "color": "#10b981",
+  "shade": "#065f46",
+  "accentDark": "#34d399",
+  "accentLight": "#047857",
+  "art": "<rect x=\"8\" y=\"8\" width=\"48\" height=\"48\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M8 26h48M26 8v48M10 10l16 16\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M41 33v16M33 41h16\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"17\" cy=\"41\" r=\"3\" fill=\"#ffffff\"/><circle cx=\"41\" cy=\"17\" r=\"3\" fill=\"#ffffff\"/>"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Chinese Checkers",
+  "description": "Race your ten pieces across a six-pointed star into the far point, stepping or jumping in long chains over any piece, before the computer gets its own across.",
+  "blurb": "Hop across the star first.",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🔴",
+  "color": "#e11d48",
+  "shade": "#4c0519",
+  "accentDark": "#fb7185",
+  "accentLight": "#be123c",
+  "art": "<polygon points=\"46.0,32.0 39.0,44.1 25.0,44.1 18.0,32.0 25.0,19.9 39.0,19.9\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M25 19.9L32 7.8L39 19.9M25 44.1L32 56.2L39 44.1\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"32\" cy=\"15.5\" r=\"3\" fill=\"#ffffff\"/><circle cx=\"32\" cy=\"48.5\" r=\"3\" fill=\"#ffffff\"/><circle cx=\"25\" cy=\"32\" r=\"3\" fill=\"#ffffff\"/><circle cx=\"39\" cy=\"32\" r=\"3\" fill=\"#ffffff\"/>"
+}

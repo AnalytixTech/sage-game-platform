@@ -1,0 +1,13 @@
+{
+  "name": "Spider Solitaire",
+  "description": "Two packs, ten columns, eight runs to build: stack cards down from king to ace in one suit and clear the table, with one, two or four suits by level and a deal that can always be won.",
+  "blurb": "Ten columns, eight runs, one suit or four.",
+  "category": "card",
+  "portalCategory": "Cards",
+  "glyph": "🕷️",
+  "color": "#22c55e",
+  "shade": "#334155",
+  "accentDark": "#22c55e",
+  "accentLight": "#334155",
+  "art": "<rect x=\"8\" y=\"8\" width=\"20\" height=\"26\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M8 18h20M8 26h20\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"8\" y=\"30\" width=\"20\" height=\"26\" rx=\"3\" fill=\"#ffffff\"/><rect x=\"36\" y=\"8\" width=\"20\" height=\"26\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"36\" y=\"18\" width=\"20\" height=\"26\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M40 52h12M42 58h8\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

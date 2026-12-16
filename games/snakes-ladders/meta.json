@@ -1,0 +1,13 @@
+{
+  "name": "Snakes and Ladders",
+  "description": "Race your token up a hundred numbered squares, climbing ladders and sliding down snakes, against up to three computer players.",
+  "blurb": "Climb the ladders, dodge the snakes",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🐍",
+  "color": "#16a34a",
+  "shade": "#14532d",
+  "accentDark": "#4ade80",
+  "accentLight": "#15803d",
+  "art": "<path d=\"M14 56L26 12M28 56L40 12M17 45h13M20 34h13M23 23h13\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 10c8 4 6 12-1 14s-9 10-2 14 6 12-3 16\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"48\" cy=\"10\" r=\"4\" fill=\"#ffffff\"/>"
+}

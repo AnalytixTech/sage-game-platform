@@ -1,0 +1,13 @@
+{
+  "name": "Word Grid",
+  "description": "Lay letter tiles on a crossword board, hit the tinted squares and outscore the computer word by word.",
+  "blurb": "Build crossing words and score big on the tinted squares.",
+  "category": "word",
+  "portalCategory": "Word",
+  "glyph": "🔠",
+  "color": "#8b5cf6",
+  "shade": "#3b1f7a",
+  "accentDark": "#a78bfa",
+  "accentLight": "#6d28d9",
+  "art": "<rect x=\"8\" y=\"8\" width=\"48\" height=\"48\" rx=\"5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M24 8v48M40 8v48M8 24h48M8 40h48\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"27\" y=\"27\" width=\"10\" height=\"10\" rx=\"2\" fill=\"#ffffff\"/><path d=\"M12 13l4 6 4-6M44 45h8M48 45v7\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

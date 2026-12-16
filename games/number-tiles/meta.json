@@ -1,0 +1,13 @@
+{
+  "name": "Number Tiles",
+  "description": "Lay runs and groups of numbered tiles against one to three computers, rebuilding the sets on the table to fit your own, until someone empties their rack.",
+  "blurb": "Make runs and groups, rebuild the table, empty your rack.",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🔢",
+  "color": "#4338ca",
+  "shade": "#312e81",
+  "accentDark": "#818cf8",
+  "accentLight": "#4338ca",
+  "art": "<rect x=\"6\" y=\"18\" width=\"16\" height=\"24\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"24\" y=\"18\" width=\"16\" height=\"24\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"42\" y=\"18\" width=\"16\" height=\"24\" rx=\"3\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M12 26l3-2v12\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M29 27a3.2 3.2 0 0 1 6.2 1c0 3-6.2 5-6.2 8h6.4\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M47 25h6l-3.5 4.2a3.4 3.4 0 1 1-2.8 5.8\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14 52h36\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" fill=\"none\"/>"
+}

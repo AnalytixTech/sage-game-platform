@@ -136,7 +136,7 @@ describe('SDK SessionController against the real API', () => {
     expect(controller.getSnapshot().play!.config).toMatchObject({ level: 'hard' });
 
     await controller.choose({ variant: 'oware' });
-    expect(requests[2]).toEqual({ config: { level: 'hard', variant: 'oware' } });
+    expect(requests[2]).toEqual({ config: { level: 'hard', variant: 'oware', mustFeed: true, skipStart: true, chainCapture: true } });
     expect(controller.getSnapshot().play!.config).toMatchObject({ level: 'hard', variant: 'oware' });
 
     // Once play has started a pick is ignored.
@@ -146,7 +146,7 @@ describe('SDK SessionController against the real API', () => {
     controller.getSnapshot().runtime!.finish('quit');
     await waitFor(() => controller.getSnapshot().phase === 'result');
     await controller.playAgain();
-    expect(requests[3]).toEqual({ config: { level: 'hard', variant: 'oware' } });
+    expect(requests[3]).toEqual({ config: { level: 'hard', variant: 'oware', mustFeed: true, skipStart: true, chainCapture: true } });
   });
 
   it('keeps an unsent result across an app restart and submits it on the next load', async () => {

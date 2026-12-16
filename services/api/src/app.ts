@@ -14,6 +14,7 @@ import { matchRoutes } from './routes/matches';
 import { turnPlayerRoutes } from './routes/turns';
 import { tournamentRoutes } from './routes/tournaments';
 import { tournamentHook } from './services/tournaments';
+import { challengeLinkRoutes } from './routes/challengeLinks';
 import { portalRoutes } from './routes/portal';
 import { v1Routes } from './routes/v1';
 import { v2Routes } from './routes/v2';
@@ -94,6 +95,8 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
   app.use('/v2/sessions', cors, turnPlayerRoutes(ctx, auth, turns, turnOptions));
   app.use('/v2', cors, v2Routes(ctx, auth));
   app.use('/portal/api', portalRoutes(ctx, auth));
+  // Challenge a friend short links: a preview page that opens the app.
+  app.use('/c', challengeLinkRoutes(ctx));
 
   const portalDir = options.portalDir;
   if (portalDir && fs.existsSync(path.join(portalDir, 'index.html'))) {

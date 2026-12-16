@@ -3,7 +3,7 @@ import { api, json, PlayerChoices } from '../api';
 import { gameName } from '../games';
 import { GameTile, useToast } from '../ui';
 
-type Value = string | number;
+type Value = string | number | boolean;
 
 /** Every option's choices that are ticked, as limits: an option with all its choices ticked is left out. */
 export function limitsFrom(info: PlayerChoices, ticked: Record<string, Value[]>): Record<string, Value[]> {

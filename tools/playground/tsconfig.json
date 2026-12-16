@@ -5,26 +5,200 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
-      "@sagegames/types": ["packages/types/src/index.ts"],
-      "@sagegames/engine": ["packages/engine/src/index.ts"],
-      "@sagegames/core": ["packages/core/src/index.ts"],
-      "@sagegames/react-headless": ["packages/react-headless/src/index.ts"],
-      "@sagegames/react": ["packages/react/src/index.ts"],
-      "@sagegames/react-native": ["packages/react-native/src/index.ts"],
-      "@sagegames/game-quiz-master": ["games/quiz-master/src/index.ts"],
-      "@sagegames/game-word-rush": ["games/word-rush/src/index.ts"],
-      "@sagegames/game-draughts": ["games/draughts/src/index.ts"],
-      "@sagegames/game-whot": ["games/whot/src/index.ts"],
-      "@sagegames/game-tsoro-yematatu": ["games/tsoro-yematatu/src/index.ts"],
-      "@sagegames/game-dara": ["games/dara/src/index.ts"],
-      "@sagegames/game-morabaraba": ["games/morabaraba/src/index.ts"],
-      "@sagegames/game-tsoro": ["games/tsoro/src/index.ts"],
-      "@sagegames/game-fanorona": ["games/fanorona/src/index.ts"],
-      "@sagegames/game-ayo": ["games/ayo/src/index.ts"],
-      "@sagegames/game-memory-match": ["games/memory-match/src/index.ts"],
-      "@sagegames/game-word-search": ["games/word-search/src/index.ts"],
-      "@sagegames/game-sudoku": ["games/sudoku/src/index.ts"]
+      "@sagegames/types": [
+        "packages/types/src/index.ts"
+      ],
+      "@sagegames/engine": [
+        "packages/engine/src/index.ts"
+      ],
+      "@sagegames/core": [
+        "packages/core/src/index.ts"
+      ],
+      "@sagegames/react-headless": [
+        "packages/react-headless/src/index.ts"
+      ],
+      "@sagegames/react": [
+        "packages/react/src/index.ts"
+      ],
+      "@sagegames/react-native": [
+        "packages/react-native/src/index.ts"
+      ],
+      "@sagegames/game-quiz-master": [
+        "games/quiz-master/src/index.ts"
+      ],
+      "@sagegames/game-word-rush": [
+        "games/word-rush/src/index.ts"
+      ],
+      "@sagegames/game-draughts": [
+        "games/draughts/src/index.ts"
+      ],
+      "@sagegames/game-whot": [
+        "games/whot/src/index.ts"
+      ],
+      "@sagegames/game-tsoro-yematatu": [
+        "games/tsoro-yematatu/src/index.ts"
+      ],
+      "@sagegames/game-dara": [
+        "games/dara/src/index.ts"
+      ],
+      "@sagegames/game-morabaraba": [
+        "games/morabaraba/src/index.ts"
+      ],
+      "@sagegames/game-tsoro": [
+        "games/tsoro/src/index.ts"
+      ],
+      "@sagegames/game-fanorona": [
+        "games/fanorona/src/index.ts"
+      ],
+      "@sagegames/game-ayo": [
+        "games/ayo/src/index.ts"
+      ],
+      "@sagegames/game-memory-match": [
+        "games/memory-match/src/index.ts"
+      ],
+      "@sagegames/game-word-search": [
+        "games/word-search/src/index.ts"
+      ],
+      "@sagegames/game-sudoku": [
+        "games/sudoku/src/index.ts"
+      ],
+      "@sagegames/game-tic-tac-toe": [
+        "games/tic-tac-toe/src/index.ts"
+      ],
+      "@sagegames/game-five-in-a-row": [
+        "games/five-in-a-row/src/index.ts"
+      ],
+      "@sagegames/game-drop-four": [
+        "games/drop-four/src/index.ts"
+      ],
+      "@sagegames/game-reversi": [
+        "games/reversi/src/index.ts"
+      ],
+      "@sagegames/game-dots-boxes": [
+        "games/dots-boxes/src/index.ts"
+      ],
+      "@sagegames/game-hex": [
+        "games/hex/src/index.ts"
+      ],
+      "@sagegames/game-chess": [
+        "games/chess/src/index.ts"
+      ],
+      "@sagegames/game-xiangqi": [
+        "games/xiangqi/src/index.ts"
+      ],
+      "@sagegames/game-go": [
+        "games/go/src/index.ts"
+      ],
+      "@sagegames/game-chinese-checkers": [
+        "games/chinese-checkers/src/index.ts"
+      ],
+      "@sagegames/game-nine-mens-morris": [
+        "games/nine-mens-morris/src/index.ts"
+      ],
+      "@sagegames/game-fleet-hunt": [
+        "games/fleet-hunt/src/index.ts"
+      ],
+      "@sagegames/game-code-breaker": [
+        "games/code-breaker/src/index.ts"
+      ],
+      "@sagegames/game-ludo": [
+        "games/ludo/src/index.ts"
+      ],
+      "@sagegames/game-snakes-ladders": [
+        "games/snakes-ladders/src/index.ts"
+      ],
+      "@sagegames/game-backgammon": [
+        "games/backgammon/src/index.ts"
+      ],
+      "@sagegames/game-five-dice": [
+        "games/five-dice/src/index.ts"
+      ],
+      "@sagegames/game-property-trade": [
+        "games/property-trade/src/index.ts"
+      ],
+      "@sagegames/game-dominoes": [
+        "games/dominoes/src/index.ts"
+      ],
+      "@sagegames/game-number-tiles": [
+        "games/number-tiles/src/index.ts"
+      ],
+      "@sagegames/game-solitaire": [
+        "games/solitaire/src/index.ts"
+      ],
+      "@sagegames/game-freecell": [
+        "games/freecell/src/index.ts"
+      ],
+      "@sagegames/game-spider-solitaire": [
+        "games/spider-solitaire/src/index.ts"
+      ],
+      "@sagegames/game-crazy-eights": [
+        "games/crazy-eights/src/index.ts"
+      ],
+      "@sagegames/game-hearts": [
+        "games/hearts/src/index.ts"
+      ],
+      "@sagegames/game-spades": [
+        "games/spades/src/index.ts"
+      ],
+      "@sagegames/game-rummy": [
+        "games/rummy/src/index.ts"
+      ],
+      "@sagegames/game-word-grid": [
+        "games/word-grid/src/index.ts"
+      ],
+      "@sagegames/game-guess-five": [
+        "games/guess-five/src/index.ts"
+      ],
+      "@sagegames/game-letter-hive": [
+        "games/letter-hive/src/index.ts"
+      ],
+      "@sagegames/game-unscramble": [
+        "games/unscramble/src/index.ts"
+      ],
+      "@sagegames/game-hangman": [
+        "games/hangman/src/index.ts"
+      ],
+      "@sagegames/game-crossword": [
+        "games/crossword/src/index.ts"
+      ],
+      "@sagegames/game-word-ladder": [
+        "games/word-ladder/src/index.ts"
+      ],
+      "@sagegames/game-cryptogram": [
+        "games/cryptogram/src/index.ts"
+      ],
+      "@sagegames/game-number-merge": [
+        "games/number-merge/src/index.ts"
+      ],
+      "@sagegames/game-mine-field": [
+        "games/mine-field/src/index.ts"
+      ],
+      "@sagegames/game-math-cage": [
+        "games/math-cage/src/index.ts"
+      ],
+      "@sagegames/game-kakuro": [
+        "games/kakuro/src/index.ts"
+      ],
+      "@sagegames/game-nonogram": [
+        "games/nonogram/src/index.ts"
+      ],
+      "@sagegames/game-mahjong-solitaire": [
+        "games/mahjong-solitaire/src/index.ts"
+      ],
+      "@sagegames/game-sliding-puzzle": [
+        "games/sliding-puzzle/src/index.ts"
+      ],
+      "@sagegames/game-peg-solitaire": [
+        "games/peg-solitaire/src/index.ts"
+      ],
+      "@sagegames/game-tangram": [
+        "games/tangram/src/index.ts"
+      ]
     }
   },
-  "include": ["src", "../../packages/*/src", "../../games/*/src"]
+  "include": [
+    "src",
+    "../../packages/*/src",
+    "../../games/*/src"
+  ]
 }

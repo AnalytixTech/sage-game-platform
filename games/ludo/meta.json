@@ -1,0 +1,13 @@
+{
+  "name": "Ludo",
+  "description": "Race your four tokens round the cross-shaped board and home to the centre, sending rival tokens back to their yards on the way.",
+  "blurb": "Roll, race and send rivals home",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🎲",
+  "color": "#2563eb",
+  "shade": "#1e3a8a",
+  "accentDark": "#60a5fa",
+  "accentLight": "#1d4ed8",
+  "art": "<path d=\"M24 8h16v16h16v16H40v16H24V40H8V24h16z\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M24 24l16 16M40 24L24 40\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"13\" cy=\"13\" r=\"5\" fill=\"#ffffff\"/><circle cx=\"51\" cy=\"13\" r=\"5\" fill=\"#ffffff\"/><circle cx=\"13\" cy=\"51\" r=\"5\" fill=\"#ffffff\"/><circle cx=\"51\" cy=\"51\" r=\"5\" fill=\"#ffffff\"/>"
+}

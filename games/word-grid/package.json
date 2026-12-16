@@ -1,0 +1,34 @@
+{
+  "name": "@sagegames/game-word-grid",
+  "version": "2.5.0",
+  "description": "Word Grid Game Module for SageGame Platform",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnalytixTech/sage-game-platform.git",
+    "directory": "games/word-grid"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "module": "dist/esm/index.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/index.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sagegames/engine": "2.5.0",
+    "@sagegames/types": "2.5.0",
+    "@sagegames/game-word-rush": "2.5.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

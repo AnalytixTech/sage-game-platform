@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const DARA_GAME_ID = 'game_dara_001';
 
@@ -48,6 +48,16 @@ const NEIGHBOURS: number[][] = Array.from({ length: DARA_POINTS }, (_, p) => {
 
 export interface DaraConfig {
   level: DaraLevel;
+  /** Placed pieces may make rows of three (which take nothing). Off by default: such placements are not allowed. */
+  placeRows: boolean;
+  /** A move may make a row of four or more (which takes nothing). On by default. */
+  rowsOfFour: boolean;
+}
+
+/** The rules switched on or off before the game: `placeRows` is off and `rowsOfFour` on when missing. */
+export interface DaraRules {
+  placeRows?: boolean;
+  rowsOfFour?: boolean;
 }
 
 /** A move as tapped: [point] to place, [from, to] to move, [from, to, taken] when the move takes a piece. */
@@ -60,6 +70,10 @@ export interface DaraPlayed {
 
 export interface DaraState {
   level: DaraLevel;
+  /** The "rows of three while placing" switch picked before the game; read as off when missing. */
+  placeRows: boolean;
+  /** The "rows of four allowed" switch; read as on when missing. */
+  rowsOfFour?: boolean;
   seed: string;
   board: DaraCell[];
   /** Pieces each side has placed so far: [you, computer]. */
@@ -134,13 +148,35 @@ function longRun(board: readonly DaraCell[], p: number, side: DaraSide): boolean
   return run(board, p, side, true).length >= 3 || run(board, p, side, false).length >= 3;
 }
 
+/** True when a piece of `side` at `p` would be in a row of four or more (the board already has it there). */
+function tooLong(board: readonly DaraCell[], p: number, side: DaraSide): boolean {
+  return run(board, p, side, true).length >= 4 || run(board, p, side, false).length >= 4;
+}
+
+/** The rules of a game in progress. */
+export const daraSwitches = (state: Pick<DaraState, 'placeRows' | 'rowsOfFour'>): DaraRules => ({ placeRows: state.placeRows === true, rowsOfFour: state.rowsOfFour !== false });
+
 const placing = (placed: readonly number[], side: DaraSide) => placed[side === 1 ? 0 : 1] < DARA_PIECES;
 
-/** Every legal move for `side`, as tap paths. */
-export function daraMoves(board: readonly DaraCell[], placed: readonly number[], side: DaraSide): DaraPath[] {
+/** Every legal move for `side`, as tap paths, under the rules switched on or off before the game. */
+export function daraMoves(board: readonly DaraCell[], placed: readonly number[], side: DaraSide, rules: DaraRules = {}): DaraPath[] {
   const out: DaraPath[] = [];
   const work = board.slice() as DaraCell[];
+  const fours = rules.rowsOfFour !== false;
   if (placing(placed, side)) {
+    // With "rows of three while placing" switched on, any empty point will do (a row made now takes nothing),
+    // except one that makes a row of four when those are switched off.
+    if (rules.placeRows) {
+      const any: DaraPath[] = [];
+      for (let p = 0; p < DARA_POINTS; p++) {
+        if (board[p] !== 0) continue;
+        any.push([p]);
+        work[p] = side;
+        if (fours || !tooLong(work, p, side)) out.push([p]);
+        work[p] = 0;
+      }
+      return out.length ? out : any;
+    }
     const any: DaraPath[] = [];
     for (let p = 0; p < DARA_POINTS; p++) {
       if (board[p] !== 0) continue;
@@ -160,6 +196,10 @@ export function daraMoves(board: readonly DaraCell[], placed: readonly number[],
     for (const to of NEIGHBOURS[from]) {
       if (board[to] !== 0) continue;
       work[to] = side;
+      if (!fours && tooLong(work, to, side)) {
+        work[to] = 0;
+        continue;
+      }
       if (daraLineAt(work, to, side)) for (const v of victims) out.push([from, to, v]);
       else out.push([from, to]);
       work[to] = 0;
@@ -195,6 +235,7 @@ const WIN_VALUE = 100_000;
 interface SearchCtx {
   nodes: number;
   budget: number;
+  rules: DaraRules;
 }
 
 /** Steps that would make a row of three for `side` (each one a capture waiting to happen). */
@@ -238,7 +279,7 @@ const ordered = (moves: DaraPath[]) => [...moves.filter((m) => m.length === 3), 
 function negamax(board: DaraCell[], placed: [number, number], side: DaraSide, depth: number, alpha: number, beta: number, ply: number, ctx: SearchCtx): number {
   ctx.nodes++;
   if (strength(board, placed, side) < 3) return -WIN_VALUE + ply;
-  const moves = daraMoves(board, placed, side);
+  const moves = daraMoves(board, placed, side, ctx.rules);
   if (moves.length === 0) return -WIN_VALUE + ply;
   if (depth <= 0 || ctx.nodes >= ctx.budget) return evaluate(board, placed, side);
   let value = -Infinity;
@@ -252,12 +293,12 @@ function negamax(board: DaraCell[], placed: [number, number], side: DaraSide, de
 }
 
 /** The computer's move. Deterministic for a seed and ply, so the server's replay matches. */
-export function chooseDaraMove(board: DaraCell[], placed: [number, number], level: DaraLevel, seed: string, plies: number): DaraPath {
+export function chooseDaraMove(board: DaraCell[], placed: [number, number], level: DaraLevel, seed: string, plies: number, rules: DaraRules = {}): DaraPath {
   const rng = createRng(`${seed}|${plies}`).fork('dara-cpu');
-  const moves = rng.shuffle(daraMoves(board, placed, -1));
+  const moves = rng.shuffle(daraMoves(board, placed, -1, rules));
   if (moves.length <= 1) return moves[0];
   if (rng.int(10) < SLIP[level]) return moves[0];
-  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level] };
+  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level], rules };
   let best = moves[0];
   let bestValue = -Infinity;
   for (const m of ordered(moves)) {
@@ -291,23 +332,25 @@ function ply(state: DaraState, side: DaraSide, path: DaraPath): DaraState {
   const other = -side as DaraSide;
   const outcome = side === 1 ? 'win' : 'loss';
   if (strength(board, placed, other) < 3) return { ...next, over: true, outcome, endReason: 'too_few_pieces' };
-  if (daraMoves(board, placed, other).length === 0) return { ...next, over: true, outcome, endReason: 'no_moves' };
+  if (daraMoves(board, placed, other, daraSwitches(state)).length === 0) return { ...next, over: true, outcome, endReason: 'no_moves' };
   return next;
 }
 
 export const daraRules: GameRules<DaraConfig, DaraState, DaraAction, DaraResult> = {
   gameId: DARA_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
+  options: [LEVEL_RULES_OPTION, ruleSwitch('placeRows', 'Rows of three while placing', false), ruleSwitch('rowsOfFour', 'Rows of four allowed')],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium') };
+    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), placeRows: readBool(config, 'placeRows', false), rowsOfFour: readBool(config, 'rowsOfFour', true) };
   },
 
   init(seed, config) {
     return {
       level: config.level,
+      placeRows: config.placeRows,
+      rowsOfFour: config.rowsOfFour,
       seed,
       board: Array(DARA_POINTS).fill(0) as DaraCell[],
       placed: [0, 0],
@@ -335,12 +378,12 @@ export const daraRules: GameRules<DaraConfig, DaraState, DaraAction, DaraResult>
   reduce(state, action) {
     if (state.over) return state;
     const path = action.payload.path;
-    if (!daraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return state;
+    if (!daraMoves(state.board, state.placed, 1, daraSwitches(state)).some((m) => samePath(m, path))) return state;
     let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
     if (next.over) return next;
     // The computer answers straight away, inside the same deterministic step.
     const yourLine = next.line;
-    next = ply(next, -1, chooseDaraMove(next.board, next.placed, next.level, next.seed, next.plies));
+    next = ply(next, -1, chooseDaraMove(next.board, next.placed, next.level, next.seed, next.plies, daraSwitches(next)));
     // Keep your row of three on show unless the computer's move made one of its own.
     if (!next.line && yourLine && yourLine.every((p) => next.board[p] === 1)) next = { ...next, line: yourLine };
     if (next.over) return next;
@@ -395,7 +438,7 @@ export const daraRules: GameRules<DaraConfig, DaraState, DaraAction, DaraResult>
     ply(state, action) {
       if (state.over) return null;
       const path = action.payload.path;
-      if (!daraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      if (!daraMoves(state.board, state.placed, 1, daraSwitches(state)).some((m) => samePath(m, path))) return null;
       let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
       if (next.over) return { state: next, turnOver: true };
       if (next.placed[0] === DARA_PIECES && next.placed[1] === DARA_PIECES) {
@@ -429,5 +472,5 @@ export function flipDara(state: DaraState): DaraState {
 }
 
 export function daraPlayerMoves(state: DaraState): DaraPath[] {
-  return state.over ? [] : daraMoves(state.board, state.placed, 1);
+  return state.over ? [] : daraMoves(state.board, state.placed, 1, daraSwitches(state));
 }

@@ -16,6 +16,8 @@ export interface AppSummary {
   webhookUrl: string | null;
   /** The app's time zone (IANA name): daily, weekly and monthly boards start at its midnight. */
   timeZone: string;
+  /** Challenge a friend: the app's own web address, with {challengeId} where the id goes. */
+  challengeUrl: string | null;
   createdAt: string;
 }
 
@@ -38,7 +40,8 @@ export interface PendingInvite {
 export interface GameOptionInfo {
   key: string;
   label: string;
-  choices: { value: string | number; label: string }[];
+  choices: { value: string | number | boolean; label: string }[];
+  kind?: 'choice' | 'switch';
   presets?: boolean;
 }
 
@@ -48,7 +51,7 @@ export interface PlayerChoices {
   /** The options with only the choices players may pick now. */
   allowed: GameOptionInfo[];
   /** What the app has narrowed (empty: every choice is allowed). */
-  limits: Record<string, (string | number)[]>;
+  limits: Record<string, (string | number | boolean)[]>;
 }
 
 export interface UsageCounts {

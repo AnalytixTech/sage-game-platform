@@ -6,12 +6,15 @@ import { allGames, defaultGuides, defaultLabels, guideFor, hasGuide, HowToPlay, 
 const wrap = (el: ReturnType<typeof h>, labels?: unknown) => renderToStaticMarkup(h(SageGameProvider, { games: allGames, labels } as never, el));
 
 const TWO_PLAYER = ['game_ayo_001', 'game_draughts_001', 'game_whot_001', 'game_dara_001', 'game_fanorona_001', 'game_morabaraba_001', 'game_tsoro_001', 'game_tsoro_yematatu_001'];
+/** The original five solo games have no guide; every game in the modern set has one. */
+const ORIGINAL_SOLO = ['game_quiz_001', 'game_memory_001', 'game_sudoku_001', 'game_word_search_001', 'game_word_001'];
+const MODERN = allGames.map((p) => p.rules.gameId).filter((id) => !TWO_PLAYER.includes(id) && !ORIGINAL_SOLO.includes(id));
 
 describe('how to play', () => {
-  it('has a guide for each of the 8 two-player games and none for the solo games', () => {
+  it('has a guide for each two-player game and every modern game, and none for the original solo games', () => {
     for (const id of TWO_PLAYER) expect(hasGuide(id)).toBe(true);
-    expect(hasGuide('game_sudoku_001')).toBe(false);
-    expect(Object.keys(defaultGuides).sort()).toEqual([...TWO_PLAYER].sort());
+    for (const id of ORIGINAL_SOLO) expect(hasGuide(id), id).toBe(false);
+    expect(Object.keys(defaultGuides).sort()).toEqual([...TWO_PLAYER, ...MODERN].sort());
   });
 
   it('explains every rule set a game offers, with the chosen one before the last step', () => {

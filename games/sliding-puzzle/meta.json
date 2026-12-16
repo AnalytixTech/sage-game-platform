@@ -1,0 +1,13 @@
+{
+  "name": "Sliding Puzzle",
+  "description": "Slide numbered or picture tiles through one empty gap until they are back in order.",
+  "blurb": "Slide the tiles home through a single gap.",
+  "category": "puzzle",
+  "portalCategory": "Puzzle",
+  "glyph": "🧩",
+  "color": "#7c3aed",
+  "shade": "#4c1d95",
+  "accentDark": "#a78bfa",
+  "accentLight": "#6d28d9",
+  "art": "<rect x=\"8\" y=\"8\" width=\"48\" height=\"48\" rx=\"6\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"14\" y=\"14\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#ffffff\"/><rect x=\"34\" y=\"14\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#ffffff\"/><rect x=\"14\" y=\"34\" width=\"16\" height=\"16\" rx=\"3\" fill=\"#ffffff\"/><path d=\"M38 42h10M44 37l5 5-5 5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

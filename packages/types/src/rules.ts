@@ -50,12 +50,20 @@ export interface RulesLimits<TConfig> {
  * One choice a player may make before playing, such as the level or the rule set. Declared once
  * with the rules, so the launchers draw the picker from it and the server checks each pick.
  */
+/** A value a player may pick for an option: a name, a number, or on/off for a rule switch. */
+export type RulesOptionValue = string | number | boolean;
+
 export interface RulesOption {
   /** The config key the choice sets, as parseConfig reads it (for example `level`). */
   key: string;
   /** English name; the SDKs show the label `option.<key>` when the host provides one. */
   label: string;
-  choices: ReadonlyArray<{ value: string | number; label: string }>;
+  choices: ReadonlyArray<{ value: RulesOptionValue; label: string }>;
+  /**
+   * 'switch' for a rule the player turns on or off before playing (choices true and false, the
+   * default first); pickers draw it as a switch. Leave it out for an ordinary list of choices.
+   */
+  kind?: 'choice' | 'switch';
   /**
    * True when the choices are handy presets of a number the game accepts in a range (board size,
    * round length). The picker shows the presets, and the server accepts any value parseConfig

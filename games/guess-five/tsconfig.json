@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "composite": true
+  },
+  "references": [
+    {
+      "path": "../../packages/types"
+    },
+    {
+      "path": "../../packages/engine"
+    },
+    {
+      "path": "../word-rush"
+    }
+  ],
+  "include": [
+    "src/**/*"
+  ]
+}

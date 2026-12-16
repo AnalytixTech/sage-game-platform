@@ -1,0 +1,13 @@
+{
+  "name": "Dominoes",
+  "description": "Match the ends of a double-six line against the computer or a friend, in the draw game or the block game, with optional All fives scoring.",
+  "blurb": "Match ends, block the line and empty your hand first.",
+  "category": "strategy",
+  "portalCategory": "Board games",
+  "glyph": "🎲",
+  "color": "#0f766e",
+  "shade": "#134e4a",
+  "accentDark": "#2dd4bf",
+  "accentLight": "#0f766e",
+  "art": "<rect x=\"8\" y=\"20\" width=\"48\" height=\"24\" rx=\"5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" transform=\"rotate(-14 32 32)\"/><path d=\"M29 21.5l5.8 23.3\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"17\" cy=\"31\" r=\"2.8\" fill=\"#ffffff\"/><circle cx=\"23\" cy=\"37\" r=\"2.8\" fill=\"#ffffff\"/><circle cx=\"40\" cy=\"25\" r=\"2.8\" fill=\"#ffffff\"/><circle cx=\"44\" cy=\"30\" r=\"2.8\" fill=\"#ffffff\"/><circle cx=\"48\" cy=\"35\" r=\"2.8\" fill=\"#ffffff\"/>"
+}

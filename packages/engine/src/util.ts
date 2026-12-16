@@ -38,6 +38,14 @@ export function readEnum<T extends string>(
   return value as T;
 }
 
+/** Read an optional true/false config field. Anything else throws ConfigError. */
+export function readBool(source: Record<string, unknown>, key: string, fallback: boolean): boolean {
+  const value = source[key];
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== 'boolean') throw new ConfigError(`config.${key} must be true or false`);
+  return value;
+}
+
 export function readString(
   source: Record<string, unknown>,
   key: string,

@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const WHOT_GAME_ID = 'game_whot_001';
 
@@ -36,6 +36,19 @@ export const SUSPENSION = 8;
 export const GENERAL_MARKET = 14;
 export const WHOT = 20;
 
+/**
+ * The special cards a player can switch off before the game, by config key. A card that is
+ * switched off plays as an ordinary card of its shape and number.
+ */
+export const WHOT_SPECIALS = { holdOn: HOLD_ON, pickTwo: PICK_TWO, pickThree: PICK_THREE, suspension: SUSPENSION, generalMarket: GENERAL_MARKET } as const;
+export type WhotSpecialKey = keyof typeof WHOT_SPECIALS;
+const SPECIAL_KEYS = Object.keys(WHOT_SPECIALS) as WhotSpecialKey[];
+
+/** Whether the card number `n` does its special thing in this game (false when switched off). */
+export function whotSpecial(state: { plain?: readonly number[] }, n: number): boolean {
+  return !state.plain?.includes(n);
+}
+
 export interface WhotConfig {
   /** Computer players: 1 to 3. */
   opponents: number;
@@ -44,6 +57,12 @@ export interface WhotConfig {
   level: WhotLevel;
   /** Pick Two and Pick Three add up when answered with the same card (otherwise they pass on unchanged). */
   stackPicks: boolean;
+  /** Each special card, on unless the player switched it off before the game. */
+  holdOn: boolean;
+  pickTwo: boolean;
+  pickThree: boolean;
+  suspension: boolean;
+  generalMarket: boolean;
 }
 
 export interface WhotPending {
@@ -70,6 +89,8 @@ export interface WhotState {
   handSize: number;
   level: WhotLevel;
   stackPicks: boolean;
+  /** Numbers of the special cards switched off for this game; they play as ordinary cards. Missing means none. */
+  plain?: number[];
   seed: string;
   /** Cards in each hand; hands[0] is yours. Hidden (-1) in other players' views. */
   hands: number[][];
@@ -204,7 +225,7 @@ function playCard(s: WhotState, p: number, id: number, call: WhotSuit | undefine
     return log({ ...state, over: true, outcome: p === 0 ? 'win' : 'loss', winner: p, endReason: 'empty_hand', opponentPoints, pending: null }, { by: p, kind: 'win' });
   }
 
-  switch (card.number) {
+  switch (whotSpecial(state, card.number) ? card.number : 0) {
     case HOLD_ON:
       return { ...state, turn: p };
     case PICK_TWO:
@@ -297,13 +318,14 @@ export function chooseComputerCard(state: WhotState, p: number): Choice {
     // Keep the cards that follow this one.
     score += rest.filter((c) => WHOT_DECK[c].shape === card.shape || WHOT_DECK[c].number === card.number).length * 3;
     if (card.shape === 'whot') score += rest.length <= 1 ? 40 : -60;
-    const attack = card.number === PICK_TWO || card.number === PICK_THREE || card.number === SUSPENSION;
+    const special = whotSpecial(state, card.number);
+    const attack = special && (card.number === PICK_TWO || card.number === PICK_THREE || card.number === SUSPENSION);
     if (attack && card.shape !== 'whot') score += nextCards <= 2 ? 50 : 6;
-    if ((card.number === HOLD_ON || card.number === GENERAL_MARKET) && card.shape !== 'whot') score += rest.some((c) => c !== id) ? 12 : 0;
+    if (special && (card.number === HOLD_ON || card.number === GENERAL_MARKET) && card.shape !== 'whot') score += rest.some((c) => c !== id) ? 12 : 0;
     if (hard) {
       // Watch you most of all: hit you when you're close to finishing.
       if (attack && next === 0 && youCards <= 3) score += 60;
-      if (card.number === GENERAL_MARKET && youCards <= 2) score += 45;
+      if (special && card.number === GENERAL_MARKET && youCards <= 2) score += 45;
       // Leave yourself a follow-up.
       if (rest.length && !rest.some((c) => canPlay({ pile: [id], call: null, pending: null }, c))) score -= 8;
     }
@@ -342,6 +364,12 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
       ],
     },
     LEVEL_RULES_OPTION,
+    ruleSwitch('holdOn', 'Hold On (1)'),
+    ruleSwitch('pickTwo', 'Pick Two (2)'),
+    ruleSwitch('pickThree', 'Pick Three (5)'),
+    ruleSwitch('suspension', 'Suspension (8)'),
+    ruleSwitch('generalMarket', 'General Market (14)'),
+    ruleSwitch('stackPicks', 'Add up Pick Two and Pick Three'),
   ],
   // The device holds the computer's hands in solo play, so solo results stay off public boards.
   soloRanked: false,
@@ -361,6 +389,11 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
       handSize: int('handSize', 4, 7, 5),
       level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'),
       stackPicks: stack ?? true,
+      holdOn: readBool(config, 'holdOn', true),
+      pickTwo: readBool(config, 'pickTwo', true),
+      pickThree: readBool(config, 'pickThree', true),
+      suspension: readBool(config, 'suspension', true),
+      generalMarket: readBool(config, 'generalMarket', true),
     };
   },
 
@@ -380,6 +413,7 @@ export const whotRules: GameRules<WhotConfig, WhotState, WhotAction, WhotResult>
       handSize: config.handSize,
       level: config.level,
       stackPicks: config.stackPicks,
+      plain: SPECIAL_KEYS.filter((k) => config[k] === false).map((k) => WHOT_SPECIALS[k]),
       seed,
       hands,
       stock,

@@ -9,7 +9,7 @@ import { isTimeZone, PERIODS } from '../services/periods';
 import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
-import { challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
+import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
 import { playerProgress } from '../services/progress';
 import { COMPLETE_GRACE_MS, completeSession, createSession, loadCompletion, playPayload, startSession } from '../services/sessions';
 
@@ -237,7 +237,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     playerLimit,
     auth.requireSession(),
     asyncHandler(async (_req, res) => {
-      res.json(playPayload(ctx, res.locals.session));
+      res.json(await playPayload(ctx, res.locals.session));
     })
   );
 
@@ -303,7 +303,8 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     auth.requireSession(COMPLETE_GRACE_MS),
     asyncHandler(async (_req, res) => {
       const s: SessionRow = res.locals.session;
-      res.status(201).json(challengeView(await createFriendChallenge(ctx, s)));
+      const c = await createFriendChallenge(ctx, s);
+      res.status(201).json(challengeView(c, await challengeShareUrl(ctx, c)));
     })
   );
 

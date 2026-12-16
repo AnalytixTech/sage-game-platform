@@ -1,0 +1,13 @@
+{
+  "name": "Rummy",
+  "description": "Draw, lay down sets and runs, add to melds on the table and discard, racing a computer or a friend to empty your hand and reach the target score.",
+  "blurb": "Sets, runs and a race to empty your hand.",
+  "category": "card",
+  "portalCategory": "Cards",
+  "glyph": "🃏",
+  "color": "#ef4444",
+  "shade": "#b91c1c",
+  "accentDark": "#ef4444",
+  "accentLight": "#b91c1c",
+  "art": "<rect x=\"8\" y=\"14\" width=\"22\" height=\"32\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"21\" y=\"10\" width=\"22\" height=\"32\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"34\" y=\"6\" width=\"22\" height=\"32\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14 56 L50 56\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

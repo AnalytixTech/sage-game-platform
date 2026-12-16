@@ -1,0 +1,13 @@
+{
+  "name": "Unscramble",
+  "description": "Put jumbled letters back in order to find each hidden word before the round's clock runs out.",
+  "blurb": "Untangle the letters before time is up.",
+  "category": "word",
+  "portalCategory": "Word",
+  "glyph": "🔀",
+  "color": "#0ea5a4",
+  "shade": "#0b4f4e",
+  "accentDark": "#2dd4bf",
+  "accentLight": "#0f766e",
+  "art": "<rect x=\"6\" y=\"10\" width=\"14\" height=\"14\" rx=\"3\" transform=\"rotate(-12 13 17)\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"25\" y=\"8\" width=\"14\" height=\"14\" rx=\"3\" transform=\"rotate(10 32 15)\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"44\" y=\"10\" width=\"14\" height=\"14\" rx=\"3\" transform=\"rotate(-6 51 17)\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M32 28v10M27 33l5 5 5-5\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"6\" y=\"44\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#ffffff\"/><rect x=\"25\" y=\"44\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#ffffff\"/><rect x=\"44\" y=\"44\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#ffffff\"/>"
+}

@@ -11,7 +11,7 @@ import { HttpError } from '../http/errors';
 
 export const PLAYER_OPTIONS_KEY = '$playerOptions';
 
-export type PlayerOptionLimits = Record<string, Array<string | number>>;
+export type PlayerOptionLimits = Record<string, Array<string | number | boolean>>;
 
 /** Split an app's stored game settings into the default config and the player choice limits. */
 export function splitGameSettings(stored: Record<string, unknown> | null | undefined): {
@@ -22,7 +22,7 @@ export function splitGameSettings(stored: Record<string, unknown> | null | undef
   const limits: PlayerOptionLimits = {};
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-      if (Array.isArray(v)) limits[k] = v.filter((x): x is string | number => typeof x === 'string' || typeof x === 'number');
+      if (Array.isArray(v)) limits[k] = v.filter((x): x is string | number | boolean => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean');
     }
   }
   return { defaults, limits };
@@ -51,7 +51,7 @@ export function checkOptions(rules: AnyGameRules, requested: Record<string, unkn
       });
     }
     const only = limits[option.key];
-    if (only && !only.includes(value as string | number)) {
+    if (only && !only.includes(value as string | number | boolean)) {
       throw new HttpError(403, `This app doesn't let players choose ${option.key} '${String(value)}'`, 'option_not_allowed', {
         option: option.key,
         choices: only,

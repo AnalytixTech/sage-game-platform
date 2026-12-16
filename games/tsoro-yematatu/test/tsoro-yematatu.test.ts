@@ -19,7 +19,7 @@ const midGame = (board: string, extra: Partial<TsoroState> = {}): TsoroState => 
 
 describe('tsoro yematatu: setup', () => {
   it('defaults to medium and rejects other levels', () => {
-    expect(rules.parseConfig({})).toEqual({ level: 'medium' });
+    expect(rules.parseConfig({})).toEqual({ level: 'medium', jumping: true });
     expect(() => rules.parseConfig({ level: 'expert' })).toThrow();
   });
 

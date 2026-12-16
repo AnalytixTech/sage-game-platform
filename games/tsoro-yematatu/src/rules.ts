@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const TSORO_YEMATATU_GAME_ID = 'game_tsoro_yematatu_001';
 
@@ -54,6 +54,8 @@ for (const [a, b, c] of TSORO_LINES) {
 
 export interface TsoroConfig {
   level: TsoroLevel;
+  /** A piece may jump over one piece to the empty point beyond (on by default). */
+  jumping: boolean;
 }
 
 /** A move as tapped: [point] to place a piece, [from, to] to move one. */
@@ -66,6 +68,8 @@ export interface TsoroPlayed {
 
 export interface TsoroState {
   level: TsoroLevel;
+  /** The "jumping" switch picked before the game; read as on when missing. */
+  jumping: boolean;
   seed: string;
   board: TsoroCell[];
   /** Pieces each side has placed so far: [you, computer]. */
@@ -109,8 +113,8 @@ const SPEED_BONUS = 300;
 
 const placing = (placed: readonly number[], side: TsoroSide) => placed[side === 1 ? 0 : 1] < TSORO_PIECES;
 
-/** Every legal move for `side`, as tap paths. */
-export function tsoroMoves(board: readonly TsoroCell[], placed: readonly number[], side: TsoroSide): TsoroPath[] {
+/** Every legal move for `side`, as tap paths. `jump` false when the "jumping" switch is off. */
+export function tsoroMoves(board: readonly TsoroCell[], placed: readonly number[], side: TsoroSide, jump = true): TsoroPath[] {
   const out: TsoroPath[] = [];
   if (placing(placed, side)) {
     for (let p = 0; p < TSORO_POINTS; p++) if (board[p] === 0) out.push([p]);
@@ -119,7 +123,7 @@ export function tsoroMoves(board: readonly TsoroCell[], placed: readonly number[
   for (let p = 0; p < TSORO_POINTS; p++) {
     if (board[p] !== side) continue;
     for (const to of STEPS[p]) if (board[to] === 0) out.push([p, to]);
-    for (const [over, to] of JUMPS[p]) if (board[over] !== 0 && board[to] === 0) out.push([p, to]);
+    if (jump) for (const [over, to] of JUMPS[p]) if (board[over] !== 0 && board[to] === 0) out.push([p, to]);
   }
   return out;
 }
@@ -165,11 +169,11 @@ function evaluate(board: readonly TsoroCell[], side: TsoroSide): number {
   return score;
 }
 
-function negamax(board: TsoroCell[], placed: [number, number], side: TsoroSide, depth: number, alpha: number, beta: number, ply: number, memo: Map<string, number>): number {
+function negamax(board: TsoroCell[], placed: [number, number], side: TsoroSide, depth: number, alpha: number, beta: number, ply: number, memo: Map<string, number>, jump = true): number {
   const key = `${board.join('')}|${placed[0]}${placed[1]}|${side}|${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
-  const moves = tsoroMoves(board, placed, side);
+  const moves = tsoroMoves(board, placed, side, jump);
   let value: number;
   if (moves.length === 0) value = -WIN_VALUE + ply;
   else if (depth <= 0) value = evaluate(board, side);
@@ -178,7 +182,7 @@ function negamax(board: TsoroCell[], placed: [number, number], side: TsoroSide, 
     for (const m of moves) {
       const next = applyTsoroMove(board, m, side);
       const nextPlaced: [number, number] = m.length === 1 ? (side === 1 ? [placed[0] + 1, placed[1]] : [placed[0], placed[1] + 1]) : placed;
-      const v = tsoroLine(next, side) ? WIN_VALUE - ply - 1 : -negamax(next, nextPlaced, -side as TsoroSide, depth - 1, -beta, -alpha, ply + 1, memo);
+      const v = tsoroLine(next, side) ? WIN_VALUE - ply - 1 : -negamax(next, nextPlaced, -side as TsoroSide, depth - 1, -beta, -alpha, ply + 1, memo, jump);
       if (v > value) value = v;
       if (value > alpha) alpha = value;
       if (alpha >= beta) break;
@@ -190,9 +194,9 @@ function negamax(board: TsoroCell[], placed: [number, number], side: TsoroSide, 
 }
 
 /** The computer's move. Deterministic for a seed and ply, so the server's replay matches. */
-export function chooseTsoroMove(board: TsoroCell[], placed: [number, number], level: TsoroLevel, seed: string, plies: number): TsoroPath {
+export function chooseTsoroMove(board: TsoroCell[], placed: [number, number], level: TsoroLevel, seed: string, plies: number, jump = true): TsoroPath {
   const rng = createRng(`${seed}|${plies}`).fork('tsoro-cpu');
-  const moves = rng.shuffle(tsoroMoves(board, placed, -1));
+  const moves = rng.shuffle(tsoroMoves(board, placed, -1, jump));
   if (moves.length <= 1) return moves[0];
   // A finishing move is never missed, whatever the level.
   const winning = moves.find((m) => tsoroLine(applyTsoroMove(board, m, -1), -1));
@@ -203,7 +207,7 @@ export function chooseTsoroMove(board: TsoroCell[], placed: [number, number], le
   for (const m of moves) {
     const next = applyTsoroMove(board, m, -1);
     const nextPlaced: [number, number] = m.length === 1 ? [placed[0], placed[1] + 1] : placed;
-    const value = -negamax(next, nextPlaced, 1, DEPTH[level] - 1, -Infinity, Infinity, 1, new Map());
+    const value = -negamax(next, nextPlaced, 1, DEPTH[level] - 1, -Infinity, Infinity, 1, new Map(), jump);
     if (value > bestValue) {
       bestValue = value;
       best = m;
@@ -229,23 +233,24 @@ function ply(state: TsoroState, side: TsoroSide, path: TsoroPath): TsoroState {
   const line = tsoroLine(board, side);
   if (line) return { ...next, over: true, outcome: side === 1 ? 'win' : 'loss', endReason: 'three_in_line', line };
   // A side with no move loses (it can happen once all six pieces are down).
-  if (tsoroMoves(board, placed, -side as TsoroSide).length === 0) return { ...next, over: true, outcome: side === 1 ? 'win' : 'loss', endReason: 'no_moves' };
+  if (tsoroMoves(board, placed, -side as TsoroSide, state.jumping !== false).length === 0) return { ...next, over: true, outcome: side === 1 ? 'win' : 'loss', endReason: 'no_moves' };
   return next;
 }
 
 export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction, TsoroResult> = {
   gameId: TSORO_YEMATATU_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
+  options: [LEVEL_RULES_OPTION, ruleSwitch('jumping', 'Jump over a piece')],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium') };
+    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), jumping: readBool(config, 'jumping', true) };
   },
 
   init(seed, config) {
     return {
       level: config.level,
+      jumping: config.jumping,
       seed,
       board: Array(TSORO_POINTS).fill(0) as TsoroCell[],
       placed: [0, 0],
@@ -272,11 +277,11 @@ export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction,
   reduce(state, action) {
     if (state.over) return state;
     const path = action.payload.path;
-    if (!tsoroMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return state;
+    if (!tsoroMoves(state.board, state.placed, 1, state.jumping !== false).some((m) => samePath(m, path))) return state;
     let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
     if (next.over) return next;
     // The computer answers straight away, inside the same deterministic step.
-    next = ply(next, -1, chooseTsoroMove(next.board, next.placed, next.level, next.seed, next.plies));
+    next = ply(next, -1, chooseTsoroMove(next.board, next.placed, next.level, next.seed, next.plies, next.jumping !== false));
     if (next.over) return next;
     if (next.placed[0] === TSORO_PIECES && next.placed[1] === TSORO_PIECES) {
       const key = positionKey(next.board);
@@ -323,7 +328,7 @@ export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction,
     ply(state, action) {
       if (state.over) return null;
       const path = action.payload.path;
-      if (!tsoroMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      if (!tsoroMoves(state.board, state.placed, 1, state.jumping !== false).some((m) => samePath(m, path))) return null;
       let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
       if (next.over) return { state: next, turnOver: true };
       if (next.placed[0] === TSORO_PIECES && next.placed[1] === TSORO_PIECES) {
@@ -350,5 +355,5 @@ export const tsoroYematatuRules: GameRules<TsoroConfig, TsoroState, TsoroAction,
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight points. */
 export function tsoroPlayerMoves(state: TsoroState): TsoroPath[] {
-  return state.over ? [] : tsoroMoves(state.board, state.placed, 1);
+  return state.over ? [] : tsoroMoves(state.board, state.placed, 1, state.jumping !== false);
 }

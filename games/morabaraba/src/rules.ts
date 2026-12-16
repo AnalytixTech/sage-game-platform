@@ -1,5 +1,5 @@
 import { GameRules, RulesAction } from '@sagegames/types';
-import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readEnum } from '@sagegames/engine';
+import { asConfigRecord, createRng, flipBy, flipOutcome, isNonNegativeInt, isRecord, LEVEL_RULES_OPTION, readBool, readEnum, ruleSwitch } from '@sagegames/engine';
 
 export const MORABARABA_GAME_ID = 'game_morabaraba_001';
 
@@ -67,6 +67,16 @@ const MILLS_AT: number[][][] = Array.from({ length: MORA_POINTS }, (_, p) => MOR
 
 export interface MoraConfig {
   level: MoraLevel;
+  /** A side down to three pieces may fly to any empty point (on by default). */
+  flying: boolean;
+  /** Pieces standing in a mill can't be shot while the side has others (on by default). */
+  millsSafe: boolean;
+}
+
+/** The rules switched on or off before the game; a missing one is on. */
+export interface MoraRules {
+  flying?: boolean;
+  millsSafe?: boolean;
 }
 
 /**
@@ -84,6 +94,10 @@ export interface MoraPlayed {
 
 export interface MoraState {
   level: MoraLevel;
+  /** The "flying" switch picked before the game; read as on when missing. */
+  flying: boolean;
+  /** The "pieces in a mill are safe" switch; read as on when missing. */
+  millsSafe?: boolean;
   seed: string;
   board: MoraCell[];
   /** Pieces each side has placed so far: [you, computer]. */
@@ -142,8 +156,14 @@ export function moraMillAt(board: readonly MoraCell[], p: number, side: MoraSide
 const count = (board: readonly MoraCell[], side: MoraSide) => board.reduce<number>((n, c) => n + (c === side ? 1 : 0), 0);
 const placing = (placed: readonly number[], side: MoraSide) => placed[side === 1 ? 0 : 1] < MORA_PIECES;
 
-/** The opponent pieces `side` may shoot: any not in a mill, or any at all when every one is. */
-export function moraTargets(board: readonly MoraCell[], side: MoraSide): number[] {
+/** The rules of a game in progress. */
+export const moraSwitches = (state: Pick<MoraState, 'flying' | 'millsSafe'>): MoraRules => ({ flying: state.flying !== false, millsSafe: state.millsSafe !== false });
+
+/**
+ * The opponent pieces `side` may shoot: any not in a mill, or any at all when every one is.
+ * With `millsSafe` false, any piece at all.
+ */
+export function moraTargets(board: readonly MoraCell[], side: MoraSide, millsSafe = true): number[] {
   const all: number[] = [];
   const free: number[] = [];
   for (let p = 0; p < MORA_POINTS; p++) {
@@ -151,14 +171,14 @@ export function moraTargets(board: readonly MoraCell[], side: MoraSide): number[
     all.push(p);
     if (!moraMillAt(board, p, -side as MoraSide)) free.push(p);
   }
-  return free.length ? free : all;
+  return free.length && millsSafe ? free : all;
 }
 
-/** Every legal move for `side`, as tap paths. */
-export function moraMoves(board: readonly MoraCell[], placed: readonly number[], side: MoraSide): MoraPath[] {
+/** Every legal move for `side`, as tap paths, under the rules switched on or off before the game. */
+export function moraMoves(board: readonly MoraCell[], placed: readonly number[], side: MoraSide, rules: MoraRules = {}): MoraPath[] {
   const out: MoraPath[] = [];
   const work = board.slice() as MoraCell[];
-  const targets = moraTargets(board, side);
+  const targets = moraTargets(board, side, rules.millsSafe !== false);
   const add = (head: number[], to: number) => {
     work[to] = side;
     if (moraMillAt(work, to, side) && targets.length) for (const v of targets) out.push([...head, v]);
@@ -169,7 +189,7 @@ export function moraMoves(board: readonly MoraCell[], placed: readonly number[],
     for (let p = 0; p < MORA_POINTS; p++) if (board[p] === 0) add([p], p);
     return out;
   }
-  const flying = count(board, side) === 3;
+  const flying = rules.flying !== false && count(board, side) === 3;
   for (let from = 0; from < MORA_POINTS; from++) {
     if (board[from] !== side) continue;
     work[from] = 0;
@@ -209,6 +229,7 @@ const WIN_VALUE = 100_000;
 interface SearchCtx {
   nodes: number;
   budget: number;
+  rules: MoraRules;
 }
 
 /** Mills `side` has, and lines where it has two and the third point is empty. */
@@ -246,7 +267,7 @@ const ordered = (moves: MoraPath[], wasPlacing: boolean) => [...moves.filter((m)
 function negamax(board: MoraCell[], placed: [number, number], side: MoraSide, depth: number, alpha: number, beta: number, ply: number, ctx: SearchCtx): number {
   ctx.nodes++;
   if (strength(board, placed, side) < 3) return -WIN_VALUE + ply;
-  const moves = moraMoves(board, placed, side);
+  const moves = moraMoves(board, placed, side, ctx.rules);
   if (moves.length === 0) return board.includes(0) ? -WIN_VALUE + ply : 0;
   if (depth <= 0 || ctx.nodes >= ctx.budget) return evaluate(board, placed, side);
   const wasPlacing = placing(placed, side);
@@ -261,13 +282,13 @@ function negamax(board: MoraCell[], placed: [number, number], side: MoraSide, de
 }
 
 /** The computer's move. Deterministic for a seed and ply, so the server's replay matches. */
-export function chooseMoraMove(board: MoraCell[], placed: [number, number], level: MoraLevel, seed: string, plies: number): MoraPath {
+export function chooseMoraMove(board: MoraCell[], placed: [number, number], level: MoraLevel, seed: string, plies: number, rules: MoraRules = {}): MoraPath {
   const rng = createRng(`${seed}|${plies}`).fork('mora-cpu');
-  const moves = rng.shuffle(moraMoves(board, placed, -1));
+  const moves = rng.shuffle(moraMoves(board, placed, -1, rules));
   if (moves.length <= 1) return moves[0];
   if (rng.int(10) < SLIP[level]) return moves[0];
   const wasPlacing = placing(placed, -1);
-  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level] };
+  const ctx: SearchCtx = { nodes: 0, budget: NODE_BUDGET[level], rules };
   let best = moves[0];
   let bestValue = -Infinity;
   for (const m of ordered(moves, wasPlacing)) {
@@ -303,7 +324,7 @@ function ply(state: MoraState, side: MoraSide, path: MoraPath): MoraState {
   const other = -side as MoraSide;
   const outcome = side === 1 ? 'win' : 'loss';
   if (strength(board, placed, other) < 3) return { ...next, over: true, outcome, endReason: 'too_few_pieces' };
-  if (moraMoves(board, placed, other).length === 0) {
+  if (moraMoves(board, placed, other, moraSwitches(state)).length === 0) {
     // All 24 points filled with nothing shot: nobody can move, and the game is drawn.
     if (!board.includes(0)) return { ...next, over: true, outcome: 'draw', endReason: 'board_full' };
     return { ...next, over: true, outcome, endReason: 'no_moves' };
@@ -314,16 +335,18 @@ function ply(state: MoraState, side: MoraSide, path: MoraPath): MoraState {
 export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraResult> = {
   gameId: MORABARABA_GAME_ID,
   rulesVersion: 1,
-  options: [LEVEL_RULES_OPTION],
+  options: [LEVEL_RULES_OPTION, ruleSwitch('flying', 'Fly with three pieces left'), ruleSwitch('millsSafe', 'Pieces in a mill are safe')],
 
   parseConfig(input) {
     const config = asConfigRecord(input);
-    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium') };
+    return { level: readEnum(config, 'level', ['easy', 'medium', 'hard'] as const, 'medium'), flying: readBool(config, 'flying', true), millsSafe: readBool(config, 'millsSafe', true) };
   },
 
   init(seed, config) {
     return {
       level: config.level,
+      flying: config.flying,
+      millsSafe: config.millsSafe,
       seed,
       board: Array(MORA_POINTS).fill(0) as MoraCell[],
       placed: [0, 0],
@@ -352,13 +375,13 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
   reduce(state, action) {
     if (state.over) return state;
     const path = action.payload.path;
-    if (!moraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return state;
+    if (!moraMoves(state.board, state.placed, 1, moraSwitches(state)).some((m) => samePath(m, path))) return state;
     const before = state.captured[0] + state.captured[1];
     let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
     if (next.over) return next;
     // The computer answers straight away, inside the same deterministic step.
     const yourLine = next.line;
-    next = ply(next, -1, chooseMoraMove(next.board, next.placed, next.level, next.seed, next.plies));
+    next = ply(next, -1, chooseMoraMove(next.board, next.placed, next.level, next.seed, next.plies, moraSwitches(next)));
     // Keep your mill on show unless the computer's move made one of its own.
     if (!next.line && yourLine && yourLine.every((p) => next.board[p] === 1)) next = { ...next, line: yourLine };
     if (next.over) return next;
@@ -417,7 +440,7 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
     ply(state, action) {
       if (state.over) return null;
       const path = action.payload.path;
-      if (!moraMoves(state.board, state.placed, 1).some((m) => samePath(m, path))) return null;
+      if (!moraMoves(state.board, state.placed, 1, moraSwitches(state)).some((m) => samePath(m, path))) return null;
       const before = state.captured[0] + state.captured[1];
       let next = ply({ ...state, moves: state.moves + 1 }, 1, path);
       if (next.over) return { state: next, turnOver: true };
@@ -443,7 +466,7 @@ export const morabarabaRules: GameRules<MoraConfig, MoraState, MoraAction, MoraR
 
 /** The player's legal moves now (empty when the game is over); the views use them to highlight points. */
 export function moraPlayerMoves(state: MoraState): MoraPath[] {
-  return state.over ? [] : moraMoves(state.board, state.placed, 1);
+  return state.over ? [] : moraMoves(state.board, state.placed, 1, moraSwitches(state));
 }
 
 /** True while the player is still placing pieces. */

@@ -59,6 +59,138 @@
     },
     {
       "path": "../../games/word-search"
+    },
+    {
+      "path": "../../games/tic-tac-toe"
+    },
+    {
+      "path": "../../games/five-in-a-row"
+    },
+    {
+      "path": "../../games/drop-four"
+    },
+    {
+      "path": "../../games/reversi"
+    },
+    {
+      "path": "../../games/dots-boxes"
+    },
+    {
+      "path": "../../games/hex"
+    },
+    {
+      "path": "../../games/chess"
+    },
+    {
+      "path": "../../games/xiangqi"
+    },
+    {
+      "path": "../../games/go"
+    },
+    {
+      "path": "../../games/chinese-checkers"
+    },
+    {
+      "path": "../../games/nine-mens-morris"
+    },
+    {
+      "path": "../../games/fleet-hunt"
+    },
+    {
+      "path": "../../games/code-breaker"
+    },
+    {
+      "path": "../../games/ludo"
+    },
+    {
+      "path": "../../games/snakes-ladders"
+    },
+    {
+      "path": "../../games/backgammon"
+    },
+    {
+      "path": "../../games/five-dice"
+    },
+    {
+      "path": "../../games/property-trade"
+    },
+    {
+      "path": "../../games/dominoes"
+    },
+    {
+      "path": "../../games/number-tiles"
+    },
+    {
+      "path": "../../games/solitaire"
+    },
+    {
+      "path": "../../games/freecell"
+    },
+    {
+      "path": "../../games/spider-solitaire"
+    },
+    {
+      "path": "../../games/crazy-eights"
+    },
+    {
+      "path": "../../games/hearts"
+    },
+    {
+      "path": "../../games/spades"
+    },
+    {
+      "path": "../../games/rummy"
+    },
+    {
+      "path": "../../games/word-grid"
+    },
+    {
+      "path": "../../games/guess-five"
+    },
+    {
+      "path": "../../games/letter-hive"
+    },
+    {
+      "path": "../../games/unscramble"
+    },
+    {
+      "path": "../../games/hangman"
+    },
+    {
+      "path": "../../games/crossword"
+    },
+    {
+      "path": "../../games/word-ladder"
+    },
+    {
+      "path": "../../games/cryptogram"
+    },
+    {
+      "path": "../../games/number-merge"
+    },
+    {
+      "path": "../../games/mine-field"
+    },
+    {
+      "path": "../../games/math-cage"
+    },
+    {
+      "path": "../../games/kakuro"
+    },
+    {
+      "path": "../../games/nonogram"
+    },
+    {
+      "path": "../../games/mahjong-solitaire"
+    },
+    {
+      "path": "../../games/sliding-puzzle"
+    },
+    {
+      "path": "../../games/peg-solitaire"
+    },
+    {
+      "path": "../../games/tangram"
     }
   ],
   "include": [

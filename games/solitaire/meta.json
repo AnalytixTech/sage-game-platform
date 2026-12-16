@@ -1,0 +1,13 @@
+{
+  "name": "Solitaire",
+  "description": "Classic seven-column patience: build the foundations up by suit from ace to king, stacking the columns down in alternating colours, on a deal that can always be won.",
+  "blurb": "Seven columns, one stock, four foundations: clear the table.",
+  "category": "card",
+  "portalCategory": "Cards",
+  "glyph": "♠️",
+  "color": "#0ea5e9",
+  "shade": "#334155",
+  "accentDark": "#0ea5e9",
+  "accentLight": "#334155",
+  "art": "<rect x=\"7\" y=\"9\" width=\"22\" height=\"30\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M18 17c-4 4-6 6-6 8.5a3 3 0 0 0 5 2l-1.5 4h5l-1.5-4a3 3 0 0 0 5-2c0-2.5-2-4.5-6-8.5z\" fill=\"#ffffff\"/><path d=\"M35 9h22M35 17h22\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"35\" y=\"25\" width=\"22\" height=\"30\" rx=\"4\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M7 47h22M7 55h22\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+}

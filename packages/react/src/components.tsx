@@ -7,6 +7,7 @@ import {
   CatalogGroup,
   chosenOptions,
   introChoices,
+  isSwitchOption,
   formatClock,
   formatDuration,
   gameAccent,
@@ -31,6 +32,7 @@ import {
   choiceName,
   optionName,
   challengeLine,
+  canShare,
   shareMessage,
   ShareOptions,
   useSessionChallenge,
@@ -86,7 +88,10 @@ export interface GameLauncherProps extends UseLauncherOptions {
    * with `{ practice: true }`, and your backend creates the session with `ranked: false`.
    */
   practiceMode?: boolean;
-  /** Show "Challenge a friend" on the result screen; you build the link it shares. */
+  /**
+   * "Challenge a friend" on the result screen. It shows by itself once the app's challenge link
+   * address is set in the portal; pass this to change the message, or `url` to build the link yourself.
+   */
   share?: ShareOptions;
   /** "How to play" on the intro card of the two-player games: steps beside a practice board. Default true. */
   howToPlay?: boolean;
@@ -195,8 +200,8 @@ export function GameLauncher(props: GameLauncherProps) {
           practice={!!state.play?.practice}
           challenge={challenge}
           onShare={
-            props.share && state.result?.status === 'verified' && !state.play?.practice
-              ? async () => shareMessage(labels, props.share!, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
+            canShare(props.share, state.play?.challengeLinks) && state.result?.status === 'verified' && !state.play?.practice
+              ? async () => shareMessage(labels, props.share, await launcher.createChallenge(), state.result!, plugin?.title ?? '')
               : undefined
           }
         />
@@ -252,10 +257,44 @@ function parsedConfig(plugin: GamePlugin, config: Record<string, unknown> | unde
 }
 
 /** One option's choices as a row of toggles; picking another asks for a new session. */
-function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number; accent: string; onChoose: (key: string, value: string | number) => void }) {
+function OptionPicker({ option, value, accent, onChoose }: { option: GameOption; value: string | number | boolean; accent: string; onChoose: (key: string, value: string | number | boolean) => void }) {
   const { theme, labels } = useSage();
   const name = optionName(labels, option);
   const c = theme.colors;
+  if (isSwitchOption(option)) {
+    // A rule switch: flipping it asks for a new session, so the rules are fixed once play starts.
+    const on = value === true;
+    return (
+      <div style={row(10, { alignItems: 'center', justifyContent: 'space-between' })}>
+        <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
+          {name}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby={`sg-opt-${option.key}`}
+          data-testid={`option-${option.key}`}
+          onClick={() => onChoose(option.key, !on)}
+          style={{
+            ...typeStyle(theme, theme.typography.caption),
+            flexShrink: 0,
+            minHeight: 36,
+            minWidth: 64,
+            padding: '6px 12px',
+            borderRadius: theme.radii.pill,
+            border: `1.5px solid ${on ? accent : c.border}`,
+            background: on ? alpha(accent, 0.16) : 'transparent',
+            color: on ? c.text : c.textMuted,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          {on ? labels.ruleOn : labels.ruleOff}
+        </button>
+      </div>
+    );
+  }
   return (
     <div style={stack(6)}>
       <span id={`sg-opt-${option.key}`} style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
@@ -346,8 +385,8 @@ function IntroCard({
   timed: boolean;
   onPlay: () => void;
   options?: ReadonlyArray<GameOption>;
-  chosen?: Record<string, string | number>;
-  onChoose?: (key: string, value: string | number) => void;
+  chosen?: Record<string, string | number | boolean>;
+  onChoose?: (key: string, value: string | number | boolean) => void;
   practice?: { on: boolean; set: (on: boolean) => void };
   challenge?: SessionChallenge | null;
   onHowToPlay?: () => void;

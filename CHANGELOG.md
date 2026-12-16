@@ -2,13 +2,22 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## Unreleased (SDK)
+
+Additive: a game started without the new options plays exactly as before, and saved games and replays are unchanged.
+
+- **Rule switches:** players can turn house rules on or off on the intro card before a game starts; once play begins they're locked. 21 switches across 8 games: in Naija Whot, each special card (Hold On, Pick Two, Pick Three, Suspension, General Market) and adding up picks; in Draughts, compulsory capture and flying kings; in Ayo and Oware, must feed, skipping the starting pit on a big sowing, and captures along the row; in Morabaraba, flying and safe mills; in Fanorona, compulsory capture, capture runs and one capture on the first turn; in Dara, rows while placing and rows of four; in Tsoro, relay sowing and single seeds last; in Tsoro Yematatu, jumping. Each starts the way the game is played today. New `ruleSwitch`, `isRuleSwitch`, `readBool`, `isSwitchOption`, `changedRules`, the `ruleOn` and `ruleOff` labels, and how-to-play notes for every switch. Play a friend shows the rules that differ from usual. See [Rule switches](docs/SDK_REFERENCE.md#rule-switches).
+
+- **44 new games:** board games (Tic-Tac-Toe, Five in a Row, Drop Four, Reversi, Dots and Boxes, Hex, Chess, Xiangqi, Go, Chinese Checkers, Nine Men's Morris, Fleet Hunt, Ludo, Snakes and Ladders, Backgammon, Five Dice, Property Trade, Dominoes, Number Tiles), card games (Solitaire, FreeCell, Spider Solitaire, Crazy Eights, Hearts, Spades, Rummy), word games (Word Grid, Guess Five, Letter Hive, Unscramble, Hangman, Crossword, Word Ladder, Cryptogram) and puzzles (Code Breaker, Number Merge, Mine Field, Math Cage, Kakuro, Nonogram, Mahjong Solitaire, Sliding Puzzle, Peg Solitaire, Tangram). Each has easy, medium and hard levels, web and React Native views with animations that follow the animations setting, how-to-play guides, and rule switches where the game has well-known variants; two-player games can be played against the computer or a friend. New shared `PlayingCard` and `Die` pieces, the engine's `cards` helpers, the `gameText` labels hook and new feedback events (`scored`, `diceRolled`, `check`, `trickWon` and more). The catalogue gains a Board games group. See [More games](docs/GAMES.md#more-games).
+- **New rule sets:** English Checkers in Draughts (`rules: "english"`) and six-pit store rules in Ayo (`variant: "store"`).
+
 ## 2.5.0
 
 - **Moves play step by step:** in Ayo, Tsoro, Draughts, Dara, Morabaraba, Tsoro Yematatu, Fanorona and Naija Whot, your move and the computer's reply now play out one step at a time (seeds pit by pit, pieces sliding square by square, taken pieces fading out, Whot cards one turn at a time) instead of jumping straight to the board after the reply. The board waits while a move plays, and the last move of a game finishes before the review shows. Animations off still shows moves at once. New `usePlayback`, frame builders per game, `useFinishHold` and `PlaybackTrackerContext`, the `slide` option on `useLand` and `Land`, and the `computerMoving` label. See [Moves played step by step](docs/SDK_REFERENCE.md#moves-played-step-by-step-25).
 
 ## Unreleased (platform)
 
-Run `npm run db:migrate` before starting the new server: migration `0002_play_and_progress` adds the tables for Play a friend, challenges, progress and tournaments.
+Run `npm run db:migrate` before starting the new server: migration `0002_play_and_progress` adds the tables for Play a friend, challenges, progress and tournaments, and `0003_challenge_links` adds each app's challenge link address.
 
 - **Play a friend:** `POST /v2/matches` with `kind: "turns"`. Every move is stored, so these games survive restarts and run on any instance. Turn clocks, rematch, watch tokens and rate-limited reactions; results are ranked and send `match.finished`.
 - **Tournaments:** `/v2/tournaments` (knockout or league, round deadlines, byes, replayed draws) and the `tournament.round_started` and `tournament.finished` webhooks.
@@ -18,6 +27,7 @@ Run `npm run db:migrate` before starting the new server: migration `0002_play_an
 - **Player choices:** games declare their choices in their rules; the server checks each pick and apps can narrow them in the portal. Stats count games started per game. Solo Naija Whot results stay off public boards.
 - **Deploys:** the server waits for running battles before it stops (`SHUTDOWN_GRACE_SEC`) and refuses new ones meanwhile.
 - **Portal:** a Team tab with invites, a time zone setting, per-game player choices, and usage by game and choice with the remaining v1 calls.
+- **Challenge a friend links:** each app sets its own web address in the portal (Settings). `POST /v2/sessions/:id/challenge` then returns `shareUrl`, a short link (`/c/<challengeId>`) that shows a preview card in chat apps and opens the app on the challenge; ended challenges say so. `/play` adds `challengeLinks`, and the SDK shows "Challenge a friend" by itself when it's true (`share.url` is now optional).
 - **v1:** a `Sunset` header from `V1_SUNSET_DATE`, and a log of who still calls it.
 - `GET /v2/games/:gameId/thumbnail.svg` serves the Game Tiles pictures; the catalogue no longer links outside pictures.
 - CI: a new push to a pull request cancels its older runs, changes to only the README, CHANGELOG or LICENSE skip CI and Docker, and npm packages publish from version tags.
