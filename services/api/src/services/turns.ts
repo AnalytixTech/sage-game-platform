@@ -139,7 +139,12 @@ export async function createTurnMatch(
   return (await loadMatch(q, host.tenantId, match.id)) as TurnMatchRow;
 }
 
-/** Rebuild a turn game from its stored moves. */
+/** The stored moves no longer replay under the game's current rules (the rules changed since it began). */
+export function rulesChangedError(): HttpError {
+  return new HttpError(409, 'This game was started on an older version of its rules and has been ended', 'rules_changed');
+}
+
+/** Rebuild a turn game from its stored moves. Throws rules_changed if they no longer replay. */
 export async function loadTurnGame(q: Db, match: TurnMatchRow): Promise<TurnGame> {
   if (match.kind !== 'turns') throw new HttpError(409, 'This is a race match, not a turn game', 'not_a_turn_game');
   const rules = rulesWithVersus(match.game_id);
@@ -157,7 +162,12 @@ export async function loadTurnGame(q: Db, match: TurnMatchRow): Promise<TurnGame
     if ((FORFEITS as readonly string[]).includes(action[0])) forfeit = { seat: row.seat as Seat, ending: action[0] === '$resign' ? 'resigned' : 'timeout' };
     else moves.push({ seat: row.seat as Seat, action: action as [string, unknown] });
   }
-  let game = versusReplay(rules, match.seed, match.resolved_config, moves);
+  let game: VersusMatch;
+  try {
+    game = versusReplay(rules, match.seed, match.resolved_config, moves);
+  } catch {
+    throw rulesChangedError();
+  }
   if (forfeit) game = versusForfeit(game, forfeit.seat, forfeit.ending);
   return { match, rules, players, game, seq: rows.length, lastMoveAt: rows.length ? rows[rows.length - 1].played_at : null };
 }
@@ -209,11 +219,41 @@ function seatOf(t: TurnGame, sessionId: string): Seat {
   return i as Seat;
 }
 
-/** Load and lock a turn game for a change. */
-async function lockTurnGame(q: Db, matchId: string): Promise<TurnGame> {
+/**
+ * An answer to give once the transaction has committed. Throwing inside the transaction would roll
+ * back what was settled on the way (a timeout, an outdated game ended), so it is returned instead.
+ */
+class AfterCommit {
+  constructor(
+    readonly error: HttpError,
+    /** The game was ended by this call. */
+    readonly ended = false
+  ) {}
+}
+
+async function turnTransaction<T>(ctx: AppContext, fn: (q: Db) => Promise<T | AfterCommit>): Promise<T> {
+  const out = await ctx.db.transaction().execute(fn);
+  if (out instanceof AfterCommit) throw out.error;
+  return out;
+}
+
+/**
+ * Load and lock a turn game for a change. A game in progress whose moves no longer replay under
+ * the current rules is ended here (aborted; a tournament scores it as a draw) and answered with
+ * rules_changed, so it can't stay stuck. Pass `abort: false` to only answer.
+ */
+async function lockTurnGame(q: Db, matchId: string, now: Date, onFinished?: TurnFinishedHook, abort = true): Promise<TurnGame | AfterCommit> {
   const match = (await forUpdate(q, q.selectFrom('sagegames_matches').selectAll().where('id', '=', matchId)).executeTakeFirst()) as TurnMatchRow | undefined;
   if (!match) throw new HttpError(404, 'Match not found', 'match_not_found');
-  return loadTurnGame(q, match);
+  try {
+    return await loadTurnGame(q, match);
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.code !== 'rules_changed') throw err;
+    if (!abort || match.status !== 'in_progress') return new AfterCommit(err);
+    await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', match.id).execute();
+    await onFinished?.(q, { ...match, status: 'aborted' }, null, now);
+    return new AfterCommit(err, true);
+  }
 }
 
 async function storeMove(q: Db, t: TurnGame, seat: Seat, action: unknown, now: Date) {
@@ -314,7 +354,8 @@ export interface TurnOptions {
  * move loses on time. Inside the caller's transaction; does nothing to a finished game.
  */
 export async function endTurnGameOnTime(q: Db, matchId: string, now: Date, onFinished?: TurnFinishedHook): Promise<boolean> {
-  const t = await lockTurnGame(q, matchId);
+  const t = await lockTurnGame(q, matchId, now, onFinished);
+  if (t instanceof AfterCommit) return t.ended;
   if (t.match.status !== 'in_progress' || t.game.winner !== null) return false;
   const seat = t.game.turn;
   await storeMove(q, t, seat, ['$timeout'], now);
@@ -324,10 +365,14 @@ export async function endTurnGameOnTime(q: Db, matchId: string, now: Date, onFin
 
 /** Read a turn game as a seat, settling a timeout first. */
 export async function readTurnGame(ctx: AppContext, matchId: string, seat: { sessionId: string } | null, opts: TurnOptions = {}): Promise<TurnMatchView> {
-  return ctx.db.transaction().execute(async (q) => {
-    let t = await lockTurnGame(q, matchId);
-    if (t.match.status === 'in_progress') t = await settleTimeout(q, t, ctx.now(), opts.onFinished);
-    return turnView(t, seat ? seatOf(t, seat.sessionId) : null, await findRematch(q, matchId));
+  return turnTransaction(ctx, async (q) => {
+    const now = ctx.now();
+    const locked = await lockTurnGame(q, matchId, now, opts.onFinished);
+    if (locked instanceof AfterCommit) return locked;
+    // Check the seat before settling anything, so a refusal never undoes a stored timeout.
+    const mySeat = seat ? seatOf(locked, seat.sessionId) : null;
+    const t = locked.match.status === 'in_progress' ? await settleTimeout(q, locked, now, opts.onFinished) : locked;
+    return turnView(t, mySeat, await findRematch(q, matchId));
   });
 }
 
@@ -339,13 +384,15 @@ export async function playTurn(
   input: { seq: number; action: [string, unknown?] },
   opts: TurnOptions = {}
 ): Promise<TurnMatchView> {
-  return ctx.db.transaction().execute(async (q) => {
+  return turnTransaction(ctx, async (q) => {
     const now = ctx.now();
-    let t = await lockTurnGame(q, matchId);
-    const seat = seatOf(t, sessionId);
-    if (t.match.status === 'in_progress') t = await settleTimeout(q, t, now, opts.onFinished);
+    const locked = await lockTurnGame(q, matchId, now, opts.onFinished);
+    if (locked instanceof AfterCommit) return locked;
+    const seat = seatOf(locked, sessionId);
+    const t = locked.match.status === 'in_progress' ? await settleTimeout(q, locked, now, opts.onFinished) : locked;
     if (t.game.winner !== null || t.match.status !== 'in_progress') {
-      throw new HttpError(409, t.game.ending === 'timeout' ? 'The game ended: time ran out for a move' : 'The game is over', 'game_over');
+      // Answered after the commit, so a timeout settled just now is kept.
+      return new AfterCommit(new HttpError(409, t.game.ending === 'timeout' ? 'The game ended: time ran out for a move' : 'The game is over', 'game_over'));
     }
     if (input.seq !== t.seq) throw new HttpError(409, 'The game has moved on; fetch it again', 'stale_seq');
     if (t.game.turn !== seat) throw new HttpError(409, "It's not your turn", 'not_your_turn');
@@ -363,11 +410,16 @@ export async function playTurn(
 
 /** The seat gives up: the other player wins. */
 export async function resignTurn(ctx: AppContext, sessionId: string, matchId: string, opts: TurnOptions = {}): Promise<TurnMatchView> {
-  return ctx.db.transaction().execute(async (q) => {
+  return turnTransaction(ctx, async (q) => {
     const now = ctx.now();
-    const t = await lockTurnGame(q, matchId);
-    const seat = seatOf(t, sessionId);
-    if (t.game.winner !== null || t.match.status !== 'in_progress') throw new HttpError(409, 'The game is over', 'game_over');
+    const locked = await lockTurnGame(q, matchId, now, opts.onFinished);
+    if (locked instanceof AfterCommit) return locked;
+    const seat = seatOf(locked, sessionId);
+    // A player whose time already ran out has lost: settle that before any resignation.
+    const t = locked.match.status === 'in_progress' ? await settleTimeout(q, locked, now, opts.onFinished) : locked;
+    if (t.game.winner !== null || t.match.status !== 'in_progress') {
+      return new AfterCommit(new HttpError(409, t.game.ending === 'timeout' ? 'The game ended: time ran out for a move' : 'The game is over', 'game_over'));
+    }
     await storeMove(q, t, seat, ['$resign'], now);
     const game = versusForfeit(t.game, seat, 'resigned');
     const after: TurnGame = { ...t, game, seq: t.seq + 1, lastMoveAt: now };
@@ -382,8 +434,10 @@ export async function resignTurn(ctx: AppContext, sessionId: string, matchId: st
  * the other player moves first); both get their own seat token from this call.
  */
 export async function rematchTurn(ctx: AppContext, session: SessionRow, matchId: string): Promise<MatchPlayerToken & { created: boolean }> {
-  const { rematchId, created } = await ctx.db.transaction().execute(async (q) => {
-    const t = await lockTurnGame(q, matchId);
+  const { rematchId, created } = await turnTransaction(ctx, async (q) => {
+    // No tournament hook here, so leave ending an outdated game to the calls that have one.
+    const t = await lockTurnGame(q, matchId, ctx.now(), undefined, false);
+    if (t instanceof AfterCommit) return t;
     seatOf(t, session.id);
     if (t.match.status !== 'finished') throw new HttpError(409, 'Finish this game first', 'game_not_over');
     if (t.match.tournament_id) throw new HttpError(409, 'Tournament games have no rematch', 'tournament_game');
@@ -444,7 +498,8 @@ function watchSignature(secret: string, matchId: string, exp: number): string {
 /** A token that lets anyone holding it watch one turn game (and send reactions) for a day. */
 export async function issueWatchToken(ctx: AppContext, host: HostAuth, matchId: string): Promise<{ matchId: string; watchToken: string; expiresAt: string }> {
   const match = (await loadMatch(ctx.db, host.tenantId, matchId)) as TurnMatchRow | null;
-  if (!match) throw new HttpError(404, 'Match not found', 'match_not_found');
+  // A test key can't reach a live game, nor a live key a test game.
+  if (!match || match.is_test !== host.isTest) throw new HttpError(404, 'Match not found', 'match_not_found');
   if (match.kind !== 'turns') throw new HttpError(409, 'Only Play a friend games can be watched', 'not_a_turn_game');
   if (!match.allow_spectators) throw new HttpError(409, 'This game was created without allowSpectators', 'spectators_not_allowed');
   const exp = Math.floor(ctx.now().getTime() / 1000) + WATCH_HOURS * 3600;

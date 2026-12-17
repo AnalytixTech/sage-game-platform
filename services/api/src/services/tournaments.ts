@@ -137,6 +137,37 @@ async function loadTournament(q: Db, tenantId: string, id: string, lock = false)
   return row;
 }
 
+/** A tournament as an API key sees it: a test key can't reach a live tournament, nor a live key a test one. */
+async function loadHostTournament(q: Db, host: HostAuth, id: string, lock = false): Promise<TournamentRow> {
+  const row = await loadTournament(q, host.tenantId, id, lock);
+  if (row.is_test !== host.isTest) throw new HttpError(404, 'Tournament not found', 'tournament_not_found');
+  return row;
+}
+
+/**
+ * A cancelled tournament closes its unfinished games and ends their matches, so nothing is left
+ * marked as playing (the clock would otherwise keep picking those rows up).
+ */
+async function closeOpenGames(q: Db, tournamentId: string, now: Date): Promise<void> {
+  const open = await q
+    .selectFrom('sagegames_tournament_games')
+    .select(['id', 'match_id'])
+    .where('tournament_id', '=', tournamentId)
+    .where('status', 'in', ['pending', 'playing'])
+    .execute();
+  for (const g of open) {
+    await q.updateTable('sagegames_tournament_games').set({ status: 'forfeit', finished_at: now }).where('id', '=', g.id).execute();
+    if (g.match_id) {
+      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', g.match_id).where('status', '=', 'in_progress').execute();
+    }
+  }
+}
+
+async function cancelLocked(q: Db, id: string, now: Date): Promise<void> {
+  await q.updateTable('sagegames_tournaments').set({ status: 'cancelled', finished_at: now }).where('id', '=', id).execute();
+  await closeOpenGames(q, id, now);
+}
+
 async function playersOf(q: Db, id: string): Promise<PlayerRow[]> {
   return (await q
     .selectFrom('sagegames_tournament_players')
@@ -304,14 +335,13 @@ export async function listTournaments(ctx: AppContext, host: HostAuth, status?: 
 }
 
 export async function getTournament(ctx: AppContext, host: HostAuth, id: string): Promise<TournamentView> {
-  const t = await loadTournament(ctx.db, host.tenantId, id);
-  if (t.is_test !== host.isTest) throw new HttpError(404, 'Tournament not found', 'tournament_not_found');
+  const t = await loadHostTournament(ctx.db, host, id);
   return tournamentView(ctx.db, t);
 }
 
 export async function joinTournament(ctx: AppContext, host: HostAuth, id: string, player: { externalUserId: string; displayName?: string }): Promise<TournamentView> {
   await ctx.db.transaction().execute(async (q) => {
-    const t = await loadTournament(q, host.tenantId, id, true);
+    const t = await loadHostTournament(q, host, id, true);
     if (t.status !== 'open') throw new HttpError(409, 'This tournament has already started', 'tournament_started');
     await addPlayer(q, t, player, ctx.now());
   });
@@ -320,7 +350,7 @@ export async function joinTournament(ctx: AppContext, host: HostAuth, id: string
 
 export async function leaveTournament(ctx: AppContext, host: HostAuth, id: string, externalUserId: string): Promise<TournamentView> {
   await ctx.db.transaction().execute(async (q) => {
-    const t = await loadTournament(q, host.tenantId, id, true);
+    const t = await loadHostTournament(q, host, id, true);
     if (t.status !== 'open') throw new HttpError(409, 'Players can only leave before the tournament starts', 'tournament_started');
     await q.deleteFrom('sagegames_tournament_players').where('tournament_id', '=', id).where('external_user_id', '=', externalUserId).execute();
   });
@@ -329,9 +359,9 @@ export async function leaveTournament(ctx: AppContext, host: HostAuth, id: strin
 
 export async function cancelTournament(ctx: AppContext, host: HostAuth, id: string): Promise<TournamentView> {
   await ctx.db.transaction().execute(async (q) => {
-    const t = await loadTournament(q, host.tenantId, id, true);
+    const t = await loadHostTournament(q, host, id, true);
     if (t.status === 'finished' || t.status === 'cancelled') return;
-    await q.updateTable('sagegames_tournaments').set({ status: 'cancelled', finished_at: ctx.now() }).where('id', '=', id).execute();
+    await cancelLocked(q, id, ctx.now());
   });
   return getTournament(ctx, host, id);
 }
@@ -415,7 +445,7 @@ async function startLocked(ctx: AppContext, q: Db, t: TournamentRow, now: Date):
 
 export async function startTournament(ctx: AppContext, host: HostAuth, id: string): Promise<TournamentView> {
   await ctx.db.transaction().execute(async (q) => {
-    const t = await loadTournament(q, host.tenantId, id, true);
+    const t = await loadHostTournament(q, host, id, true);
     if (t.status !== 'open') throw new HttpError(409, 'This tournament has already started', 'tournament_started');
     await startLocked(ctx, q, t, ctx.now());
   });
@@ -491,7 +521,12 @@ export function tournamentHook(ctx: AppContext): TurnFinishedHook {
           { tournamentId: t.id, rematchOf: match.id },
           q
         );
-        await q.updateTable('sagegames_tournament_games').set({ match_id: replay.id }).where('id', '=', game.id).execute();
+        // The replay gets a full round's time of its own, or it could end on time before anyone moved.
+        await q
+          .updateTable('sagegames_tournament_games')
+          .set({ match_id: replay.id, due_at: new Date(now.getTime() + t.round_hours * 3_600_000) })
+          .where('id', '=', game.id)
+          .execute();
         return;
       }
       const seeds = await q
@@ -544,40 +579,63 @@ export async function runTournamentClock(ctx: AppContext, now: Date, onFinished:
     .where('starts_at', '<=', now)
     .limit(50)
     .execute();
+  // Each tournament and each game is handled on its own, so one bad row never holds up the rest.
   for (const d of due) {
-    await ctx.db.transaction().execute(async (q) => {
-      const t = await loadTournament(q, d.tenant_id, d.id, true);
-      if (t.status !== 'open') return;
-      const count = (await playersOf(q, t.id)).length;
-      if (count < MIN_TOURNAMENT_PLAYERS) {
-        await q.updateTable('sagegames_tournaments').set({ status: 'cancelled', finished_at: now }).where('id', '=', t.id).execute();
-        return;
+    try {
+      const didStart = await ctx.db.transaction().execute(async (q) => {
+        const t = await loadTournament(q, d.tenant_id, d.id, true);
+        if (t.status !== 'open') return false;
+        const count = (await playersOf(q, t.id)).length;
+        if (count < MIN_TOURNAMENT_PLAYERS) {
+          await cancelLocked(q, t.id, now);
+          return false;
+        }
+        await startLocked(ctx, q, t, now);
+        return true;
+      });
+      if (didStart) started++;
+    } catch (err) {
+      ctx.logger.error('tournament could not start', { err, tournamentId: d.id });
+      // A refusal (the game was turned off, or its options no longer allowed) won't fix itself:
+      // cancel, so it isn't retried on every tick. Anything else is tried again next tick.
+      if (err instanceof HttpError) {
+        await ctx.db
+          .transaction()
+          .execute((q) => cancelLocked(q, d.id, now))
+          .catch((e) => ctx.logger.error('tournament could not be cancelled', { err: e, tournamentId: d.id }));
       }
-      await startLocked(ctx, q, t, now);
-      started++;
-    });
+    }
   }
 
   const ended: string[] = [];
+  // Only games of running tournaments whose match is still going: stale rows can't crowd out real ones.
   const overdue = await ctx.db
-    .selectFrom('sagegames_tournament_games')
-    .select(['match_id'])
-    .where('status', '=', 'playing')
-    .where('due_at', '<=', now)
+    .selectFrom('sagegames_tournament_games as g')
+    .innerJoin('sagegames_tournaments as t', 't.id', 'g.tournament_id')
+    .innerJoin('sagegames_matches as m', 'm.id', 'g.match_id')
+    .select(['g.match_id'])
+    .where('g.status', '=', 'playing')
+    .where('g.due_at', '<=', now)
+    .where('t.status', '=', 'running')
+    .where('m.status', '=', 'in_progress')
+    .orderBy('g.due_at')
     .limit(200)
     .execute();
   for (const g of overdue) {
     if (!g.match_id) continue;
-    const done = await ctx.db.transaction().execute((q) => endTurnGameOnTime(q, g.match_id!, now, onFinished));
-    if (done) ended.push(g.match_id);
+    try {
+      const done = await ctx.db.transaction().execute((q) => endTurnGameOnTime(q, g.match_id!, now, onFinished));
+      if (done) ended.push(g.match_id);
+    } catch (err) {
+      ctx.logger.error('tournament game could not be ended on time', { err, matchId: g.match_id });
+    }
   }
   return { started, ended };
 }
 
 /** A player's seat in their current tournament game. */
 export async function tournamentSeat(ctx: AppContext, host: HostAuth, id: string, externalUserId: string): Promise<MatchPlayerToken> {
-  const t = await loadTournament(ctx.db, host.tenantId, id);
-  if (t.is_test !== host.isTest) throw new HttpError(404, 'Tournament not found', 'tournament_not_found');
+  await loadHostTournament(ctx.db, host, id);
   const game = await ctx.db
     .selectFrom('sagegames_tournament_games')
     .select(['match_id'])

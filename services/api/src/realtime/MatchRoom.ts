@@ -463,7 +463,9 @@ export class MatchRoom {
     }));
 
     try {
-      await finalizeMatch(this.deps.db, this.match.id, standings, finals, t, new Date(this.deps.now()), this.deps.judge ?? inlineJudge);
+      await finalizeMatch(this.deps.db, this.match.id, standings, finals, t, new Date(this.deps.now()), this.deps.judge ?? inlineJudge, (err, sessionId) =>
+        this.deps.logger.warn('replay worker failed; checking the result inline', { err, matchId: this.match.id, sessionId })
+      );
     } catch (err) {
       this.deps.logger.error('match results could not be saved', { err, matchId: this.match.id });
     }
