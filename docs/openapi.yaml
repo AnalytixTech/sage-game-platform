@@ -515,7 +515,7 @@ paths:
     get:
       tags: [Play a friend]
       summary: The game as this seat sees it
-      description: Use the seat token from POST /v2/matches/{matchId}/tokens. A player who ran out of time loses when the game is next read.
+      description: Use the seat token from POST /v2/matches/{matchId}/tokens. A player who ran out of time loses when the game is next read. 409 rules_changed means the game began on an older version of its rules and its moves no longer replay, so it has been ended (status aborted; a tournament counts it as a draw).
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       responses:
@@ -524,7 +524,7 @@ paths:
     post:
       tags: [Play a friend]
       summary: Play a move
-      description: '`seq` must equal the view''s seq (409 stale_seq otherwise). 409 not_your_turn, 409 game_over, 422 illegal_move.'
+      description: '`seq` must equal the view''s seq (409 stale_seq otherwise). 409 not_your_turn, 409 game_over (also when time had already run out: the timeout is kept), 409 rules_changed, 422 illegal_move.'
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [seq, action], properties: { seq: { type: integer }, action: { type: array, description: '[type, payload], the same actions as the solo game, e.g. ["SOW", { "pit": 2 }]' } } } } } }
@@ -536,6 +536,7 @@ paths:
     post:
       tags: [Play a friend]
       summary: Give up; the other player wins
+      description: 409 game_over if the game is over, including when the player to move had already run out of time.
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       responses:
