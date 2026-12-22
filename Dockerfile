@@ -17,7 +17,7 @@ FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /src
 ENV CI=true
 # Same version as "packageManager" in package.json (this image's Corepack cannot run pnpm 12).
-RUN npm install -g pnpm@12.9.1
+RUN npm install -g pnpm@12.25.0
 
 # Workspaces and the lockfile first, so dependency installs are cached until they change.
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json ./
