@@ -50,7 +50,7 @@ async function main() {
   const pending = await pendingMigrations(db);
   if (pending.length) {
     throw new Error(
-      `Database migrations are pending (${pending.join(', ')}). Apply them with "npm run db:migrate" ` +
+      `Database migrations are pending (${pending.join(', ')}). Apply them with "pnpm run db:migrate" ` +
         '(node services/api/dist/scripts/migrate.js), or start with --migrate.'
     );
   }

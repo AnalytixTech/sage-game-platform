@@ -1,6 +1,7 @@
 #!/bin/sh
 # Copies what the runtime needs into $1: production node_modules, and for each workspace the API
-# uses, its package.json, dist and own node_modules (npm nests some versions there).
+# uses, its package.json, dist and own node_modules (links to the other
+# workspaces, and any version that differs from the root one).
 set -eu
 out="$1"
 mkdir -p "$out"

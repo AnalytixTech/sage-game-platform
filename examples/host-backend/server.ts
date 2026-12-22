@@ -4,7 +4,7 @@
  *   SAGEGAMES_API_URL=https://sage-game-platform.onrender.com \
  *   SAGEGAMES_API_KEY=sk_live_… \
  *   SAGEGAMES_WEBHOOK_SECRET=whsec_… \
- *   npx ts-node server.ts
+ *   pnpm exec ts-node server.ts
  *
  * Your app calls POST /api/games/session and gets back { sessionId, sessionToken } for the
  * signed-in user. The SDK does everything else. Verified results arrive on the webhook.

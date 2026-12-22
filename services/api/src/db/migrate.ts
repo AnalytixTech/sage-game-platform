@@ -2,7 +2,7 @@
  * Schema migrations for every dialect, applied under a lock (an advisory lock on Postgres,
  * GET_LOCK on MySQL, SQLite's single connection) so two processes never migrate at once.
  *
- *   npm run db:migrate                         (or node services/api/dist/scripts/migrate.js)
+ *   pnpm run db:migrate                         (or node services/api/dist/scripts/migrate.js)
  *   node services/api/dist/server.js --migrate (apply pending migrations, then start)
  */
 import { Kysely } from 'kysely';

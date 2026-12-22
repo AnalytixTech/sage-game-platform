@@ -25,7 +25,7 @@ Don't create any accounts or apps on the new deployment yet: the import goes int
 You need the **old database's connection string**: Supabase → the project → **Connect** → **Session pooler** (port 5432). Run the export from a checkout of the repo (or the new service's shell):
 
 ```bash
-npm ci --include=dev --legacy-peer-deps && npm run build
+pnpm install && pnpm run build
 SOURCE_DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres' \
   node services/api/dist/scripts/export-supabase.js sagegames-export.ndjson
 ```

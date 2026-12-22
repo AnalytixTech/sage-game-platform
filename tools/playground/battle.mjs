@@ -1,6 +1,6 @@
 // Plays a two-player Memory battle in the playground (both players side by side) and checks
 // lobby → countdown → race → standings.
-//   node tools/playground/battle-server.mjs & npm run playground &
+//   node tools/playground/battle-server.mjs & pnpm run playground &
 //   node tools/playground/battle.mjs <outDir> [sdk=web]
 import { chromium } from 'playwright';
 import { createRequire } from 'module';

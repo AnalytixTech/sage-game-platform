@@ -1,6 +1,6 @@
 // Plays each game in the playground with real clicks, drags and taps, and screenshots key moments.
 //   node tools/playground/play.mjs <outDir>
-// Uses the compiled rules (npm run build:packages) with the playground's seed to know the answers.
+// Uses the compiled rules (pnpm run build:packages) with the playground's seed to know the answers.
 import { chromium } from 'playwright';
 import { createRequire } from 'module';
 import fs from 'fs';

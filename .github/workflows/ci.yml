@@ -61,21 +61,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm install --include=dev --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
       - name: Test
-        run: npm test
+        run: pnpm test
 
       - name: Docs (links, anchors, compiling samples)
-        run: npm run docs:check
+        run: pnpm run docs:check
 
   # Plays every game in a real browser (React Native views via react-native-web, and the web SDK)
   # with clicks, drags and taps, and checks the verified result screen.
@@ -84,47 +88,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm install --include=dev --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Build packages
-        run: npm run build:packages
+        run: pnpm run build:packages
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Start playground
-        run: npm run playground > playground.log 2>&1 &
+        run: pnpm run playground > playground.log 2>&1 &
 
       - name: Wait for playground
-        run: npx wait-on http://localhost:5199 --timeout 60000
+        run: pnpm dlx wait-on http://localhost:5199 --timeout 60000
 
       - name: Play every game
-        run: npm run test:ui
+        run: pnpm run test:ui
 
       # Two players race a battle through the real API (in-memory SQLite) over WebSockets.
       - name: Start battle server
-        run: npm run battle-server > battle-server.log 2>&1 &
+        run: pnpm run battle-server > battle-server.log 2>&1 &
 
       - name: Wait for battle server
-        run: npx wait-on tcp:127.0.0.1:4100 --timeout 60000
+        run: pnpm dlx wait-on tcp:127.0.0.1:4100 --timeout 60000
 
       - name: Play a battle
-        run: npm run test:battle
+        run: pnpm run test:battle
 
       # The developer portal with a mocked API and session: pages must render without errors.
       - name: Build and serve the portal
         run: |
-          npm run build -w services/portal
-          (cd services/portal && npx vite preview --port 4174 --strictPort > ../../portal.log 2>&1 &)
-          npx wait-on http://localhost:4174/portal/ --timeout 60000
+          pnpm --filter @sagegames/portal run build
+          (cd services/portal && pnpm exec vite preview --port 4174 --strictPort > ../../portal.log 2>&1 &)
+          pnpm dlx wait-on http://localhost:4174/portal/ --timeout 60000
 
       - name: Portal and docs pages
-        run: npm run test:portal
+        run: pnpm run test:portal
 
       # The production server (--migrate) on a SQLite file: sign up, confirm, sign in, reset the
       # password in the real portal, then an app, keys, webhook, quiz bank and a verified game.

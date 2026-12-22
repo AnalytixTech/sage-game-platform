@@ -233,18 +233,18 @@ Two to sixteen players race the same puzzle live, and the server applies every m
 ## Local development
 
 ```bash
-npm install --include=dev --legacy-peer-deps
-npm run build            # all packages, the API and the portal
-npm test                 # engine, games, API (on PGlite) and SDK↔API tests — offline
-npm run playground       # http://localhost:5199 — the real game screens in a browser
-npm run test:ui          # with the playground running: plays every game with clicks/drags/taps
+pnpm install
+pnpm run build            # all packages, the API and the portal
+pnpm test                 # engine, games, API (on PGlite) and SDK↔API tests — offline
+pnpm run playground       # http://localhost:5199 — the real game screens in a browser
+pnpm run test:ui          # with the playground running: plays every game with clicks/drags/taps
 ```
 
 Playground URLs:
 
 - `?view=memory|quiz|sudoku|wordsearch|wordrush` shows one game.
 - `?view=launcher&game=game_memory_001` runs the full launcher against a mock server that replays moves with the real engine.
-- `?view=battle` shows every player of a real battle side by side. It needs the dev battle server (`npm run battle-server`: the real API on in-memory Postgres). Add `&game=<gameId>` and `&players=3` to change the game or the number of players. `npm run test:battle` plays a two-player battle with clicks.
+- `?view=battle` shows every player of a real battle side by side. It needs the dev battle server (`pnpm run battle-server`: the real API on in-memory Postgres). Add `&game=<gameId>` and `&players=3` to change the game or the number of players. `pnpm run test:battle` plays a two-player battle with clicks.
 - Add `&sdk=web` for the web SDK and `&theme=light` for the light theme.
 
 The React Native views run in the playground through react-native-web, so you can check a layout change without a phone.

@@ -26,6 +26,10 @@ jobs:
       - name: Checkout Codebase
         uses: actions/checkout@v4
 
+      # The version comes from "packageManager" in package.json.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
@@ -42,13 +46,13 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Install Monorepo Dependencies
-        run: npm install --include=dev --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Build All Monorepo Packages
-        run: npm run build
+        run: pnpm run build
 
       - name: Test
-        run: npm test
+        run: pnpm test
 
       # Private workspaces (services, examples) are skipped. Versions already on npm are skipped
       # instead of failing the job.
@@ -67,7 +71,7 @@ jobs:
               echo "Skipping $name@$version (already published)"
               continue
             fi
-            npm publish --workspace "$dir" --access public --provenance
+            (cd "$dir" && npm publish --access public --provenance)
           done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

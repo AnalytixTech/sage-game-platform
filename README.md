@@ -20,10 +20,10 @@ The same docs are built into the developer portal at `/portal/docs`, with search
 - **Logo files:** [services/portal/public](services/portal/public) (`logo-mark.svg`, `logo-512.png`, `favicon.ico`, `apple-touch-icon.png`, `og-image.png`)
 
 ```bash
-npm install --include=dev --legacy-peer-deps
-npm run build        # packages, API and portal
-npm test             # all tests, offline
-npm run playground   # the real game screens in a browser: http://localhost:5199
+pnpm install
+pnpm run build        # packages, API and portal
+pnpm test             # all tests, offline
+pnpm run playground   # the real game screens in a browser: http://localhost:5199
 ```
 
 | Package | |

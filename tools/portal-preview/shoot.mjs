@@ -1,5 +1,5 @@
 // Screenshots the developer portal with a mocked API and a fake signed-in session (no database, no keys).
-//   npm run build -w services/portal && (cd services/portal && npx vite preview --port 4174 &)
+//   pnpm --filter @sagegames/portal run build && (cd services/portal && pnpm exec vite preview --port 4174 &)
 //   node tools/portal-preview/shoot.mjs <outDir>
 import { chromium } from 'playwright';
 import fs from 'fs';

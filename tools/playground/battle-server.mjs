@@ -1,7 +1,7 @@
 // Dev-only battle server for the playground: the real API (services/api/dist) on an in-memory
 // database (SQLite by default; BATTLE_DB=pglite://memory for Postgres) with the real migrations,
 // plus POST /dev/battle to set up a match.
-//   npm run build:packages && node tools/playground/battle-server.mjs
+//   pnpm run build:packages && node tools/playground/battle-server.mjs
 import path from 'path';
 import http from 'http';
 import { createRequire } from 'module';
