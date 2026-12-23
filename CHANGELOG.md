@@ -13,7 +13,7 @@ All public packages share one version. Platform (server) releases are listed wit
 - **A leaderboard that fails to load** says so, with Try again, instead of "No scores yet". `useLeaderboard` also returns `reload`.
 - **Leaderboard rows:** only the player's own row is marked, not everyone tied with them. A player outside the top 10 sees their row below it (session boards return it as `you`). Names follow the latest `displayName` your backend sent, not the one from the day of the best score. A player with no name is shown as "Player" (new `player` label), never as your user id.
 - **The result screen** no longer shows a rank from an earlier game after a practice or challenge game.
-- **API reference:** `openapi.yaml` lists the live server, `https://sagegames.sageanalytix.cloud`.
+- **Server address:** the SDK's default `baseUrl`, the API reference, the guides and the examples now use the live server, `https://sagegames.sageanalytix.cloud`. The old `sage-game-platform.onrender.com` address no longer answers, so an app that sets no `baseUrl`, or still sets the old one, must update.
 - **Database:** migration `0004_casual_boards` (new columns, and a label on stored unranked results), for Postgres, MySQL and SQLite.
 
 ## 2.6.0

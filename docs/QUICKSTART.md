@@ -6,7 +6,7 @@ You need a backend you control (any language; the examples use Node) and a React
 
 ## 1. Create an app and a key
 
-1. Sign in to the [developer portal](https://sage-game-platform.onrender.com/portal/) and click **New app**.
+1. Sign in to the [developer portal](https://sagegames.sageanalytix.cloud/portal/) and click **New app**.
 2. Pick the games your players can play.
 3. On **API keys**, create a **live** key (or a **test** key while you build: its scores never reach leaderboards).
 4. Copy the key. It's shown once. Put it in your backend's environment:
@@ -14,7 +14,7 @@ You need a backend you control (any language; the examples use Node) and a React
 ```bash
 # .env on your server, never in the app
 SAGEGAMES_API_KEY=sk_live_…
-SAGEGAMES_API_URL=https://sage-game-platform.onrender.com
+SAGEGAMES_API_URL=https://sagegames.sageanalytix.cloud
 ```
 
 The key stays on your server. Your app only ever gets a short-lived **session token** for one game. See [API keys](KEYS_SETUP.md) for rotation and test keys.
@@ -78,7 +78,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export function Root() {
   return (
-    <SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" pendingStore={AsyncStorage}>
+    <SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" pendingStore={AsyncStorage}>
       <App />
     </SageGameProvider>
   );
@@ -100,7 +100,7 @@ import { allGames, GameLauncher, SageGameProvider } from '@sagegames/react';
 
 export function Root() {
   return (
-    <SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" pendingStore={window.localStorage}>
+    <SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" pendingStore={window.localStorage}>
       <GameLauncher
         getSession={() => fetch('/api/games/session', { method: 'POST', body: JSON.stringify({ gameId: 'game_memory_001' }) }).then((r) => r.json())}
         onComplete={(result) => console.log('verified score', result.score)}

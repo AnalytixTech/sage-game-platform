@@ -5,7 +5,7 @@
 ## Provider
 
 ```tsx
-<SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={arcadeTheme}>…</SageGameProvider>
+<SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={arcadeTheme}>…</SageGameProvider>
 ```
 
 | Prop | Type | |

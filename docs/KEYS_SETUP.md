@@ -35,7 +35,7 @@ An app can have up to 10 active keys, so each environment (production, staging, 
 
 ```env
 # japabudz-server/.env  (never commit this file)
-SAGEGAMES_API_URL=https://sage-game-platform.onrender.com
+SAGEGAMES_API_URL=https://sagegames.sageanalytix.cloud
 SAGEGAMES_API_KEY=sk_live_…
 ```
 

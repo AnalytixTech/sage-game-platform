@@ -66,7 +66,7 @@ import { allGames, darkNavyTheme, GameLauncher, SageGameProvider } from '@sagega
 
 export function Root() {
   return (
-    <SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={darkNavyTheme} pendingStore={AsyncStorage}>
+    <SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={darkNavyTheme} pendingStore={AsyncStorage}>
       <Navigation />
     </SageGameProvider>
   );
@@ -92,7 +92,7 @@ npm install @sagegames/react
 ```tsx
 import { allGames, GameLauncher, lightTheme, SageGameProvider } from '@sagegames/react';
 
-<SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={lightTheme} pendingStore={window.localStorage}>
+<SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={lightTheme} pendingStore={window.localStorage}>
   <GameLauncher getSession={() => startSession('game_sudoku_001')} onClose={close} />
 </SageGameProvider>
 ```

@@ -1,7 +1,7 @@
 /**
  * Example host backend: the only place the SageGames API key lives.
  *
- *   SAGEGAMES_API_URL=https://sage-game-platform.onrender.com \
+ *   SAGEGAMES_API_URL=https://sagegames.sageanalytix.cloud \
  *   SAGEGAMES_API_KEY=sk_live_… \
  *   SAGEGAMES_WEBHOOK_SECRET=whsec_… \
  *   pnpm exec ts-node server.ts
@@ -12,7 +12,7 @@
 import crypto from 'crypto';
 import express, { NextFunction, Request, Response } from 'express';
 
-const SAGEGAMES_API_URL = process.env.SAGEGAMES_API_URL ?? 'https://sage-game-platform.onrender.com';
+const SAGEGAMES_API_URL = process.env.SAGEGAMES_API_URL ?? 'https://sagegames.sageanalytix.cloud';
 const SAGEGAMES_API_KEY = process.env.SAGEGAMES_API_KEY;
 const SAGEGAMES_WEBHOOK_SECRET = process.env.SAGEGAMES_WEBHOOK_SECRET;
 if (!SAGEGAMES_API_KEY) throw new Error('SAGEGAMES_API_KEY is required (create one in the SageGames portal)');

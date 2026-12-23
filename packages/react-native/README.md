@@ -31,7 +31,7 @@ export function Root() {
   return (
     <SageGameProvider
       games={allGames}
-      baseUrl="https://sage-game-platform.onrender.com"
+      baseUrl="https://sagegames.sageanalytix.cloud"
       theme={theme}
       pendingStore={AsyncStorage}
       feedback={expoHapticsFeedback(Haptics)}

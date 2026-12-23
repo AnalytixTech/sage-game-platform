@@ -6,7 +6,7 @@ import { highlight } from './highlight';
 
 const GamePreviewBlock = lazy(() => import('./GamePreviewBlock'));
 
-const DEFAULT_API = 'https://sage-game-platform.onrender.com';
+const DEFAULT_API = 'https://sagegames.sageanalytix.cloud';
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 type Segment =
