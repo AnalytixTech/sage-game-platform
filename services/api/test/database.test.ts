@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dialectForUrl, json, sqlitePath } from '../src/db/db';
 import { migrateToLatest, pendingMigrations } from '../src/db/migrate';
 import { leaderboard, leaderboardFor, rankFor } from '../src/services/leaderboards';
+import { saveProfile } from '../src/services/profiles';
 import { createTenant } from '../src/services/tenants';
 import { dispatchDue } from '../src/webhooks/dispatcher';
 import { enqueueWebhook } from '../src/webhooks/outbox';
@@ -23,6 +24,8 @@ describe(`database (${TEST_DIALECT})`, () => {
   async function result(tenantId: string, user: string, score: number, at: number, extra: { valid?: boolean; contextId?: string; name?: string | null; isTest?: boolean } = {}) {
     const id = `${user}_${score}_${at}`;
     const now = new Date(at);
+    // As starting a session does: boards read the player's name from their profile.
+    await saveProfile(env.db, { tenantId, isTest: extra.isTest ?? false }, user, { displayName: extra.name === undefined ? user.toUpperCase() : (extra.name ?? undefined) }, now);
     await env.db
       .insertInto('sagegames_game_sessions')
       .values({
