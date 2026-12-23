@@ -4,7 +4,7 @@
  * token. Tokens derived from colours (gradients, the focus ring, raised surfaces…) follow the
  * colours they come from unless they're overridden too.
  */
-import { alpha, fromHsl, isDark, isHex, mix, toHsl } from './color';
+import { alpha, fromHsl, isColor, isDark, mix, toHsl } from './color';
 
 export type FontWeight = 'regular' | 'medium' | 'bold';
 export type GameAccentKey = 'quiz' | 'memory' | 'sudoku' | 'wordSearch' | 'wordRush';
@@ -266,16 +266,10 @@ function shadow(mode: 'dark' | 'light', level: 'sm' | 'md' | 'lg'): ShadowToken 
 
 // ---------------------------------------------------------------- derived tokens
 
-/** Colour maths only works on hex; anything else (rgb(), names) falls back to the source colour. */
-const safe = (fn: () => string, fallback: string) => {
-  try {
-    return fn();
-  } catch {
-    return fallback;
-  }
-};
+/** Colour maths needs hex, rgb() or rgba(); a token derived from anything else (names) falls back. */
+const safe = <T>(sources: string[], fn: () => T, fallback: T): T => (sources.every(isColor) ? fn() : fallback);
 
-const hexOr = (value: string, fallback: string) => (isHex(value) ? value : fallback);
+const colorOr = (value: string, fallback: string) => (isColor(value) ? value : fallback);
 
 interface DerivedRule {
   /** Token path this rule fills, e.g. 'gradients.primary'. */
@@ -286,18 +280,18 @@ interface DerivedRule {
 }
 
 const DERIVED: DerivedRule[] = [
-  { target: 'mode', deps: ['colors.background'], compute: (t) => (safe(() => (isDark(t.colors.background) ? 'dark' : 'light'), 'dark') as 'dark' | 'light') },
+  { target: 'mode', deps: ['colors.background'], compute: (t) => safe<'dark' | 'light'>([t.colors.background], () => (isDark(t.colors.background) ? 'dark' : 'light'), 'dark') },
   {
     target: 'colors.primaryAlt',
     deps: ['colors.primary'],
     compute: (t) =>
-      safe(() => {
+      safe([t.colors.primary], () => {
         const hsl = toHsl(t.colors.primary);
         return fromHsl({ h: hsl.h + 32, s: Math.min(1, hsl.s * 1.05), l: Math.min(0.72, hsl.l + 0.06) });
       }, t.colors.primary),
   },
-  { target: 'colors.surfaceRaised', deps: ['colors.surfaceAlt', 'colors.text'], compute: (t) => safe(() => mix(t.colors.surfaceAlt, t.colors.text, 0.04), t.colors.surfaceAlt) },
-  { target: 'colors.overlay', deps: ['colors.background'], compute: (t) => safe(() => alpha(t.colors.background, 0.72), 'rgba(0, 0, 0, 0.6)') },
+  { target: 'colors.surfaceRaised', deps: ['colors.surfaceAlt', 'colors.text'], compute: (t) => safe([t.colors.surfaceAlt, t.colors.text], () => mix(t.colors.surfaceAlt, t.colors.text, 0.04), t.colors.surfaceAlt) },
+  { target: 'colors.overlay', deps: ['colors.background'], compute: (t) => safe([t.colors.background], () => alpha(t.colors.background, 0.72), 'rgba(0, 0, 0, 0.6)') },
   { target: 'colors.focus', deps: ['colors.primary'], compute: (t) => t.colors.primary },
   { target: 'colors.gameAccents', deps: ['mode'], compute: (t) => ({ ...ACCENTS[t.mode] }) },
   { target: 'colors.foundPalette', deps: [], compute: () => DEFAULT_FOUND_PALETTE.slice() },
@@ -305,12 +299,12 @@ const DERIVED: DerivedRule[] = [
   {
     target: 'gradients.surface',
     deps: ['colors.surface', 'colors.primary'],
-    compute: (t) => [safe(() => mix(t.colors.surface, hexOr(t.colors.primary, t.colors.surface), 0.07), t.colors.surface), t.colors.surface],
+    compute: (t) => [safe([t.colors.surface], () => mix(t.colors.surface, colorOr(t.colors.primary, t.colors.surface), 0.07), t.colors.surface), t.colors.surface],
   },
   {
     target: 'gradients.hero',
     deps: ['colors.primary', 'colors.primaryAlt', 'colors.background'],
-    compute: (t) => [t.colors.primary, safe(() => mix(t.colors.primaryAlt, t.colors.background, 0.35), t.colors.primaryAlt)],
+    compute: (t) => [t.colors.primary, safe([t.colors.primaryAlt, t.colors.background], () => mix(t.colors.primaryAlt, t.colors.background, 0.35), t.colors.primaryAlt)],
   },
   { target: 'elevation', deps: ['mode'], compute: (t) => ({ sm: shadow(t.mode, 'sm'), md: shadow(t.mode, 'md'), lg: shadow(t.mode, 'lg') }) },
 ];

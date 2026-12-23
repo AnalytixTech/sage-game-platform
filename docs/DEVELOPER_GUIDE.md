@@ -66,7 +66,7 @@ import { allGames, darkNavyTheme, GameLauncher, SageGameProvider } from '@sagega
 
 export function Root() {
   return (
-    <SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={darkNavyTheme} pendingStore={AsyncStorage}>
+    <SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={darkNavyTheme} pendingStore={AsyncStorage}>
       <Navigation />
     </SageGameProvider>
   );
@@ -92,7 +92,7 @@ npm install @sagegames/react
 ```tsx
 import { allGames, GameLauncher, lightTheme, SageGameProvider } from '@sagegames/react';
 
-<SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={lightTheme} pendingStore={window.localStorage}>
+<SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={lightTheme} pendingStore={window.localStorage}>
   <GameLauncher getSession={() => startSession('game_sudoku_001')} onClose={close} />
 </SageGameProvider>
 ```
@@ -119,7 +119,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 | Export | What it does |
 | --- | --- |
 | `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `lazyGames`, `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `playerKey`, `reduceMotion`, `fetch`, `onWordDefinition`. |
-| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
+| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
 | `TurnGame` / `useTurnGame` | Play a friend: two people on one board. See [Play a friend](BATTLES.md#play-a-friend). |
 | `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
@@ -146,6 +146,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 
 ### Reliability
 
+- A crash inside a game is caught: the player gets Try again and Close, and your screen stays. Pass [`onCrash`](SDK_REFERENCE.md#if-a-game-crashes-261) to hear about it.
 - **Network drops at the end of a game.** The result is retried with backoff. With a `pendingStore` (AsyncStorage or localStorage), an unsent result survives the app closing and is submitted when the provider next mounts.
 - **App backgrounded or tab hidden.** Games that allow pausing (Memory, Sudoku, Word Search) pause. Timed games (Quiz, Word Rush) keep running, and if time runs out while away, the game ends normally and the result still verifies.
 - **App backgrounded during the review.** The result is already being submitted (or saved to the `pendingStore`), so leaving the app on the review screen loses nothing.
@@ -207,7 +208,7 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `POST /v2/sessions` | Start a game (see above). |
 | `GET /v2/sessions/:id` | Session status, metadata and verified result. |
 | `GET /v2/results?externalUserId=&gameId=&contextId=&since=&limit=` | Recent results, for rewards and history. |
-| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
+| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player, with their latest `displayName`. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
 | `GET /v2/users/:externalUserId/stats` | Totals and per-game stats. |
 | `GET /v2/users/:externalUserId/progress` | Streak, XP level, personal bests and badges. |
 | `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |
@@ -221,6 +222,28 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 - **Beat my score:** set your app's **Challenge a friend links** address in the portal (Settings), e.g. `https://myapp.ng/play?challenge={challengeId}`, and `GameLauncher` adds "Challenge a friend" to the result screen by itself. Players share a short link on this server (`/c/<challengeId>`) that shows a preview card in chat apps, then opens your address with the challenge id filled in (or added as `?challenge=` when the address has no `{challengeId}`). When a friend opens it, create their session with `{ challengeId }`. To build the link yourself instead, pass ``share={{ url: (c) => `https://myapp.ng/play?challenge=${c.challengeId}` }}``. Challenges last 14 days.
 - **Practice:** `practiceMode` adds a switch to the intro card. Switching it on calls `getSession({ practice: true })`; create that session with `ranked: false`. Practice games are checked but never ranked and earn no progress.
 - **Progress:** every ranked game updates the player's streak, XP and badges. The result screen shows them, and `session.completed` carries them as `progress`.
+
+### Which scores reach a leaderboard
+
+Every score is checked by replaying the moves. A result counts on its game's board when it has `ranked: true`; otherwise `unrankedReason` says why. Both come with `/play` (before the game), `/complete`, `GET /v2/sessions/:id` and `session.completed`, and the result screen tells the player.
+
+| `unrankedReason` | Why |
+| --- | --- |
+| `practice` | The session was created with `ranked: false`. |
+| `hidden_information` | A solo game that keeps hidden information on the device, in an app that doesn't show casual scores (below). |
+| `challenge` | A daily or "beat my score" game: it counts on that challenge's own board. |
+| `flagged` | Accepted, but the timing or play looked implausible. |
+| `late` | It arrived too late for its play time to be checked, usually because the phone was offline (below). |
+| `rejected` | The moves didn't replay, so the result was not accepted. |
+| `test` | Played with a test key. |
+
+**Casual scores.** In 34 games (Hangman, Naija Whot, Solitaire, Crossword and others; `soloRanking` on a board tells you which) a solo game keeps the word, the other hands or the next cards on the player's device. Nobody can make up a score, but someone with a modified app could read what is hidden and play perfectly. These solo results stay off leaderboards by default. To show them, turn on **Show casual scores on leaderboards** in the portal (Settings). They then get a rank and `casual: true`, and the board is marked as casual. If you give out rewards, check `casual` as well as `valid`. Battles and Play a friend games are always ranked, since the server holds the hidden part.
+
+The setting applies to stored results at once, so earlier scores appear when you turn it on and go when you turn it off. One limit: for these 34 games, practice games played before the platform's December 2026 update weren't recorded as practice, so they appear too.
+
+**Late results.** The server only sees when a game started and when its result arrived, so a game finished offline looks the same as one where the player took far longer than they claim. A result is late when the wait is longer than both a minute and the game's own play time, or when it arrives more than 10 minutes after the session expired. It is accepted for 7 days after the session expires, with `valid: false`, `unrankedReason: "late"` and the flag `received_late`. It earns XP and counts toward the streak for the day the game started, but gets no rank, personal best or game badges, and doesn't count in a challenge. If you give out rewards, keep checking `valid`.
+
+Boards return `soloRanking` (`yes`, `casual` or `no`) and `casual`. With `no`, the SDK says that solo scores don't go on the board instead of inviting the player to be first.
 
 Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
 

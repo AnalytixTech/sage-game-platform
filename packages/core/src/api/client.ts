@@ -14,12 +14,12 @@ import {
   TurnMatchView,
 } from '@sagegames/types';
 
-export const DEFAULT_BASE_URL = 'https://sage-game-platform.onrender.com';
+export const DEFAULT_BASE_URL = 'https://sagegames.sageanalytix.cloud';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface SageGameClientOptions {
-  /** API origin, e.g. https://sage-game-platform.onrender.com */
+  /** API origin, e.g. https://sagegames.sageanalytix.cloud */
   baseUrl?: string;
   /** Custom fetch (tests, polyfills). Defaults to the global fetch. */
   fetch?: FetchLike;

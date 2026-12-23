@@ -7,7 +7,7 @@ info:
     (`Authorization: Bearer sk_live_…`). Your **app** only uses session endpoints, through the SDK,
     with a short-lived session token (`Authorization: Bearer stk_…`).
 servers:
-  - url: https://sage-game-platform.onrender.com
+  - url: https://sagegames.sageanalytix.cloud
 tags:
   - name: Sessions
     description: Start games and read results (API key).
@@ -73,17 +73,44 @@ components:
         sessionId: { type: string }
         gameId: { type: string }
         status: { type: string, enum: [verified, rejected] }
-        valid: { type: boolean, description: Counts on leaderboards. }
+        valid: { type: boolean, description: "Accepted, with no plausibility flags and not made with a test key. See ranked for leaderboards." }
+        ranked: { type: boolean, description: Counts on the game's leaderboard. }
+        casual: { type: boolean, description: "Counts as a casual score: checked, but a modified app could read hidden information. Only when the app shows casual scores." }
+        unrankedReason: { $ref: '#/components/schemas/UnrankedReason' }
         score: { type: integer }
         durationMs: { type: integer }
-        rank: { type: [integer, 'null'] }
+        rank: { type: [integer, 'null'], description: "The player's all-time rank in the session's context. When ranked is false, it comes from an earlier game." }
         result: { type: object, description: Game-specific stats. }
         flags: { type: array, items: { type: string } }
         rejectCode: { type: [string, 'null'] }
         completedAt: { type: string, format: date-time }
         progress:
-          description: What this game added to the player's progress; null for practice and test games.
+          description: What this game added to the player's progress; null for practice, test, flagged and rejected games.
           oneOf: [{ $ref: '#/components/schemas/ProgressGain' }, { type: 'null' }]
+    UnrankedReason:
+      type: [string, 'null']
+      enum: [practice, hidden_information, flagged, late, challenge, rejected, test, null]
+      description: Why a result doesn't count on its game's leaderboard; null when it does.
+    PlayInfo:
+      type: object
+      properties:
+        sessionId: { type: string }
+        gameId: { type: string }
+        rulesVersion: { type: integer }
+        seed: { type: string }
+        config: { type: object }
+        status: { type: string, enum: [created, active, paused, completed, expired] }
+        displayName: { type: [string, 'null'] }
+        contextId: { type: [string, 'null'] }
+        expiresAt: { type: string, format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time }
+        serverNow: { type: string, format: date-time }
+        ranked: { type: boolean, description: Whether an accepted result will count on the game's leaderboard. }
+        casual: { type: boolean, description: It will count as a casual score. }
+        unrankedReason: { $ref: '#/components/schemas/UnrankedReason' }
+        practice: { type: boolean }
+        challengeId: { type: [string, 'null'] }
+        challengeLinks: { type: boolean, description: The app has a Challenge a friend address set. }
     Achievement:
       type: object
       properties:
@@ -218,6 +245,8 @@ components:
         gameId: { type: string }
         period: { type: string }
         totalPlayers: { type: integer }
+        soloRanking: { type: string, enum: ['yes', casual, 'no'], description: "Whether solo scores in this game count here: always, as casual scores (a portal setting), or not at all." }
+        casual: { type: boolean, description: "The board includes casual scores: checked, but a modified app could read hidden information." }
         entries:
           type: array
           items:
@@ -225,9 +254,12 @@ components:
             properties:
               rank: { type: integer }
               externalUserId: { type: string }
-              username: { type: [string, 'null'] }
+              username: { type: string, description: "The player's latest display name; absent if your backend never sent one." }
               score: { type: integer }
               achievedAt: { type: string, format: date-time }
+        you:
+          description: "Session boards only: the player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
+          type: [object, 'null']
     CreateMatchRequest:
       type: object
       required: [gameId]
@@ -446,7 +478,7 @@ paths:
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       responses:
-        '200': { description: Play info }
+        '200': { description: Play info, content: { application/json: { schema: { $ref: '#/components/schemas/PlayInfo' } } } }
   /v2/sessions/{sessionId}/start:
     post:
       tags: [Player]
@@ -462,7 +494,10 @@ paths:
     post:
       tags: [Player]
       summary: Submit the move log; the server replays it and returns the verified result
-      description: Idempotent for the same log. A different log for a completed session answers 409.
+      description: >-
+        Idempotent for the same log. A different log for a completed session answers 409. Accepted for 7 days after the
+        session expires, so a game finished offline isn't lost; a result too late for its play time to be checked has
+        valid false, unrankedReason late and the flag received_late, and still earns streak and XP.
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [log], properties: { log: { type: object } } } } } }
@@ -762,5 +797,5 @@ x-websocket:
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
-    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, and progress with the streak, XP and any new badges).
+    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
     match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).

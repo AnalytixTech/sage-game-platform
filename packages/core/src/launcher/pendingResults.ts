@@ -19,7 +19,7 @@ export interface PendingStore {
 
 export const PENDING_PREFIX = 'sagegames:pending:';
 export const PENDING_INDEX_KEY = 'sagegames:pending-index';
-/** Sessions expire well before this, so older results can't be accepted any more. */
+/** The server takes late results for 7 days after the session expires (unranked, but they count for streak and XP). */
 const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 interface PendingEntry {

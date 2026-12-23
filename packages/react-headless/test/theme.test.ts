@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import {
+  alpha,
   arcadeTheme,
   contrast,
   createTheme,
@@ -9,10 +10,15 @@ import {
   lightTheme,
   mergeTheme,
   minimalTheme,
+  mix,
   motionMs,
+  parseColor,
   presets,
+  readableOn,
   resolveTheme,
   SageTheme,
+  shiftHue,
+  withLightness,
 } from '@sagegames/react-headless';
 
 const hexColor = fc
@@ -72,6 +78,83 @@ describe('createTheme', () => {
 
   it('rejects colours it cannot work with', () => {
     expect(() => createTheme({ brand: 'tomato' })).toThrow(/hex/);
+    expect(() => createTheme({ brand: '#e11d48', accent: 'tomato' })).toThrow(/hex/);
+  });
+});
+
+describe('colour maths', () => {
+  it('reads hex, rgb() and rgba()', () => {
+    expect(parseColor('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(parseColor('#0f08')).toEqual({ r: 0, g: 255, b: 0, a: 136 / 255 });
+    expect(parseColor('#11223380')).toEqual({ r: 17, g: 34, b: 51, a: 128 / 255 });
+    expect(parseColor('rgb(1, 2, 3)')).toEqual({ r: 1, g: 2, b: 3, a: 1 });
+    expect(parseColor('rgba(1,2,3,.5)')).toEqual({ r: 1, g: 2, b: 3, a: 0.5 });
+    expect(parseColor(' RGB(100% 0% 0% / 25%) ')).toEqual({ r: 255, g: 0, b: 0, a: 0.25 });
+    expect(parseColor('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    for (const bad of ['tomato', '', 'rgb(1, 2)', '#12345', 'hsl(1, 2%, 3%)', undefined, { semantic: 'label' }]) expect(parseColor(bad as string)).toBeNull();
+  });
+
+  it('gives the same answers as before for solid hex', () => {
+    expect(alpha('#112233', 0.5)).toBe('rgba(17, 34, 51, 0.5)');
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(contrast('#ffffff', '#000000')).toBeCloseTo(21);
+  });
+
+  it('alpha multiplies the opacity a colour already has', () => {
+    expect(alpha('rgba(17, 34, 51, 0.5)', 0.5)).toBe('rgba(17, 34, 51, 0.25)');
+    expect(alpha('#11223300', 1)).toBe('rgba(17, 34, 51, 0)');
+    expect(alpha('#11223380', 0.5)).toBe('rgba(17, 34, 51, 0.251)');
+  });
+
+  it('mix blends opacity, and a see-through colour tints only as much as it shows', () => {
+    expect(mix('rgba(255, 0, 0, 0.5)', 'rgba(0, 0, 255, 0.5)', 0.5)).toBe('rgba(128, 0, 128, 0.5)');
+    expect(mix('#ff0000', 'transparent', 0.5)).toBe('rgba(255, 0, 0, 0.5)');
+    expect(mix('rgba(255, 0, 0, 0.5)', '#0000ff', 1)).toBe('#0000ff');
+    expect(mix('transparent', 'transparent', 0.3)).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('contrast measures a see-through colour as it looks on the background', () => {
+    expect(contrast('rgba(255, 255, 255, 0.5)', '#000000')).toBeCloseTo(contrast('#808080', '#000000'), 1);
+    expect(contrast('rgba(255, 255, 255, 0)', '#123456')).toBeCloseTo(1);
+  });
+
+  it('new shades keep the opacity', () => {
+    expect(withLightness('rgba(255, 0, 0, 0.4)', 0.25)).toBe('rgba(128, 0, 0, 0.4)');
+    expect(shiftHue('rgba(255, 0, 0, 0.4)', 120)).toBe('rgba(0, 255, 0, 0.4)');
+    expect(shiftHue('#ff0000', 120)).toBe('#00ff00');
+  });
+
+  it('never throws on a colour it cannot read, and warns once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(alpha('mistyrose', 0.5)).toBe('rgba(128, 128, 128, 0.5)');
+      expect(mix('mistyrose', '#808080', 0.3)).toBe('#808080');
+      expect(readableOn('mistyrose')).toMatch(/^#/);
+      expect(contrast('mistyrose', 'mistyrose')).toBe(1);
+      expect(() => alpha(undefined as unknown as string, 1)).not.toThrow();
+      expect(warn.mock.calls.filter(([m]) => String(m).includes('mistyrose'))).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('stays quiet in production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      expect(() => alpha('papayawhip', 0.5)).not.toThrow();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      warn.mockRestore();
+    }
+  });
+
+  it('derives tokens from rgba() colours', () => {
+    const t = mergeTheme(arcadeTheme, { colors: { primary: 'rgb(0, 170, 85)', background: 'rgba(255, 255, 255, 1)' } });
+    expect(t.mode).toBe('light');
+    expect(t.colors.primaryAlt).toMatch(/^#/);
+    expect(t.colors.overlay).toBe('rgba(255, 255, 255, 0.72)');
   });
 });
 

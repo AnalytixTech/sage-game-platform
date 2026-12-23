@@ -67,7 +67,7 @@ export function ChallengeCard({ challenge }: { challenge: SessionChallenge }) {
         return (
           <View key={e.externalUserId} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: me ? alpha(c.primary, 0.12) : 'transparent' }}>
             <Text style={[typeStyle(theme, theme.typography.body), { color: c.text }]}>
-              {e.rank}. {me ? labels.you : e.displayName ?? e.externalUserId}
+              {e.rank}. {me ? labels.you : e.displayName || labels.player}
             </Text>
             <Text style={[typeStyle(theme, theme.typography.body), { color: c.text, fontWeight: '700' }]}>{e.score}</Text>
           </View>

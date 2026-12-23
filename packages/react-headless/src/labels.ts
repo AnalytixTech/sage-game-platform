@@ -31,6 +31,8 @@ export const defaultLabels = {
   submitting: 'Checking your score…',
   retrying: 'Connection trouble, retrying…',
   tryAgain: 'Try again',
+  /** Shown in place of a game that stopped working. */
+  gameCrashed: 'Something went wrong and this game stopped.',
   close: 'Close',
   score: 'Score',
   time: 'Time',
@@ -41,7 +43,17 @@ export const defaultLabels = {
   notRanked: 'This score is not ranked.',
   rejected: "We couldn't verify this game, so it doesn't count.",
   you: 'You',
+  /** A leaderboard row for someone whose name your backend didn't send. */
+  player: 'Player',
   noScoresYet: 'No scores yet. Be the first!',
+  boardFailed: "Couldn't load the leaderboard.",
+  /** An empty board, for a player whose score didn't count. */
+  noScores: 'No scores yet.',
+  /** Boards that count solo scores a modified app could have cheated at. */
+  casualBoard: 'Casual scores',
+  soloNotOnBoard: "Solo scores in this game don't go on the leaderboard.",
+  lateNotOnBoard: 'This score arrived too late for the leaderboard, but it counts toward your streak and XP.',
+  challengeNotOnBoard: "Challenge scores count on the challenge's own board.",
   getReady: 'Get ready',
   timed: 'Timed',
   pauseAnytime: 'Pause anytime',

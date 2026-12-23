@@ -186,6 +186,7 @@ export function useLeaderboard(session: SessionCredentials | null, query: Leader
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const q = JSON.stringify(query);
 
   useEffect(() => {
@@ -206,9 +207,11 @@ export function useLeaderboard(session: SessionCredentials | null, query: Leader
     return () => {
       cancelled = true;
     };
-  }, [client, session?.sessionId, session?.sessionToken, q, refreshKey]);
+  }, [client, session?.sessionId, session?.sessionToken, q, refreshKey, attempt]);
 
-  return { board, error, loading };
+  /** Ask again, e.g. after an error. */
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { board, error, loading, reload };
 }
 
 /** Public game catalog, limited to games this app can render. */

@@ -77,10 +77,12 @@ function dayBefore(day: string): string {
 }
 
 /**
- * Practice games (unranked by the player's choice) earn nothing, and test keys earn nothing. Solo Naija Whot is unranked by
- * the game's own rules and challenge games are ranked on their own board, so both still count.
+ * Practice games (unranked by the player's choice) earn nothing, and test keys earn nothing. Solo games with hidden
+ * information are unranked by the game's own rules and challenge games are ranked on their own board, so both still count.
  */
-export function isPractice(s: Pick<SessionRow, 'ranked' | 'challenge_id' | 'mode' | 'game_id'>): boolean {
+export function isPractice(s: Pick<SessionRow, 'ranked' | 'practice' | 'challenge_id' | 'mode' | 'game_id'>): boolean {
+  if (s.practice) return true;
+  // Sessions made before practice was stored: clear for every game that is normally ranked.
   if (s.ranked || s.challenge_id || s.mode === 'match') return false;
   return rulesFor(s.game_id)?.soloRanked !== false;
 }
@@ -100,16 +102,20 @@ export function describeAchievement(id: string, gameId: string | null): EarnedAc
 /**
  * Update the player's streak, XP and badges for one accepted result. Call before the
  * player_stats upsert so a personal best compares against earlier games only.
+ *
+ * A late result (its play time couldn't be checked) counts for the day the server saw the game
+ * start, and earns nothing for how good the score was: no personal best, no game badges.
  */
 export async function applyProgress(
   q: Db,
   s: SessionRow,
   score: number,
   result: unknown,
-  now: Date
+  now: Date,
+  late = false
 ): Promise<ProgressGain> {
   const tz = await appTimeZone(q, s.tenant_id);
-  const today = localDate(tz, now);
+  const today = localDate(tz, late && s.started_at ? new Date(s.started_at) : now);
   const key = { tenant_id: s.tenant_id, external_user_id: s.external_user_id };
 
   const before = await q
@@ -128,12 +134,15 @@ export async function applyProgress(
 
   const last = before?.last_play_day ?? null;
   const oldStreak = Number(before?.current_streak ?? 0);
-  const streak = last === today ? Math.max(1, oldStreak) : last === dayBefore(today) ? oldStreak + 1 : 1;
+  // A late game from before the last counted day changes nothing: that streak has moved on.
+  const counted = last !== null && last >= today;
+  const streak = counted ? Math.max(1, oldStreak) : last === dayBefore(today) ? oldStreak + 1 : 1;
+  const lastPlayDay = counted ? last : today;
   const bestStreak = Math.max(Number(before?.best_streak ?? 0), streak);
 
   const r = (result ?? {}) as Record<string, unknown>;
   const won = r.outcome === 'win' || r.won === true;
-  const personalBest = !!stats && Number(stats.games_completed) > 0 && score > Number(stats.highest_score);
+  const personalBest = !late && !!stats && Number(stats.games_completed) > 0 && score > Number(stats.highest_score);
   const xpGained = XP_PER_GAME + (won ? XP_FOR_WIN : 0) + (personalBest ? XP_FOR_BEST : 0);
   const oldXp = Number(before?.xp ?? 0);
   const xp = oldXp + xpGained;
@@ -141,7 +150,7 @@ export async function applyProgress(
   if (before) {
     await q
       .updateTable('sagegames_player_progress')
-      .set({ current_streak: streak, best_streak: bestStreak, last_play_day: today, xp, updated_at: now })
+      .set({ current_streak: streak, best_streak: bestStreak, last_play_day: lastPlayDay, xp, updated_at: now })
       .where('tenant_id', '=', s.tenant_id)
       .where('external_user_id', '=', s.external_user_id)
       .execute();
@@ -167,11 +176,11 @@ export async function applyProgress(
       .where('id', '=', s.challenge_id)
       .executeTakeFirst();
     if (c?.kind === 'daily') add('daily_done');
-    if (c?.kind === 'friend' && c.target_score !== null && score > c.target_score && c.created_by !== s.external_user_id) {
+    if (!late && c?.kind === 'friend' && c.target_score !== null && score > c.target_score && c.created_by !== s.external_user_id) {
       add('challenge_beaten');
     }
   }
-  for (const a of rulesFor(s.game_id)?.achievements ?? []) {
+  for (const a of late ? [] : (rulesFor(s.game_id)?.achievements ?? [])) {
     let earned = false;
     try {
       earned = a.earned(result as never, score);

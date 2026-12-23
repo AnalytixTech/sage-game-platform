@@ -25,7 +25,7 @@ const theme = createTheme({ brand: '#7c3aed', mode: 'light' });
 
 export function Play({ gameId, onDone }: { gameId: string; onDone: () => void }) {
   return (
-    <SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={theme} pendingStore={window.localStorage}>
+    <SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={theme} pendingStore={window.localStorage}>
       <GameLauncher
         getSession={() => fetch('/api/games/session', { method: 'POST', body: JSON.stringify({ gameId }) }).then((r) => r.json())}
         onComplete={(result) => console.log('verified', result.score, result.rank)}

@@ -68,7 +68,9 @@ function buttonColors(color: string): [string, string] {
 
 /** A complete, accessible theme from one brand colour. */
 export function createTheme(options: CreateThemeOptions): SageTheme {
-  parseHex(options.brand); // throws on anything that isn't a hex colour
+  // A brand or accent that isn't hex is refused here, where the developer sees it.
+  parseHex(options.brand);
+  if (options.accent !== undefined) parseHex(options.accent);
   const mode = options.mode ?? 'dark';
   const { h, s } = toHsl(options.brand);
   const tint = (sat: number, l: number) => fromHsl({ h, s: Math.min(s, 0.6) * sat, l });

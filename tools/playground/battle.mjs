@@ -107,6 +107,25 @@ await page.waitForTimeout(300);
 await shot('6_standings');
 check((await text(0)).includes('Standings'), 'both players see the final standings');
 
+// ---- A game that crashes on screen, in a battle and in Play a friend: the player gets Try again,
+// the host hears about it, and trying again brings the board back.
+for (const [name, query, board] of [
+  ['battle', 'crash=1', 'memory-card-0'],
+  ['play a friend', 'crash=1&kind=turns&game=game_ayo_001', 'ayo-board'],
+]) {
+  await page.goto(`http://localhost:5199/?view=battle&${query}${extra}`, { waitUntil: 'networkidle' });
+  if (!query.includes('turns')) for (const i of [0, 1]) await col(i).getByText("I'm ready").click();
+  const crash = page.getByTestId('sage-crash').first();
+  await crash.waitFor({ timeout: 10000 });
+  await shot(`7_crash_${name.replace(/ /g, '_')}`);
+  check((await crash.innerText()).includes('Try again'), `${name}: a crash shows Try again`);
+  check((await page.evaluate(() => window.reported)).every((r) => r.gameId && r.message === 'playground crash'), `${name}: onCrash hears which game crashed and why`);
+  while (await page.getByTestId('sage-crash-retry').count()) await page.getByTestId('sage-crash-retry').first().click();
+  await col(0).getByTestId(board).waitFor({ timeout: 5000 });
+  await col(1).getByTestId(board).waitFor({ timeout: 5000 });
+  check(true, `${name}: Try again brings the board back`);
+}
+
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();
 process.exit(failures.length ? 1 : 0);

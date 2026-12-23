@@ -225,6 +225,31 @@ describe('SDK SessionController against the real API', () => {
     expect([...store.data.keys()]).toEqual(['sagegames:pending:old']);
   });
 
+  it('sends a result saved days ago, which counts but is not ranked', async () => {
+    const store = memoryStore();
+    let online = true;
+    const flakyFetch: typeof fetch = (input, init) => (online ? fetch(input, init) : Promise.reject(new TypeError('Network request failed')));
+    const c = new SessionController({
+      client: new SageGameClient({ baseUrl, fetch: flakyFetch }),
+      resolveRules: (id) => RULES[id],
+      session: await hostCreatesSession(),
+      pendingStore: store,
+      now: env.clock.ms,
+      retryDelaysMs: [1],
+    });
+    await c.load();
+    await c.begin();
+    online = false;
+    playPerfectMemory(c);
+    await waitFor(() => c.getSnapshot().phase === 'error');
+    c.dispose();
+
+    env.clock.advance(3 * 24 * 3600_000);
+    const flushed = await flushPendingResults({ client: new SageGameClient({ baseUrl }), store });
+    expect(flushed).toMatchObject({ kept: 0, dropped: 0, sent: [{ status: 'verified', score: 900, valid: false, unrankedReason: 'late', progress: { streak: 1 } }] });
+    expect(store.data.size).toBe(0);
+  });
+
   it("loads a game's rules on demand once the session says which game it is", async () => {
     const asked: string[] = [];
     const controller = new SessionController({

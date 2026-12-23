@@ -1,7 +1,8 @@
 import { sql } from 'kysely';
-import { GamePlayerStats, Leaderboard, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
+import { GamePlayerStats, Leaderboard, LeaderboardEntry, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
 import { Db } from '../db/db';
 import { periodStart } from './periods';
+import { soloRanking } from './ranking';
 
 export { periodStart } from './periods';
 
@@ -15,6 +16,8 @@ export interface BoardFilter {
   timeZone?: string;
   /** Only these sessions' results (a challenge board); otherwise every result for the game. */
   challengeId?: string;
+  /** The app shows casual scores: include solo results of games with hidden information. */
+  casualBoards?: boolean;
 }
 
 const CALENDAR = new Set<LeaderboardPeriod>(['today', 'this_week', 'this_month']);
@@ -54,17 +57,17 @@ async function cached<T>(db: object, tenantId: string, gameId: string, key: stri
  * Best valid score per player (earliest achievement wins a tie with yourself). Window functions,
  * so it runs the same on Postgres, MySQL 8+ and SQLite 3.25+.
  */
-function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; contextId: string | null; challengeId?: string }) {
+function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; contextId: string | null; challengeId?: string; casualBoards?: boolean }) {
   return sql`
-    select external_user_id, display_name, score, completed_at
+    select external_user_id, score, completed_at
       from (
-        select external_user_id, display_name, score, completed_at,
+        select external_user_id, score, completed_at,
                row_number() over (partition by external_user_id order by score desc, completed_at asc) as best_rank
           from ${sql.table('sagegames_game_results')}
          where tenant_id = ${f.tenantId}
            and game_id = ${f.gameId}
            and is_valid = ${true}
-           and ranked = ${true}
+           and ${f.casualBoards ? sql`(ranked = ${true} or unranked_reason = 'hidden_information')` : sql`ranked = ${true}`}
            and status = 'verified'
            and completed_at >= ${f.since}
            ${f.contextId !== null ? sql`and context_id = ${f.contextId}` : sql``}
@@ -79,11 +82,56 @@ function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; conte
 
 interface BoardRow {
   external_user_id: string;
-  display_name: string | null;
   score: number;
   completed_at: Date;
   rank: number;
   total: number;
+}
+
+/** The name each player gave most recently, in any game (a name set with an old best score goes stale). */
+async function latestNames(q: Db, tenantId: string, players: string[]): Promise<Map<string, string>> {
+  if (players.length === 0) return new Map();
+  const { rows } = await sql<{ external_user_id: string; display_name: string }>`
+    select external_user_id, display_name
+      from (
+        select external_user_id, display_name,
+               row_number() over (partition by external_user_id order by created_at desc, id desc) as recency
+          from ${sql.table('sagegames_game_sessions')}
+         where tenant_id = ${tenantId}
+           and is_test = ${false}
+           and external_user_id in (${sql.join(players)})
+           and display_name is not null
+           and display_name <> ''
+      ) named
+     where recency = 1`.execute(q);
+  return new Map(rows.map((r) => [r.external_user_id, r.display_name]));
+}
+
+const boardEntry = (gameId: string, names: Map<string, string>, r: Omit<BoardRow, 'total'>): LeaderboardEntry => ({
+  rank: Number(r.rank),
+  externalUserId: r.external_user_id,
+  username: names.get(r.external_user_id),
+  score: Number(r.score),
+  achievedAt: r.completed_at.toISOString(),
+  gameId,
+});
+
+/** A board for one player's session: with their own row, wherever they stand. */
+export async function leaderboardFor(q: Db, filter: BoardFilter, externalUserId: string, page: { limit: number; offset: number }, now: Date) {
+  const board = await leaderboard(q, filter, page, now);
+  const you = board.entries.find((e) => e.externalUserId === externalUserId) ?? (board.totalPlayers > board.entries.length ? await playerEntry(q, filter, externalUserId, now) : null);
+  return { ...board, you };
+}
+
+/** One player's row on a board, or null if they have none. */
+async function playerEntry(q: Db, filter: BoardFilter, externalUserId: string, now: Date): Promise<LeaderboardEntry | null> {
+  const since = periodStart(filter.period, now, filter.timeZone ?? 'UTC');
+  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since, contextId: filter.contextId ?? null, challengeId: filter.challengeId, casualBoards: filter.casualBoards });
+  const { rows } = await sql<Omit<BoardRow, 'total'>>`
+    with best as (${best}),
+         ranked as (select external_user_id, score, completed_at, rank() over (order by score desc) as ${sql.id('rank')} from best)
+    select external_user_id, score, completed_at, ${sql.id('rank')} from ranked where external_user_id = ${externalUserId}`.execute(q);
+  return rows[0] ? boardEntry(filter.gameId, await latestNames(q, filter.tenantId, [externalUserId]), rows[0]) : null;
 }
 
 export async function leaderboard(
@@ -93,7 +141,7 @@ export async function leaderboard(
   now: Date
 ): Promise<Leaderboard & { contextId?: string }> {
   const timeZone = filter.timeZone ?? 'UTC';
-  const key = JSON.stringify([filter.tenantId, filter.gameId, filter.period ?? 'all_time', filter.contextId ?? null, timeZone, filter.challengeId ?? null, page.limit, page.offset]);
+  const key = JSON.stringify([filter.tenantId, filter.gameId, filter.period ?? 'all_time', filter.contextId ?? null, timeZone, filter.challengeId ?? null, filter.casualBoards ?? false, page.limit, page.offset]);
   return cached(q, filter.tenantId, filter.gameId, key, now.getTime(), () => computeBoard(q, { ...filter, timeZone }, page, now));
 }
 
@@ -104,11 +152,12 @@ async function computeBoard(
   now: Date
 ): Promise<Leaderboard & { contextId?: string }> {
   const since = periodStart(filter.period, now, filter.timeZone);
-  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since, contextId: filter.contextId ?? null, challengeId: filter.challengeId });
+  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since, contextId: filter.contextId ?? null, challengeId: filter.challengeId, casualBoards: filter.casualBoards });
+  const solo = soloRanking(filter.gameId, filter.casualBoards ?? false);
   // Ties share a rank; earlier achievers list first.
   const { rows } = await sql<BoardRow>`
     with best as (${best})
-    select external_user_id, display_name, score, completed_at,
+    select external_user_id, score, completed_at,
            rank() over (order by score desc) as ${sql.id('rank')},
            count(*) over () as total
       from best
@@ -121,29 +170,26 @@ async function computeBoard(
     total = Number(count.rows[0]?.total ?? 0);
   }
 
+  const names = await latestNames(q, filter.tenantId, rows.map((r) => r.external_user_id));
+
   return {
     gameId: filter.gameId,
     contextId: filter.contextId ?? undefined,
     period: filter.period ?? 'all_time',
     ...(filter.period && CALENDAR.has(filter.period) ? { timeZone: filter.timeZone, periodStart: since.toISOString() } : {}),
     totalPlayers: total,
-    entries: rows.map((r) => ({
-      rank: Number(r.rank),
-      externalUserId: r.external_user_id,
-      username: r.display_name ?? undefined,
-      score: Number(r.score),
-      achievedAt: r.completed_at.toISOString(),
-      gameId: filter.gameId,
-    })),
+    soloRanking: solo,
+    casual: solo === 'casual',
+    entries: rows.map((r) => boardEntry(filter.gameId, names, r)),
   };
 }
 
 /** A player's all-time rank for a game (and context, if given), or null if unranked. */
 export async function rankFor(
   q: Db,
-  filter: { tenantId: string; gameId: string; contextId: string | null; externalUserId: string }
+  filter: { tenantId: string; gameId: string; contextId: string | null; externalUserId: string; casualBoards?: boolean }
 ): Promise<number | null> {
-  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since: new Date(0), contextId: filter.contextId });
+  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since: new Date(0), contextId: filter.contextId, casualBoards: filter.casualBoards });
   const { rows } = await sql<{ player_rank: number }>`
     with best as (${best}),
          ranked as (select external_user_id, rank() over (order by score desc) as player_rank from best)

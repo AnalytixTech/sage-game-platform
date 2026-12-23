@@ -4,14 +4,15 @@ import { z } from 'zod';
 import { createAuth, SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
-import { appTimeZone, leaderboard, playerStats } from '../services/leaderboards';
+import { appTimeZone, leaderboard, leaderboardFor, playerStats } from '../services/leaderboards';
 import { isTimeZone, PERIODS } from '../services/periods';
 import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
 import { playerProgress } from '../services/progress';
-import { COMPLETE_GRACE_MS, completeSession, createSession, loadCompletion, playPayload, startSession } from '../services/sessions';
+import { casualBoards } from '../services/ranking';
+import { COMPLETE_GRACE_MS, completeSession, createSession, LATE_WINDOW_MS, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
 const jsonObject = z.record(z.string(), z.unknown());
@@ -142,6 +143,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
             period: query.period,
             contextId: query.contextId,
             timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
+            casualBoards: await casualBoards(ctx.db, host.tenantId),
           },
           query,
           ctx.now()
@@ -254,7 +256,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.post(
     '/sessions/:sessionId/complete',
     completeLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(LATE_WINDOW_MS),
     asyncHandler(async (req, res) => {
       const body = parse(z.object({ log: z.unknown() }), req.body);
       const outcome = await completeSession(ctx, (res.locals.session as SessionRow).id, body.log);
@@ -265,13 +267,13 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.get(
     '/sessions/:sessionId/leaderboard',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (req, res) => {
       const s: SessionRow = res.locals.session;
       const query = parse(boardQuery.extend({ scope: z.enum(['context', 'game']).default('context') }), req.query);
       const contextId = query.scope === 'context' ? s.context_id : null;
       res.json(
-        await leaderboard(
+        await leaderboardFor(
           ctx.db,
           {
             tenantId: s.tenant_id,
@@ -279,7 +281,9 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
             period: query.period,
             contextId,
             timeZone: query.timeZone ?? (await appTimeZone(ctx.db, s.tenant_id)),
+            casualBoards: await casualBoards(ctx.db, s.tenant_id),
           },
+          s.external_user_id,
           query,
           ctx.now()
         )
@@ -290,7 +294,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.get(
     '/sessions/:sessionId/challenge',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (_req, res) => {
       res.json(await sessionChallenge(ctx, res.locals.session));
     })
@@ -300,7 +304,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.post(
     '/sessions/:sessionId/challenge',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (_req, res) => {
       const s: SessionRow = res.locals.session;
       const c = await createFriendChallenge(ctx, s);

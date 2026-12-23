@@ -16,6 +16,8 @@ export interface TenantSummary {
   timeZone: string;
   /** The app's own web address for Challenge a friend links, with {challengeId} in it. */
   challengeUrl: string | null;
+  /** "Show casual scores on leaderboards": solo results of games with hidden information count. */
+  casualBoards: boolean;
   createdAt: string;
 }
 
@@ -72,7 +74,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
   const rows = await q
     .selectFrom('sagegames_tenants as t')
     .innerJoin('sagegames_tenant_members as m', 'm.tenant_id', 't.id')
-    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.challenge_url', 't.created_at'])
+    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.challenge_url', 't.casual_boards', 't.created_at'])
     .where('m.user_id', '=', userId)
     .orderBy('t.created_at')
     .orderBy('t.id')
@@ -98,6 +100,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
     webhookUrl: r.webhook_url,
     timeZone: r.time_zone,
     challengeUrl: r.challenge_url,
+    casualBoards: r.casual_boards,
     createdAt: r.created_at.toISOString(),
   }));
 }
@@ -394,6 +397,11 @@ export function challengeAppLink(template: string, challengeId: string): string 
 /** Set or clear (null) the app's challenge link address. */
 export async function setChallengeUrl(q: Db, tenantId: string, challengeUrl: string | null, now: Date): Promise<void> {
   await q.updateTable('sagegames_tenants').set({ challenge_url: challengeUrl, updated_at: now }).where('id', '=', tenantId).execute();
+}
+
+/** Turn "Show casual scores on leaderboards" on or off. Stored results follow at once, either way. */
+export async function setCasualBoards(q: Db, tenantId: string, on: boolean, now: Date): Promise<void> {
+  await q.updateTable('sagegames_tenants').set({ casual_boards: on, updated_at: now }).where('id', '=', tenantId).execute();
 }
 
 /** The app's challenge link address, if it has set one. */

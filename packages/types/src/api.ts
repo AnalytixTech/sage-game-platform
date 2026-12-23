@@ -32,6 +32,20 @@ export interface CreateSessionV2Response extends SessionCredentials {
   rulesVersion: number;
 }
 
+/**
+ * Why a result doesn't count on its game's leaderboard:
+ * - 'practice': the player chose practice;
+ * - 'hidden_information': a solo game that leaves hidden information on the device, in an app that
+ *   doesn't show casual scores;
+ * - 'flagged': accepted, but the timing or play looked implausible;
+ * - 'late': arrived too late for its play time to be checked (the phone was offline); it still
+ *   earns streak and XP;
+ * - 'challenge': counts on its challenge's own board instead;
+ * - 'rejected': the result was not accepted;
+ * - 'test': played with a test key.
+ */
+export type UnrankedReason = 'practice' | 'hidden_information' | 'flagged' | 'late' | 'challenge' | 'rejected' | 'test';
+
 /** GET /v2/sessions/:id/play: everything the SDK needs to build the game locally. */
 export interface PlayInfo {
   sessionId: string;
@@ -45,8 +59,12 @@ export interface PlayInfo {
   expiresAt: string;
   startedAt: string | null;
   serverNow: string;
-  /** False keeps the result off public boards (practice, solo Naija Whot, challenge games). */
+  /** Whether an accepted result will count on the game's leaderboard. */
   ranked?: boolean;
+  /** It counts as a casual score: checked, but a modified app could read hidden information. */
+  casual?: boolean;
+  /** Why it won't count, or null. */
+  unrankedReason?: UnrankedReason | null;
   /** A practice game: checked and kept, but not ranked and earns no progress. */
   practice?: boolean;
   /** The daily or "beat my score" challenge this game plays. */
@@ -68,10 +86,19 @@ export interface CompletionResult<TResult = Record<string, unknown>> {
   result: TResult;
   flags: string[];
   rejectCode: string | null;
-  /** All-time rank in the session's context (or game) when valid. */
+  /**
+   * The player's all-time rank in the session's context (or game) when valid. If `ranked` is
+   * false, it comes from an earlier game.
+   */
   rank: number | null;
+  /** Whether this result counts on the game's leaderboard (absent from older servers). */
+  ranked?: boolean;
+  /** It counts as a casual score: checked, but a modified app could read hidden information. */
+  casual?: boolean;
+  /** Why it doesn't count, or null. */
+  unrankedReason?: UnrankedReason | null;
   completedAt: string;
-  /** Streak, XP and new badges from this game; null for practice and test games. */
+  /** Streak, XP and new badges from this game; null for practice, test, flagged and rejected games. */
   progress?: ProgressGain | null;
 }
 

@@ -1,8 +1,9 @@
 import React, { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
-import { changedRules, fmt, friendLabels, gameAccent, GamePlugin, optionName, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
+import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
 import { BoardDirection, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, row, SageStyles, stack, typeStyle } from './ui';
+import { CrashView } from './crash';
 
 export interface TurnGameProps {
   /** Your seat (POST /v2/matches/:id/tokens on your backend)… */
@@ -14,6 +15,11 @@ export interface TurnGameProps {
   /** A rematch is ready: show it (mount a new TurnGame with this seat). Without it, no Rematch button. */
   onRematch?: (seat: MatchSeat) => void;
   onClose?: () => void;
+  /**
+   * Called when the game stops working on screen, for your error reporting. The player sees a
+   * plain message with Try again and Close, and your own screen around it keeps working.
+   */
+  onCrash?: OnCrash;
   className?: string;
   style?: CSSProperties;
 }
@@ -23,6 +29,17 @@ export interface TurnGameProps {
  * pieces are at the bottom; it only takes taps when it's your move.
  */
 export function TurnGame(props: TurnGameProps) {
+  const { labels } = useSage();
+  return (
+    <CrashSafe
+      onCrash={props.onCrash}
+      fallback={(retry) => <CrashView labels={labels} onRetry={retry} onClose={props.onClose} />}
+      render={({ guard }) => <Friendly {...props} guard={guard} />}
+    />
+  );
+}
+
+function Friendly(props: TurnGameProps & CrashGuard) {
   const { theme, labels } = useSage();
   const g = useTurnGame({ seat: props.seat, getSeat: props.getSeat, watchToken: props.watchToken, onFinished: props.onFinished });
   const { state, plugin, opponent, me } = g;
@@ -163,7 +180,7 @@ export function TurnGame(props: TurnGameProps) {
           </div>
         </FadeSlide>
       )}
-      {body}
+      {props.guard(body, state.phase, plugin?.rules.gameId ?? null)}
     </div>
   );
 }

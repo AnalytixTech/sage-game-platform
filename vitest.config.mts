@@ -37,7 +37,17 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'unit', include: ['packages/*/test/**/*.test.ts', 'games/*/test/**/*.test.ts', 'services/portal/test/**/*.test.ts'] },
+        test: {
+          name: 'unit',
+          include: ['packages/*/test/**/*.test.ts', 'games/*/test/**/*.test.ts', 'services/portal/test/**/*.test.ts'],
+          exclude: ['**/node_modules/**', 'packages/react-native/**'],
+        },
+      },
+      {
+        // The React Native views, drawn through react-native-web.
+        extends: true,
+        resolve: { alias: [{ find: /^react-native$/, replacement: 'react-native-web' }, ...sourceAliases()] },
+        test: { name: 'native', include: ['packages/react-native/test/**/*.test.ts'], server: { deps: { inline: [/react-native-web/] } } },
       },
       ...apiProjects.map((p) => ({
         extends: true,

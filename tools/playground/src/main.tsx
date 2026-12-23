@@ -8,18 +8,25 @@
  *   &preset=arcade|darkNavy|light|minimal       a preset (default arcade; &theme=light still works)
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
  *   &motion=off                                 reduced motion
+ *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
+ *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
+ *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
+ *   ?view=launcher&board=<casual|hidden|practice|fails|ties|outside> the leaderboard on the result screen, by kind (see mockBoard)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { View } from 'react-native';
 import { replay } from '@sagegames/engine';
-import { CompletionResult, PlayInfo } from '@sagegames/types';
+import { CompletionResult, Leaderboard, PlayInfo } from '@sagegames/types';
 import {
   allGames,
   arcadeTheme,
   ayo,
   createTheme,
+  defaultLabels,
+  GamePlugin,
+  mergeTheme,
   draughts,
   PresetName,
   presets,
@@ -39,16 +46,22 @@ import {
   tsoro,
   fanorona,
   TournamentBracket,
+  TurnGame,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
+import { statesDuringPlay } from '../../../test/support/autoplay';
 
 const params = new URLSearchParams(window.location.search);
 const brand = params.get('brand');
 const presetName = (params.get('preset') ?? (params.get('theme') === 'light' ? 'light' : 'arcade')) as PresetName;
-const theme = brand
+const baseTheme = brand
   ? createTheme({ brand: `#${brand.replace(/^#/, '')}`, mode: params.get('mode') === 'light' ? 'light' : 'dark' })
   : presets[presetName] ?? arcadeTheme;
+const theme =
+  params.get('colors') === 'rgba'
+    ? mergeTheme(baseTheme, { colors: { textMuted: 'rgba(255, 255, 255, 0.6)', border: 'rgba(255, 255, 255, 0.12)', surface: 'rgba(30, 36, 66, 0.92)', primary: 'rgb(124, 92, 255)' } })
+    : baseTheme;
 const reduceMotion = params.get('motion') === 'off' ? true : undefined;
 const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
@@ -87,12 +100,71 @@ const JAPABUDZ_WORDS = {
 const configFor = (gameId: string) =>
   gameId === 'game_word_search_001' ? JAPABUDZ_WORDS : gameId === 'game_sudoku_001' ? { variant: '6x6' } : {};
 
+/** ?crash=: the games' views throw until the launcher has reported that many crashes. */
+const crashLimit = params.get('crash') === 'always' ? Infinity : Number(params.get('crash') ?? 0);
+const reported: { gameId: string | null; message: string }[] = [];
+(window as unknown as { reported: typeof reported }).reported = reported;
+const onCrash = ({ gameId, error }: { gameId: string | null; error: Error }) => void reported.push({ gameId, message: error.message });
+const maybeBroken = (games: GamePlugin[]): GamePlugin[] =>
+  crashLimit === 0
+    ? games
+    : games.map((g) => ({
+        ...g,
+        View: (props) => {
+          if (reported.length < crashLimit) throw new Error('playground crash');
+          return <g.View {...props} />;
+        },
+      }));
+const launcherGames = maybeBroken(allGames);
+const webLauncherGames = maybeBroken(Web.allGames);
+/** The host app's own header, which has to outlive a crashed game. */
+function HostHeader() {
+  const [taps, setTaps] = useState(0);
+  return (
+    <button data-testid="host-back" onClick={() => setTaps((n) => n + 1)} style={{ minHeight: 40 }}>
+      Back ({taps})
+    </button>
+  );
+}
+
+/** How many sessions the host has made. */
+let sessionsMade = 0;
 /** Game options picked on the launcher's intro card; the mock server's next session uses them. */
 let picked: Record<string, unknown> | undefined;
 const mockSession = async (request?: { config?: Record<string, unknown> }) => {
   picked = request?.config;
+  (window as unknown as { sessionsMade: number }).sessionsMade = ++sessionsMade;
   return { sessionId: 'sess_demo', sessionToken: 'stk_demo' };
 };
+
+/** ?board=: what the mock server says about the finished game and its leaderboard. */
+const boardKind = params.get('board') ?? 'ranked';
+const RANKINGS: Record<string, Pick<CompletionResult, 'ranked' | 'casual' | 'unrankedReason' | 'rank'>> = {
+  casual: { ranked: true, casual: true, unrankedReason: null, rank: 2 },
+  hidden: { ranked: false, casual: false, unrankedReason: 'hidden_information', rank: null },
+  late: { ranked: false, casual: false, unrankedReason: 'late', rank: null },
+  practice: { ranked: false, casual: false, unrankedReason: 'practice', rank: 2 },
+};
+const ranking = RANKINGS[boardKind] ?? { ranked: true, casual: false, unrankedReason: null, rank: 2 };
+function mockBoard(gameId: string, score: number): Leaderboard {
+  const entry = (rank: number, externalUserId: string, username: string | undefined, points: number) => ({ rank, externalUserId, username, score: points, achievedAt: '', gameId });
+  const base = { gameId, period: 'all_time' as const, totalPlayers: 4, soloRanking: 'yes' as 'yes' | 'casual' | 'no', casual: false };
+  // Three players on the same score (one of them unnamed), and the player far down the board.
+  if (boardKind === 'ties') {
+    const entries = [entry(1, 'u_amara', 'Amara', score + 5), entry(2, 'u_ada', 'Ada', score), entry(2, 'u_bayo', 'Bayo', score), entry(2, 'u_7f3a9c', undefined, score)];
+    return { ...base, entries, you: entries[1] };
+  }
+  if (boardKind === 'outside') {
+    const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1, `u_${i}`, `Player ${i + 1}`, score + 100 - i));
+    return { ...base, totalPlayers: 60, entries, you: entry(47, 'u_ada', 'Ada', score) };
+  }
+  if (boardKind === 'hidden') return { ...base, totalPlayers: 0, soloRanking: 'no', entries: [] };
+  return {
+    ...base,
+    ...(boardKind === 'casual' ? { soloRanking: 'casual' as const, casual: true } : {}),
+    entries: [entry(1, 'u_amara', 'Amara', Math.max(1450, score + 1)), entry(2, 'u_ada', 'Ada', score), entry(3, 'u_bayo', 'Bayo', 610), entry(4, 'u_chidi', 'Chidi', 480)],
+  };
+}
 
 /** Stand-in for the platform API: /complete replays the log with the real engine, like the server. */
 function mockFetch(gameId: string): typeof fetch {
@@ -135,20 +207,13 @@ function mockFetch(gameId: string): typeof fetch {
         result: outcome.result as Record<string, unknown>,
         flags: outcome.flags,
         rejectCode: null,
-        rank: 2,
+        ...ranking,
         completedAt: new Date().toISOString(),
       };
       return json(result);
     }
-    if (url.includes('/leaderboard')) {
-      const entry = (rank: number, name: string, score: number) => ({ rank, externalUserId: name, username: name, score, achievedAt: '', gameId });
-      return json({
-        gameId,
-        period: 'all_time',
-        totalPlayers: 4,
-        entries: [entry(1, 'Amara', Math.max(1450, lastScore + 1)), entry(2, 'Ada (you)', lastScore), entry(3, 'Bayo', 610), entry(4, 'Chidi', 480)],
-      });
-    }
+    if (url.includes('/leaderboard') && boardKind === 'fails' && !(window as unknown as { boardWorks?: boolean }).boardWorks) return json({ error: 'Something went wrong' }, 500);
+    if (url.includes('/leaderboard')) return json(mockBoard(gameId, lastScore));
     return json({ error: 'not found' }, 404);
   };
 }
@@ -170,9 +235,11 @@ function WebApp() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
+          {crashLimit > 0 && <HostHeader />}
           <Web.GameLauncher
+            onCrash={onCrash}
             getSession={mockSession}
             gameOptions
             onClose={() => undefined}
@@ -195,7 +262,7 @@ function WebApp() {
 
 /**
  * ?view=battle: every player of one match side by side (needs tools/playground/battle-server.mjs).
- * Add &sdk=web for the web launcher, &game=<gameId>, &players=<n>.
+ * Add &sdk=web for the web launcher, &game=<gameId>, &players=<n>, &kind=turns for Play a friend.
  */
 function BattleApp() {
   const [battle, setBattle] = useState<{ seats: { matchId: string; playerToken: string }[]; names: string[] } | null>(null);
@@ -204,7 +271,7 @@ function BattleApp() {
     fetch('http://127.0.0.1:4100/dev/battle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2) }),
+      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2), kind: params.get('kind') ?? undefined }),
     })
       .then((r) => r.json())
       .then(setBattle)
@@ -213,17 +280,18 @@ function BattleApp() {
   if (error) return <p style={{ padding: 16 }}>{error}</p>;
   if (!battle) return <p style={{ padding: 16 }}>Setting up battle…</p>;
   const base = 'http://127.0.0.1:4100';
+  const turns = params.get('kind') === 'turns';
   return (
     <div style={{ display: 'flex', gap: 2, background: '#333', minHeight: '100vh' }}>
       {battle.seats.map((seat, i) => (
         <div key={seat.playerToken} data-testid={`player-${i}`} style={{ flex: 1, minWidth: 0, height: '100vh', display: 'flex', flexDirection: 'column' }}>
           {web ? (
-            <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              <Web.MatchLauncher seat={seat} style={{ minHeight: '100vh' }} />
+            <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+              {turns ? <Web.TurnGame seat={seat} onCrash={onCrash} /> : <Web.MatchLauncher seat={seat} onCrash={onCrash} style={{ minHeight: '100vh' }} />}
             </Web.SageGameProvider>
           ) : (
-            <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              <MatchLauncher seat={seat} />
+            <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+              {turns ? <TurnGame seat={seat} onCrash={onCrash} /> : <MatchLauncher seat={seat} onCrash={onCrash} />}
             </SageGameProvider>
           )}
         </div>
@@ -232,7 +300,59 @@ function BattleApp() {
   );
 }
 
+/** Notes a crash (for robust.mjs) and carries on with the next game. */
+class NoteCrash extends React.Component<{ name: string; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    ((window as unknown as { crashes?: string[] }).crashes ??= []).push(`${this.props.name}: ${error.message}`);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** ?view=auto: every game plays its first moves at full size, one after another. */
+function AutoPlay({ games }: { games: GamePlugin[] }) {
+  const [at, setAt] = useState({ game: 0, step: 0 });
+  const plugin = games[at.game];
+  const states = React.useMemo(() => (plugin ? statesDuringPlay(plugin.rules, 'views', {}, 12) : []), [plugin]);
+  useEffect(() => {
+    if (!plugin) return;
+    const id = setTimeout(() => setAt(at.step < states.length ? { ...at, step: at.step + 1 } : { game: at.game + 1, step: 0 }), 40);
+    return () => clearTimeout(id);
+  }, [at, plugin, states]);
+  if (!plugin) return <p data-testid="auto-done">{games.length} games played</p>;
+  // One step past the last state shows the finished board.
+  const ended = at.step >= states.length;
+  return (
+    <NoteCrash key={plugin.rules.gameId} name={plugin.rules.gameId}>
+      <plugin.View state={states[Math.min(at.step, states.length - 1)]} dispatch={() => undefined} elapsedMs={at.step * 3000} paused={false} ended={ended} theme={theme} labels={defaultLabels} />
+    </NoteCrash>
+  );
+}
+
+function AutoApp() {
+  const column = { width: 390, margin: '0 auto', padding: 16, boxSizing: 'border-box', background: theme.colors.background } as const;
+  return (
+    <div className="sg-root" style={column}>
+      {web ? (
+        <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+          <AutoPlay games={Web.allGames} />
+        </Web.SageGameProvider>
+      ) : (
+        <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+          <AutoPlay games={allGames} />
+        </SageGameProvider>
+      )}
+    </div>
+  );
+}
+
 function App() {
+  if (view === 'auto') return <AutoApp />;
   if (view === 'battle') return <BattleApp />;
   if (web) return <WebApp />;
   if (view === 'tournament') {
@@ -247,9 +367,11 @@ function App() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <View style={{ height: '100%' as unknown as number }}>
+          {crashLimit > 0 && <HostHeader />}
           <GameLauncher
+            onCrash={onCrash}
             getSession={mockSession}
             gameOptions
             onClose={() => undefined}

@@ -207,6 +207,12 @@ export interface Leaderboard {
   periodStart?: string;
   entries: LeaderboardEntry[];
   totalPlayers: number;
+  /** Boards for a session: the player's own row, even outside `entries`; null if they have none. */
+  you?: LeaderboardEntry | null;
+  /** Whether solo scores in this game count here: always, as casual scores, or not at all. */
+  soloRanking?: 'yes' | 'casual' | 'no';
+  /** The board includes casual scores: checked, but a modified app could read hidden information. */
+  casual?: boolean;
 }
 
 /**

@@ -5,7 +5,7 @@
 ## Provider
 
 ```tsx
-<SageGameProvider games={allGames} baseUrl="https://sage-game-platform.onrender.com" theme={arcadeTheme}>…</SageGameProvider>
+<SageGameProvider games={allGames} baseUrl="https://sagegames.sageanalytix.cloud" theme={arcadeTheme}>…</SageGameProvider>
 ```
 
 | Prop | Type | |
@@ -29,20 +29,30 @@
 
 | Component | Props |
 | --- | --- |
-| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
-| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
+| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onCrash`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
 | `TournamentBracket` | A tournament for players to follow: the knockout bracket or the league table, standings and the player's game. `seat`, `load` or `tournament`, `you`, `refreshMs`, `onPlay(game)`, `onOpenGame(game)`, `onClose`, `style`. See [Bracket screen](BATTLES.md#bracket-screen) |
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
-| `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
+| `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onCrash`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
 | `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `stat`, `status`, `verifying`, `onContinue`, `render` |
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
 | `GameCatalog` | `onSelectGame`, `category` |
 | `GamePreview` | `plugin`, `seed`, `config`: plays locally, not verified (demos, tutorials) |
-| `LeaderboardList` | `session`, and `highlightUserRank` (React Native) or `highlightRank` (web) |
+| `LeaderboardList` | `session`, and `highlightUserRank` (React Native) or `highlightRank` (web), only needed with a server older than 2.6.1. It shows the top 10, marks the player's row and adds it below when they are further down; `unrankedReason` (from the result) says why this player's score isn't there |
 | `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose` |
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.
+
+### If a game crashes (2.6.1)
+
+`GameLauncher`, `MatchLauncher` and `TurnGame` catch a crash in the game and show a short message with **Try again** and, when you pass `onClose`, **Close**. Your own screen around them keeps working. Try again draws the game where the player left it; if it crashes again straight away, it starts over (a solo game asks `getSession` for a new session; a battle or friend game reconnects to the same match).
+
+`onCrash({ gameId, error })` tells you about it, for your error reporting. `gameId` is null if the game hadn't loaded yet. Components you place yourself (`GameView`, `GamePreview`, `LeaderboardList`) aren't wrapped.
+
+```tsx
+<GameLauncher getSession={getSession} onClose={close} onCrash={({ gameId, error }) => reportError(error, { gameId })} />
+```
 
 ### Review before the result (2.3)
 
@@ -83,7 +93,7 @@ For your own game views: `usePlayback(state, frames, reduced)` returns `{ state,
 | `useTurnGame({ seat \| getSeat \| watchToken, onFinished })` | Play a friend: `{ state, plugin, me, opponent, … }` with moves, resign, rematch and reactions, for your own screen |
 | `useTournament({ seat \| load \| tournament, you, refreshMs })` | `{ tournament, you, loading, error, refresh }`; draw it with `knockoutBracket` or `leagueRounds` |
 | `useMatch({ seat \| getSeat })` | `{ state, me, plugin, view, review, secondsToStart, ready, forfeit, retry }` |
-| `useLeaderboard(session, { scope, limit })` | `{ board, loading, error }` |
+| `useLeaderboard(session, { scope, limit })` | `{ board, loading, error, reload }`; call `reload()` to ask again after an error |
 | `useGames({ category })` | The catalog |
 | `useLocalGame(rules, seed, config)` | A local runtime and its snapshot |
 | `useRuntimeSnapshot(runtime)` | Live state of a runtime |
@@ -107,7 +117,8 @@ Event detectors for `useGameEvents`: `quizEvents`, `memoryEvents`, `sudokuEvents
 | `mergeTheme(theme, overrides)` | Deep merge; derived tokens follow their colours |
 | `resolveTheme(partial, fallback)` | Fill the missing tokens of a partial theme |
 | `gameAccent(theme, gameId)`, `gameGlyph(gameId)` | A game's accent colour and emoji |
-| `contrast`, `mix`, `alpha`, `ensureContrast`, `readableOn` | Colour helpers |
+| `contrast`, `mix`, `alpha`, `ensureContrast`, `readableOn` | Colour helpers for hex, `rgb()` and `rgba()`; they never throw |
+| `parseColor(value)`, `isColor(value)` | Read a colour as `{ r, g, b, a }` (null if it can't be read), or check it can be |
 
 See the [design guide](DESIGN_GUIDE.md) for every token.
 

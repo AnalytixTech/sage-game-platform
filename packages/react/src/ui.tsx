@@ -1,5 +1,5 @@
 import React, { CSSProperties, ReactNode } from 'react';
-import { alpha, gameArt, gameGlyph, isHex, SageTheme, SCRIPT_FONTS, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, gameArt, gameGlyph, isColor, SageTheme, SCRIPT_FONTS, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Icon, IconName } from './icons';
 import { FadeSlide, Pop, Pulse, useMotion } from './motion';
 
@@ -22,7 +22,7 @@ export function typeStyle(theme: SageTheme, token: TypeToken): CSSProperties {
   return { ...font(theme, token.weight), fontSize: token.size, letterSpacing: token.letterSpacing, lineHeight: token.lineHeight };
 }
 
-const rgba = (color: string, opacity: number) => (isHex(color) ? alpha(color, opacity) : color);
+const rgba = (color: string, opacity: number) => (isColor(color) ? alpha(color, opacity) : color);
 
 export function shadowCss(theme: SageTheme, level: 'none' | 'sm' | 'md' | 'lg'): string {
   if (level === 'none') return 'none';
@@ -244,7 +244,7 @@ export function Chip({ label, tone = 'neutral', icon, color, style }: { label: s
   const slotStyle = useSlotStyle<CSSProperties>('chip');
   const c = theme.colors;
   const fg = color ?? { neutral: c.textMuted, primary: c.primary, success: c.success, danger: c.danger, warning: c.warning, accent: c.primaryAlt }[tone];
-  const base = isHex(fg) ? fg : c.primary;
+  const base = isColor(fg) ? fg : c.primary;
   return (
     <span
       style={{

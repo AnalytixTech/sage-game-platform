@@ -14,10 +14,16 @@ import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
 import { tenantChallengeUrl } from './tenants';
 import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
+import { arrivedLate, casualBoards, isLate, LATE_FLAG, Ranking, rankingOf, storedReason } from './ranking';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
 export const COMPLETE_GRACE_MS = 10 * 60 * 1000;
+/**
+ * A game finished offline can still send its log for this long after the session expires, with
+ * /complete only. After COMPLETE_GRACE_MS it is always late: accepted, but not ranked.
+ */
+export const LATE_WINDOW_MS = 7 * 24 * 3600 * 1000;
 
 export interface CreateSessionInput {
   gameId: string;
@@ -126,6 +132,7 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
       // so do practice games. Challenge games are ranked on their own board, not the game's
       // (players there all had the same puzzle).
       ranked: rules.soloRanked !== false && input.ranked !== false && !challenge,
+      practice: input.ranked === false && !challenge,
     })
     .execute();
 
@@ -153,7 +160,7 @@ export async function playPayload(ctx: AppContext, s: SessionRow) {
     expiresAt: new Date(s.expires_at).toISOString(),
     startedAt: s.started_at ? new Date(s.started_at).toISOString() : null,
     serverNow: ctx.now().toISOString(),
-    ranked: s.ranked,
+    ...rankingOf({ reason: storedReason(s), isTest: s.is_test, casualBoards: await casualBoards(ctx.db, s.tenant_id) }),
     practice: isPractice(s),
     challengeId: s.challenge_id,
     /** The app has a challenge link address, so the SDK can show "Challenge a friend" by itself. */
@@ -184,7 +191,7 @@ export async function startSession(ctx: AppContext, s: SessionRow, clientRulesVe
   return playPayload(ctx, await loadSession(ctx.db, s.id));
 }
 
-export interface CompletionResult {
+export interface CompletionResult extends Ranking {
   sessionId: string;
   gameId: string;
   status: 'verified' | 'rejected';
@@ -196,7 +203,7 @@ export interface CompletionResult {
   rejectCode: string | null;
   rank: number | null;
   completedAt: string;
-  /** Streak, XP and new badges from this game; null for practice and test games. */
+  /** Streak, XP and new badges from this game; null for practice, test, flagged and rejected games. */
   progress: ProgressGain | null;
 }
 
@@ -222,6 +229,8 @@ export async function completeSession(ctx: AppContext, sessionId: string, log: u
     if (before.mode === 'match') throw new HttpError(409, 'This is a match seat; play it over the match connection', 'match_session');
     const serverElapsedMs = ctx.now().getTime() - new Date(before.started_at ?? before.created_at).getTime();
     verdict = await (ctx.judge ?? inlineJudge)({ gameId: before.game_id, seed: before.seed, config: before.resolved_config, log, serverElapsedMs });
+    const afterWindow = new Date(before.expires_at).getTime() + COMPLETE_GRACE_MS <= ctx.now().getTime();
+    if (verdict.status === 'verified' && arrivedLate(verdict.flags, afterWindow)) verdict = { ...verdict, flags: [...verdict.flags, LATE_FLAG] };
   }
 
   await ctx.db.transaction().execute(async (q) => {
@@ -259,8 +268,9 @@ export function judge(s: SessionRow, log: unknown, serverElapsedMs?: number): Ve
 export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: Verdict, now: Date): Promise<void> {
   const { status, score, durationMs, result, flags, rejectCode } = verdict;
   const isValid = status === 'verified' && flags.length === 0 && !s.is_test;
+  const late = status === 'verified' && isLate(flags);
   // Before the stats upsert, so a personal best compares against earlier games only.
-  const progress = isValid && countsForProgress(s) ? await applyProgress(q, s, score, result, now) : null;
+  const progress = (isValid || late) && countsForProgress(s) ? await applyProgress(q, s, score, result, now, late) : null;
 
   await q.updateTable('sagegames_game_sessions').set({ status: 'completed', completed_at: now }).where('id', '=', s.id).execute();
   await q
@@ -288,6 +298,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       rules_version: s.rules_version,
       completed_at: now,
       ranked: s.ranked,
+      unranked_reason: storedReason(s),
       variant: s.variant,
       progress: progress ? json(progress) : null,
     })
@@ -320,6 +331,13 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
   }
 
   if (!s.is_test) {
+    const ranking = rankingOf({
+      reason: storedReason(s),
+      rejected: status !== 'verified',
+      flags,
+      isTest: s.is_test,
+      casualBoards: await casualBoards(q, s.tenant_id),
+    });
     await enqueueWebhook(q, s.tenant_id, 'session.completed', {
       sessionId: s.id,
       gameId: s.game_id,
@@ -336,7 +354,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       completedAt: now.toISOString(),
       matchId: s.match_id,
       challengeId: s.challenge_id,
-      ranked: s.ranked,
+      ...ranking,
       progress,
     }, now);
   }
@@ -346,8 +364,9 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
 export async function loadCompletion(q: Db, sessionId: string): Promise<CompletionResult> {
   const r = await q.selectFrom('sagegames_game_results').selectAll().where('session_id', '=', sessionId).executeTakeFirst();
   if (!r) throw new HttpError(404, 'Result not found', 'result_not_found');
+  const casual = await casualBoards(q, r.tenant_id);
   const rank = r.is_valid
-    ? await rankFor(q, { tenantId: r.tenant_id, gameId: r.game_id, contextId: r.context_id, externalUserId: r.external_user_id })
+    ? await rankFor(q, { tenantId: r.tenant_id, gameId: r.game_id, contextId: r.context_id, externalUserId: r.external_user_id, casualBoards: casual })
     : null;
   return {
     sessionId: r.session_id,
@@ -360,6 +379,13 @@ export async function loadCompletion(q: Db, sessionId: string): Promise<Completi
     flags: r.flags,
     rejectCode: r.reject_code,
     rank,
+    ...rankingOf({
+      reason: r.ranked ? null : (r.unranked_reason ?? 'practice'),
+      rejected: r.status !== 'verified',
+      flags: r.flags,
+      isTest: r.is_test,
+      casualBoards: casual,
+    }),
     completedAt: r.completed_at.toISOString(),
     progress: (r.progress as ProgressGain | null) ?? null,
   };
