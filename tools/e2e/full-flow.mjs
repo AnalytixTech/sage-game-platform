@@ -3,7 +3,7 @@
 //   sign up → confirm email → sign in → reset password (portal pages, real browser)
 //   create an app, a key, a webhook and a quiz bank → a verified game → leaderboard (HTTP API)
 //
-//   npm run build && node tools/e2e/full-flow.mjs sqlite:./.e2e/sagegames.db
+//   pnpm run build && node tools/e2e/full-flow.mjs sqlite:./.e2e/sagegames.db
 //   node tools/e2e/full-flow.mjs mysql://root@127.0.0.1:3306/sagegames_e2e
 //
 // Emails aren't sent (no BREVO_API_KEY): the server logs their links, which this script follows.

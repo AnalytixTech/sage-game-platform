@@ -122,8 +122,8 @@ Keys and session tokens are stored only as hashes. Test-key results never reach 
 | --- | --- |
 | Engine and games | Vitest: golden values, determinism snapshots, live-vs-replay parity, property tests with fast-check, and a regression test per known bug |
 | API | Vitest + supertest, the whole suite once per database: SQLite and **PGlite** (real Postgres in WASM) locally, plus MySQL 8, MariaDB and Postgres servers in CI. Each test gets a fresh, migrated database. Covers leaderboard ties, the webhook claim with concurrent workers, account flows and moving a 2.x export |
-| Full flow | `npm run test:flow`: the production server on a real database, sign-up to verified game in a real browser |
+| Full flow | `pnpm run test:flow`: the production server on a real database, sign-up to verified game in a real browser |
 | SDK ↔ API | `SessionController` against the real API over HTTP: offline recovery, retries, SDK version mismatch |
 | Battles | Vitest against the real WebSocket server with short timers: lobby → standings, group joins, lobby timeout, forfeit after the grace period, resume after reconnect, move-time clamping, tenant isolation, plus the SDK's `MatchController` racing and reconnecting, and that Memory faces and Quiz answers never reach a player before they're revealed |
 | Logging | Vitest: JSON lines, levels, redaction of credentials and connection-string passwords, request ids, 500s logged with the request id and handed to the error reporter |
-| UI | `npm run test:ui`: Playwright plays every game in both SDKs (React Native through react-native-web) with clicks, drags and taps, and checks the verified result screen. `npm run test:battle` races two players through the real API. Both run in CI and upload screenshots. |
+| UI | `pnpm run test:ui`: Playwright plays every game in both SDKs (React Native through react-native-web) with clicks, drags and taps, and checks the verified result screen. `pnpm run test:battle` races two players through the real API. Both run in CI and upload screenshots. |

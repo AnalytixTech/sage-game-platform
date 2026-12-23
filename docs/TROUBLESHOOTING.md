@@ -41,7 +41,7 @@
 
 | Symptom | Cause and fix |
 | --- | --- |
-| The server won't start: "Database migrations are pending" | Apply them: `npm run db:migrate` (or `node services/api/dist/scripts/migrate.js`), or start with `--migrate`. On Railway the pre-deploy command does it. |
+| The server won't start: "Database migrations are pending" | Apply them: `pnpm run db:migrate` (or `node services/api/dist/scripts/migrate.js`), or start with `--migrate`. On Railway the pre-deploy command does it. |
 | `/healthz` answers 503 with `"migrations": "pending"` | Same as above. |
 | "Unsupported DATABASE_URL scheme" | Use `postgres://`, `postgresql://`, `mysql://`, `mariadb://`, `sqlite:` or `file:`. |
 | Postgres or MySQL "self-signed certificate" / TLS errors | Set `DATABASE_SSL=true` for hosted databases, or `false` for private networks without TLS. `auto` turns TLS on for public hostnames only. |

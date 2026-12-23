@@ -15,10 +15,12 @@ ARG NODE_VERSION=22.20.0
 # only what the API needs at runtime.
 FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /src
-ENV CI=true NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
+ENV CI=true
+# Same version as "packageManager" in package.json (this image's Corepack cannot run pnpm 12).
+RUN npm install -g pnpm@12.25.0
 
 # Workspaces and the lockfile first, so dependency installs are cached until they change.
-COPY package.json package-lock.json tsconfig.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json ./
 COPY packages ./packages
 COPY games ./games
 COPY services ./services
@@ -30,15 +32,15 @@ COPY deploy/assemble-runtime.sh ./deploy/
 # The build script and source aliases (ES module builds; the portal's Vite config).
 COPY tools/build ./tools/build
 
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --include=dev --legacy-peer-deps
-RUN npm run build
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+    pnpm install --frozen-lockfile --store-dir=/pnpm-store --package-import-method=copy
+RUN pnpm run build
 
 # Production dependencies of the API only (no React, TypeScript or test tools in the image).
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
     rm -rf ./node_modules ./*/*/node_modules \
- && npm ci --omit=dev --ignore-scripts --legacy-peer-deps \
-      --workspace @sagegames/api-service --include-workspace-root=false
+ && pnpm install --frozen-lockfile --store-dir=/pnpm-store --package-import-method=copy \
+      --prod --ignore-scripts --filter "@sagegames/api-service..."
 RUN sh deploy/assemble-runtime.sh /out
 
 # ---- Runtime

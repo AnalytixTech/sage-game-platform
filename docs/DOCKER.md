@@ -26,7 +26,7 @@ Internet ──443──▶ shared reverse proxy (Caddy/nginx, owns ports 80/443
 | | |
 | --- | --- |
 | Language / runtime | TypeScript compiled to JavaScript; Node.js 22 (22.13+; the image pins 22.20) |
-| Build | npm workspaces (`package-lock.json`), `tsc --build`, Vite for the portal |
+| Build | pnpm workspace (`pnpm-lock.yaml`), `tsc --build`, Vite for the portal |
 | Start | `node services/api/dist/server.js` |
 | Port | 4000 (internal only) |
 | Database | Postgres, MySQL 8 / MariaDB 10.6+ or SQLite, chosen by `DATABASE_URL` |
@@ -308,7 +308,7 @@ Adjust them in `.env` (`SAGEGAMES_CPUS`, `SAGEGAMES_MEMORY`, `SAGEGAMES_HEAP_MB`
 - **Image:**
   - official `node:22-bookworm-slim` (Debian 12), with no extra packages
   - production dependencies of the API only
-  - pinned Node version and lockfile-exact installs (`npm ci`)
+  - pinned Node version and lockfile-exact installs (`pnpm install --frozen-lockfile`)
   - rebuild regularly to pick up base image security fixes (`docker compose build --pull`)
 - **Isolation from other products:**
   - own project name, internal network and volumes

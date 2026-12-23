@@ -3,20 +3,14 @@
   "private": true,
   "version": "1.0.0",
   "description": "SageGame - Type-safe Multi-Tenant Multi-Game Game-as-a-Service (GaaS) Platform Monorepo",
-  "workspaces": [
-    "packages/*",
-    "games/*",
-    "services/*",
-    "examples/*"
-  ],
   "scripts": {
-    "build": "tsc --build && node tools/build/esm.mjs && npm run build -w services/portal",
+    "build": "tsc --build && node tools/build/esm.mjs && pnpm --filter @sagegames/portal run build",
     "clean": "tsc --build --clean",
     "test": "vitest run",
     "test:watch": "vitest",
     "build:dictionary": "node games/word-rush/scripts/build-dictionary.js",
     "build:packages": "tsc --build && node tools/build/esm.mjs",
-    "db:migrate": "npm run build -w services/api && node services/api/dist/scripts/migrate.js",
+    "db:migrate": "pnpm --filter @sagegames/api-service run build && node services/api/dist/scripts/migrate.js",
     "start": "node services/api/dist/server.js",
     "test:flow": "node tools/e2e/full-flow.mjs",
     "playground": "vite --config tools/playground/vite.config.ts",
@@ -28,23 +22,24 @@
     "test:portal": "node tools/portal-preview/shoot.mjs .ui-shots/portal"
   },
   "dependencies": {
-    "@types/express": "^4.17.21",
-    "@types/node": "^20.11.0",
-    "@types/react": "^18.2.0",
-    "typescript": "^5.3.3"
+    "@types/express": "^4.17.25",
+    "@types/node": "^20.19.43",
+    "@types/react": "^18.3.33",
+    "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.0",
     "@types/react-native": "^0.73.0",
     "an-array-of-english-words": "^2.0.0",
-    "fast-check": "^4.10.2",
-    "playwright": "^1.63.0",
-    "react-native-web": "^0.21.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.1",
+    "fast-check": "^4.11.0",
+    "playwright": "^1.66.0",
+    "react-native-web": "^0.21.4",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=22.13"
-  }
+  },
+  "packageManager": "pnpm@12.25.0"
 }

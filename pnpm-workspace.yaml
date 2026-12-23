@@ -1,0 +1,23 @@
+packages:
+  - packages/*
+  - games/*
+  - services/*
+  - examples/*
+
+# One flat node_modules at the root, as npm laid it out: tsconfig paths and
+# deploy/assemble-runtime.sh point into it, and React Native tooling expects it.
+nodeLinker: hoisted
+# The packages depend on each other by exact version ("2.6.0"), because that is what gets
+# published. Inside this repo those mean the local folders.
+linkWorkspacePackages: true
+# react, react-native and similar peers come from the app that uses the SDK.
+autoInstallPeers: false
+
+# A new release waits 7 days before it can be installed, so a hijacked package is usually
+# caught and pulled first. (Minutes.)
+minimumReleaseAge: 10080
+# Install scripts never run unless listed here; an unlisted one fails the install.
+strictDepBuilds: true
+allowBuilds:
+  esbuild: true # places its platform binary
+  fsevents: false # macOS only, ships ready-made

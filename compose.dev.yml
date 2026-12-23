@@ -1,11 +1,11 @@
 # Local development only: database servers for running the API and its tests against MySQL,
-# MariaDB and Postgres. The app itself runs with npm as usual (hot reload, source maps).
+# MariaDB and Postgres. The app itself runs with pnpm as usual (hot reload, source maps).
 # Never use this file in production.
 #
 #   docker compose -f compose.dev.yml up -d
 #   TEST_MYSQL_URL=mysql://root:dev@127.0.0.1:13306/mysql \
 #   TEST_MARIADB_URL=mysql://root:dev@127.0.0.1:13307/mysql \
-#   TEST_POSTGRES_URL=postgres://postgres:dev@127.0.0.1:15432/postgres npm test
+#   TEST_POSTGRES_URL=postgres://postgres:dev@127.0.0.1:15432/postgres pnpm test
 #   docker compose -f compose.dev.yml down -v
 #
 # Ports are bound to 127.0.0.1 only, on numbers unlikely to clash with other projects.

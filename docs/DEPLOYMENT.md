@@ -119,7 +119,7 @@ Put a TLS-terminating proxy in front (Caddy, nginx, a load balancer, or your hos
 Without Docker: Node 22.13+ (SQLite support is built into Node from there), then
 
 ```bash
-npm ci --include=dev --legacy-peer-deps && npm run build
+pnpm install && pnpm run build
 node services/api/dist/server.js --migrate
 ```
 
@@ -183,7 +183,7 @@ Schema changes ship as migrations inside the API (`services/api/src/db/migration
 - **Railway:** applied by the pre-deploy command on every deploy.
 - **Docker Compose:** `docker compose run --rm sagegames-migrate` before `docker compose up -d` ([Docker deployment](DOCKER.md#database-migrations)).
 - **Single container:** start it with `--migrate`.
-- **By hand:** `npm run db:migrate`, or `node services/api/dist/scripts/migrate.js`.
+- **By hand:** `pnpm run db:migrate`, or `node services/api/dist/scripts/migrate.js`.
 
 Without `--migrate`, the server refuses to start while migrations are pending and says how to apply them. `/healthz` answers `503` with `"migrations": "pending"` in that state.
 
@@ -191,24 +191,24 @@ Without `--migrate`, the server refuses to start while migrations are pending an
 
 ```bash
 cp services/api/.env.example services/api/.env    # SQLite by default: nothing else to install
-npm run build
+pnpm run build
 node --env-file=services/api/.env services/api/dist/server.js --migrate
 # The portal with hot reload (proxies API calls to :4000):
-npm run dev -w services/portal                    # http://localhost:5173/portal/
+pnpm --filter @sagegames/portal run dev                    # http://localhost:5173/portal/
 ```
 
 Without `BREVO_API_KEY`, the server logs the links from sign-up and reset emails. Open them to confirm an account.
 
 ## Tests
 
-`npm test` runs offline. The API suite runs twice: on SQLite and on PGlite (Postgres compiled to WebAssembly). Point it at real servers to run them too:
+`pnpm test` runs offline. The API suite runs twice: on SQLite and on PGlite (Postgres compiled to WebAssembly). Point it at real servers to run them too:
 
 ```bash
 TEST_MYSQL_URL=mysql://root:pw@127.0.0.1:3306/mysql \
-TEST_POSTGRES_URL=postgres://postgres:pw@127.0.0.1:5432/postgres npm test
+TEST_POSTGRES_URL=postgres://postgres:pw@127.0.0.1:5432/postgres pnpm test
 ```
 
-Each test gets a fresh database on that server. `npm run test:flow -- sqlite:./.e2e/sagegames.db` drives the whole flow (sign-up to verified game) against the production server in a real browser.
+Each test gets a fresh database on that server. `pnpm run test:flow sqlite:./.e2e/sagegames.db` drives the whole flow (sign-up to verified game) against the production server in a real browser.
 
 ## Publishing the SDK packages
 
