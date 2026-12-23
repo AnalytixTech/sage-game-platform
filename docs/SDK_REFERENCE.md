@@ -11,7 +11,7 @@
 | Prop | Type | |
 | --- | --- | --- |
 | `games` | `GamePlugin[]` | Usually `allGames`. Pass a subset to offer fewer games, or replace a game's `View`. |
-| `baseUrl` | `string` | The SageGames API origin. |
+| `baseUrl` | `string` | The SageGames API origin. Always set it: without one the SDK uses the live SageGames server and warns once in development. |
 | `theme` | `SageTheme \| PartialTheme` | A preset, `createTheme(...)`, or a partial theme. Default `arcadeTheme`. |
 | `themeOverrides` | `PartialTheme` | Deep overrides on top of `theme`. |
 | `labels` | `Partial<SageLabels>` | Rewording and translations. |

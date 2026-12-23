@@ -1,6 +1,7 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionResult } from '@sagegames/types';
-import { flushPendingResults, PendingStore, SageGameClient } from '@sagegames/core';
+import { DEFAULT_BASE_URL, flushPendingResults, PendingStore, SageGameClient } from '@sagegames/core';
+import { devWarn } from './devWarn';
 import { FeedbackAdapter } from './feedback';
 import { defaultLabels, SageLabels } from './labels';
 import { GamePlugin } from './plugin';
@@ -65,7 +66,7 @@ export interface SageGameProviderProps {
    * download stays small: { game_word_001: () => import('@sagegames/react/plugins/wordRush') }.
    */
   lazyGames?: Record<string, GameLoader>;
-  /** SageGames API origin. */
+  /** SageGames API origin. Without it the hosted platform is used, with a reminder in development. */
   baseUrl?: string;
   /**
    * Base theme: a preset (arcadeTheme — the default —, darkNavyTheme, lightTheme, minimalTheme),
@@ -123,6 +124,10 @@ export function SageGameProvider({
   slotStyles,
   onWordDefinition,
 }: SageGameProviderProps) {
+  useEffect(() => {
+    if (baseUrl) return;
+    devWarn('baseUrl', `No baseUrl given, so games connect to ${DEFAULT_BASE_URL}. Pass baseUrl to <SageGameProvider> to use your own SageGames server, or that address if it is the one you mean.`);
+  }, [baseUrl]);
   const client = useMemo(() => new SageGameClient({ baseUrl, fetch: fetchImpl }), [baseUrl, fetchImpl]);
   // Keyed on the game ids, so an inline `games={[...]}` array doesn't rebuild the map every render.
   const gameKey = games.map((g) => `${g.rules.gameId}@${g.rules.rulesVersion}`).join(',');
