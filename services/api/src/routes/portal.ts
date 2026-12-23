@@ -8,6 +8,7 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
 import { PortalUser } from '../auth/accounts';
 import { ALL_GAME_IDS } from '../catalog';
+import { OPTIONAL_EVENTS } from '../webhooks/outbox';
 import { createAuth } from '../http/auth';
 import { AppContext } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
@@ -19,7 +20,7 @@ import {
   requireMembership,
   revokeApiKey,
   rotateWebhookSecret,
-  setCasualBoards, setChallengeUrl,
+  setCasualBoards, setChallengeUrl, setWebhookOptions,
   setGameAccess,
   setTimeZone,
   setWebhook,
@@ -129,6 +130,10 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
           challengeUrl: z.string().max(2048).nullable().optional(),
           /** Show verified solo scores of games with hidden information on their boards, marked casual. */
           casualBoards: z.boolean().optional(),
+          /** Newer webhook events, each off until turned on. */
+          webhookEvents: z.array(z.enum(OPTIONAL_EVENTS)).max(20).optional(),
+          /** match.turn: also remind the player this many minutes before their time runs out; null for no reminder. */
+          turnReminderMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
         }),
         req.body
       );
@@ -141,6 +146,9 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
         if (body.gameIds) await setGameAccess(q, req.params.appId, body.gameIds);
         if (body.timeZone) await setTimeZone(q, req.params.appId, body.timeZone, ctx.now());
         if (challengeUrl !== undefined) await setChallengeUrl(q, req.params.appId, challengeUrl, ctx.now());
+        if (body.webhookEvents || body.turnReminderMinutes !== undefined) {
+          await setWebhookOptions(q, req.params.appId, { events: body.webhookEvents, turnReminderMinutes: body.turnReminderMinutes }, ctx.now());
+        }
         if (body.casualBoards !== undefined) await setCasualBoards(q, req.params.appId, body.casualBoards, ctx.now());
       });
       res.json((await listTenantsForUser(ctx.db, u.id)).find((a) => a.id === req.params.appId));

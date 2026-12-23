@@ -20,10 +20,11 @@ import { MatchHub } from './realtime/MatchRoom';
 import { TurnHub } from './realtime/TurnHub';
 import { startInstanceHeartbeat } from './services/instances';
 import { abortStaleMatches } from './services/matches';
+import { startMatchClock } from './services/matchEvents';
 import { ensureBootstrapTenants } from './services/tenants';
 import { startWebhookWorker } from './webhooks/dispatcher';
 import { startTournamentClock } from './services/tournaments';
-import { TurnOptions } from './services/turns';
+import { sendTurnReminders, TurnOptions } from './services/turns';
 import { createReplayPool } from './workers/replayPool';
 
 // Until the config is loaded, failures go to a plain JSON logger.
@@ -97,6 +98,8 @@ async function main() {
   // Tournaments start at their set time and their rounds end at the deadline.
   const turnHub = app.locals.turnHub as TurnHub;
   const stopTournaments = startTournamentClock(ctx, (app.locals.turnOptions as TurnOptions).onFinished!, (matchId) => turnHub.changed(matchId));
+  // Lobbies left open by a restart are closed, and players whose time is running out are reminded.
+  const stopMatches = startMatchClock(ctx, sendTurnReminders);
 
   let stopping = false;
   const shutdown = async (signal: string) => {
@@ -108,6 +111,7 @@ async function main() {
     setTimeout(() => process.exit(1), graceMs + 10_000).unref();
     stopWebhooks();
     stopTournaments();
+    stopMatches();
     // New battles are refused (503, Retry-After) while running races get to finish.
     const hub = app.locals.matchHub as MatchHub;
     const drained = await hub.drain(graceMs).catch((err) => {

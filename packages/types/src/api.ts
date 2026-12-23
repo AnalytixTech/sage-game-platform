@@ -48,6 +48,8 @@ export interface CreateSessionV2Response extends SessionCredentials {
  */
 export type UnrankedReason = 'practice' | 'hidden_information' | 'flagged' | 'late' | 'challenge' | 'rejected' | 'test';
 
+/** How play ended: the game was finished, the player left early, or time ran out. */
+export type EndedBy = 'completed' | 'quit' | 'timeout';
 
 /** GET /v2/sessions/:id/play: everything the SDK needs to build the game locally. */
 export interface PlayInfo {

@@ -359,6 +359,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       matchId: s.match_id,
       challengeId: s.challenge_id,
       ...ranking,
+      endedBy: verdict.endedBy ?? null,
       progress,
     }, now);
   }

@@ -14,6 +14,7 @@ import { rulesFor } from '../catalog';
 import { Logger } from '../observability/logger';
 import { Db } from '../db/db';
 import { inlineJudge, Judge } from '../services/judge';
+import { cancelLobby } from '../services/matchEvents';
 import {
   FinalPlayer,
   finalizeMatch,
@@ -314,7 +315,9 @@ export class MatchRoom {
       return this.startCountdown();
     }
     this.status = 'cancelled';
-    this.persistMatch();
+    cancelLobby(this.deps.db, this.match.id, new Date(this.deps.now())).catch((err) =>
+      this.deps.logger.error('match status could not be saved', { err, matchId: this.match.id })
+    );
     this.broadcastMatch();
     this.scheduleDispose();
   }

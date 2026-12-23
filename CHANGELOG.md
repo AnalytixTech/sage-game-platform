@@ -6,6 +6,8 @@ All public packages share one version. Platform (server) releases are listed wit
 
 For chat apps and apps with their own profiles. Additive: apps on older SDKs, saved games and webhook receivers keep working as they are.
 
+- **New webhooks, off until you turn them on** in the portal: `match.turn` (whose move it is, the deadline, and a reminder before time runs out if you want one), `match.created` (rematches, with `rematchOf` and `contextId`), `match.cancelled` (a lobby that ran out) and `match.aborted` (a match cut off by a restart). `session.completed` now has `endedBy`: `completed`, `quit` or `timeout`. See [Events you turn on](docs/WEBHOOKS.md#events-you-turn-on).
+- **Lobbies nobody opens** are now closed when they run out. They used to stay in the lobby state until someone connected.
 - **Names and pictures:** send `avatarUrl` with `displayName`, or update both with `PATCH /v2/users/:externalUserId`. Pictures show on leaderboards, lobbies, standings, brackets and Play a friend, with initials when there is none. A player with no name is "Player" on all of these, never an id. See [Names and pictures](docs/DEVELOPER_GUIDE.md#names-and-pictures).
 - **Database:** migration `0005_chat_apps` (player profiles, webhook choices and turn deadlines), for Postgres, MySQL and SQLite.
 

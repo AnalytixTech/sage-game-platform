@@ -12,6 +12,7 @@ import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
 import { rulesFor } from '../catalog';
+import { matchAborted } from './matchEvents';
 import { mintPlayerToken, PlayerInput } from './matches';
 import { profilesOf, saveProfiles, shownName } from './profiles';
 import { resolveGame } from './sessions';
@@ -160,7 +161,10 @@ async function closeOpenGames(q: Db, tournamentId: string, now: Date): Promise<v
   for (const g of open) {
     await q.updateTable('sagegames_tournament_games').set({ status: 'forfeit', finished_at: now }).where('id', '=', g.id).execute();
     if (g.match_id) {
-      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', g.match_id).where('status', '=', 'in_progress').execute();
+      const match = await forUpdate(q, q.selectFrom('sagegames_matches').selectAll().where('id', '=', g.match_id)).executeTakeFirst();
+      if (match?.status !== 'in_progress') continue;
+      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now, turn_due_at: null }).where('id', '=', g.match_id).execute();
+      await matchAborted(q, match, 'tournament_cancelled', now);
     }
   }
 }

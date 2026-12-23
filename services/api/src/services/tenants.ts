@@ -18,6 +18,10 @@ export interface TenantSummary {
   challengeUrl: string | null;
   /** "Show casual scores on leaderboards": solo results of games with hidden information count. */
   casualBoards: boolean;
+  /** The optional webhook events the app turned on. */
+  webhookEvents: string[];
+  /** Minutes before a Play a friend turn runs out to send a reminder; null for none. */
+  turnReminderMinutes: number | null;
   createdAt: string;
 }
 
@@ -74,7 +78,7 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
   const rows = await q
     .selectFrom('sagegames_tenants as t')
     .innerJoin('sagegames_tenant_members as m', 'm.tenant_id', 't.id')
-    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.challenge_url', 't.casual_boards', 't.created_at'])
+    .select(['t.id', 't.name', 't.status', 'm.role', 't.webhook_url', 't.time_zone', 't.challenge_url', 't.casual_boards', 't.webhook_events', 't.turn_reminder_min', 't.created_at'])
     .where('m.user_id', '=', userId)
     .orderBy('t.created_at')
     .orderBy('t.id')
@@ -101,6 +105,8 @@ export async function listTenantsForUser(q: Db, userId: string): Promise<TenantS
     timeZone: r.time_zone,
     challengeUrl: r.challenge_url,
     casualBoards: r.casual_boards,
+    webhookEvents: r.webhook_events ?? [],
+    turnReminderMinutes: r.turn_reminder_min,
     createdAt: r.created_at.toISOString(),
   }));
 }
@@ -397,6 +403,19 @@ export function challengeAppLink(template: string, challengeId: string): string 
 /** Set or clear (null) the app's challenge link address. */
 export async function setChallengeUrl(q: Db, tenantId: string, challengeUrl: string | null, now: Date): Promise<void> {
   await q.updateTable('sagegames_tenants').set({ challenge_url: challengeUrl, updated_at: now }).where('id', '=', tenantId).execute();
+}
+
+/** Which optional webhook events the app gets, and when to remind a player whose turn is running out. */
+export async function setWebhookOptions(q: Db, tenantId: string, input: { events?: string[]; turnReminderMinutes?: number | null }, now: Date): Promise<void> {
+  await q
+    .updateTable('sagegames_tenants')
+    .set({
+      ...(input.events ? { webhook_events: json([...new Set(input.events)]) } : {}),
+      ...(input.turnReminderMinutes !== undefined ? { turn_reminder_min: input.turnReminderMinutes } : {}),
+      updated_at: now,
+    })
+    .where('id', '=', tenantId)
+    .execute();
 }
 
 /** Turn "Show casual scores on leaderboards" on or off. Stored results follow at once, either way. */

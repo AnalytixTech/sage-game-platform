@@ -26,6 +26,7 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
+import { matchAborted, matchCreated, matchTurn } from './matchEvents';
 import { addSeat, loadMatch, loadPlayers, MatchPlayerRow, MatchRow, PlayerInput } from './matches';
 import { saveProfiles } from './profiles';
 import { recordResult, resolveGame } from './sessions';
@@ -42,6 +43,8 @@ export interface TurnMatchRow extends MatchRow {
   tournament_id: string | null;
   winner_session_id: string | null;
   allow_spectators: boolean;
+  turn_due_at: Date | null;
+  turn_reminded: boolean;
 }
 
 export interface CreateTurnMatchInput {
@@ -81,6 +84,9 @@ function rulesWithVersus(gameId: string): AnyGameRules {
   return rules;
 }
 
+/** When a turn that starts now runs out, if turns are timed. */
+const dueAfter = (timeoutSec: number | null, now: Date) => (timeoutSec ? new Date(now.getTime() + timeoutSec * 1000) : null);
+
 /** Create a Play a friend game. Players are seated in the order given: the first moves first. */
 export async function createTurnMatch(
   ctx: AppContext,
@@ -112,6 +118,8 @@ export async function createTurnMatch(
     resolved_config: resolved as Record<string, unknown>,
   };
   const expiresAt = new Date(now.getTime() + SEAT_DAYS * 86_400_000);
+  const turnTimeoutSec = input.turnTimeoutSec ?? null;
+  const deadline = dueAfter(turnTimeoutSec, now);
   const write = async (t: Db) => {
     await t
       .insertInto('sagegames_matches')
@@ -126,7 +134,8 @@ export async function createTurnMatch(
         started_at: now,
         created_at: now,
         kind: 'turns',
-        turn_timeout_sec: input.turnTimeoutSec ?? null,
+        turn_timeout_sec: turnTimeoutSec,
+        turn_due_at: deadline,
         rematch_of: extra.rematchOf ?? null,
         tournament_id: extra.tournamentId ?? null,
         allow_spectators: !!input.allowSpectators,
@@ -134,6 +143,9 @@ export async function createTurnMatch(
       .execute();
     // joined_at keeps the seat order (seat 1 a millisecond after seat 0).
     for (const [i, player] of input.players.entries()) await addSeat(t, match, player, expiresAt, now, new Date(now.getTime() + i));
+    const event = { ...match, kind: 'turns' as const, rematch_of: extra.rematchOf ?? null, tournament_id: extra.tournamentId ?? null };
+    if (extra.rematchOf) await matchCreated(t, event, { turnTimeoutSec }, now);
+    await matchTurn(t, event, { seat: versusInit(rules, match.seed, match.resolved_config).turn, seq: 0, deadline }, now);
   };
   // Rematches and tournament games repeat names stored earlier, which may be out of date by now.
   if (!extra.rematchOf && !extra.tournamentId) await saveProfiles(q, host, input.players, now);
@@ -253,7 +265,8 @@ async function lockTurnGame(q: Db, matchId: string, now: Date, onFinished?: Turn
   } catch (err) {
     if (!(err instanceof HttpError) || err.code !== 'rules_changed') throw err;
     if (!abort || match.status !== 'in_progress') return new AfterCommit(err);
-    await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', match.id).execute();
+    await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now, turn_due_at: null }).where('id', '=', match.id).execute();
+    await matchAborted(q, match, 'rules_changed', now);
     await onFinished?.(q, { ...match, status: 'aborted' }, null, now);
     return new AfterCommit(err, true);
   }
@@ -285,7 +298,7 @@ async function finishTurnGame(q: Db, t: TurnGame, game: VersusMatch, moves: numb
       const base = versusResult(t.rules, game, seat) as Record<string, unknown>;
       const result = { ...base, outcome, vs: t.players[1 - seat].external_user_id, ending: game.ending ?? 'played', seat };
       const log = { v: 1, kind: 'turns', matchId: t.match.id, moves };
-      await recordResult(q, session, log, { status: 'verified', score, durationMs, result, flags: [], rejectCode: null }, now);
+      await recordResult(q, session, log, { status: 'verified', score, durationMs, result, flags: [], rejectCode: null, endedBy: game.ending === 'resigned' ? 'quit' : game.ending === 'timeout' ? 'timeout' : 'completed' }, now);
     }
     await q
       .updateTable('sagegames_match_players')
@@ -310,7 +323,7 @@ async function finishTurnGame(q: Db, t: TurnGame, game: VersusMatch, moves: numb
   const winner = game.winner === 'draw' || game.winner === null ? null : t.players[game.winner].session_id;
   await q
     .updateTable('sagegames_matches')
-    .set({ status: 'finished', finished_at: now, standings: json(standings), winner_session_id: winner })
+    .set({ status: 'finished', finished_at: now, standings: json(standings), winner_session_id: winner, turn_due_at: null })
     .where('id', '=', t.match.id)
     .execute();
   if (!t.match.is_test) {
@@ -347,6 +360,56 @@ async function settleTimeout(q: Db, t: TurnGame, now: Date, onFinished?: TurnFin
   const game = versusForfeit(t.game, seat, 'timeout');
   await finishTurnGame(q, t, game, t.seq + 1, now, onFinished);
   return { ...t, game, seq: t.seq + 1, lastMoveAt: now, match: { ...t.match, status: 'finished' } };
+}
+
+/**
+ * Remind players whose time to move is running out, once per turn, for apps that asked for it.
+ * Turns shorter than the reminder get none: the match.turn event only just went out.
+ */
+export async function sendTurnReminders(ctx: AppContext, now: Date): Promise<number> {
+  const apps = await ctx.db
+    .selectFrom('sagegames_tenants')
+    .select(['id', 'turn_reminder_min', 'webhook_events'])
+    .where('turn_reminder_min', 'is not', null)
+    .where('webhook_url', 'is not', null)
+    .execute();
+  let sent = 0;
+  for (const app of apps) {
+    if (!app.webhook_events?.includes('match.turn')) continue;
+    const seconds = app.turn_reminder_min! * 60;
+    const due = await ctx.db
+      .selectFrom('sagegames_matches')
+      .select('id')
+      .where('tenant_id', '=', app.id)
+      .where('turn_due_at', '>', now)
+      .where('turn_due_at', '<=', new Date(now.getTime() + seconds * 1000))
+      .where('turn_reminded', '=', false)
+      .where('turn_timeout_sec', '>', seconds)
+      .where('status', '=', 'in_progress')
+      .where('is_test', '=', false)
+      .orderBy('turn_due_at')
+      .limit(200)
+      .execute();
+    for (const { id } of due) {
+      try {
+        if (await ctx.db.transaction().execute((q) => remindTurn(q, id, now))) sent++;
+      } catch (err) {
+        ctx.logger.error('turn reminder failed', { component: 'matches', err, matchId: id });
+      }
+    }
+  }
+  return sent;
+}
+
+async function remindTurn(q: Db, matchId: string, now: Date): Promise<boolean> {
+  const t = await lockTurnGame(q, matchId, now, undefined, false);
+  // Moved on, ended or reminded by another instance since the list was read.
+  if (t instanceof AfterCommit || t.match.turn_reminded || t.match.status !== 'in_progress' || t.game.winner !== null) return false;
+  const deadline = turnDeadline(t);
+  if (!deadline || deadline <= now || deadline.getTime() !== t.match.turn_due_at?.getTime()) return false;
+  await q.updateTable('sagegames_matches').set({ turn_reminded: true }).where('id', '=', matchId).execute();
+  await matchTurn(q, t.match, { seat: t.game.turn, seq: t.seq, deadline, reminder: true }, now);
+  return true;
 }
 
 export interface TurnOptions {
@@ -407,6 +470,11 @@ export async function playTurn(
     if (next.winner !== null) {
       await finishTurnGame(q, after, next, after.seq, now, opts.onFinished);
       after.match = { ...after.match, status: 'finished' };
+    } else {
+      const deadline = turnDeadline(after);
+      if (deadline) await q.updateTable('sagegames_matches').set({ turn_due_at: deadline, turn_reminded: false }).where('id', '=', matchId).execute();
+      // Not when the same player goes again (a capture run, an extra turn).
+      if (next.turn !== seat) await matchTurn(q, after.match, { seat: next.turn, seq: after.seq, deadline }, now);
     }
     return turnView(after, seat);
   });

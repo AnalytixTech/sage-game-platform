@@ -835,5 +835,8 @@ x-websocket:
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
-    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
+    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, endedBy, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
     match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).
+    match.created: "Off until you turn it on. A player asked for a rematch, or a drawn knockout game is played again (data has matchId, kind, gameId, contextId, tournamentId, rematchOf, players, turnTimeoutSec, createdAt)."
+    match.cancelled: "Off until you turn it on. A lobby ran out before enough players were ready (data has matchId, kind, gameId, contextId, players, reason, cancelledAt)."
+    match.aborted: "Off until you turn it on. A match was cut off and has no result (the same data with abortedAt; reason is server_restart, rules_changed or tournament_cancelled)."

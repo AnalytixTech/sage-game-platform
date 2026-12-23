@@ -7,6 +7,7 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
+import { matchAborted } from './matchEvents';
 import { ProfileInput, saveProfiles, shownName } from './profiles';
 import { recordResult, resolveGame } from './sessions';
 import { inlineJudge, Judge, judgeJob, Verdict } from './judge';
@@ -354,12 +355,23 @@ export async function finalizeMatch(
 
 /** Matches cut off by a restart can't resume (their live state was in memory). */
 export async function abortStaleMatches(db: Db, now: Date): Promise<number> {
-  const result = await db
-    .updateTable('sagegames_matches')
-    .set({ status: 'aborted', finished_at: now })
+  const stale = await db
+    .selectFrom('sagegames_matches')
+    .select('id')
     .where('status', 'in', ['countdown', 'in_progress'])
     // Turn games live in the database (every move is stored), so a restart doesn't end them.
     .where('kind', '=', 'race')
-    .executeTakeFirst();
-  return Number(result.numUpdatedRows);
+    .execute();
+  let aborted = 0;
+  for (const { id } of stale) {
+    const done = await db.transaction().execute(async (q) => {
+      const match = await forUpdate(q, q.selectFrom('sagegames_matches').selectAll().where('id', '=', id)).executeTakeFirst();
+      if (!match || (match.status !== 'countdown' && match.status !== 'in_progress')) return false;
+      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', id).execute();
+      await matchAborted(q, match, 'server_restart', now);
+      return true;
+    });
+    if (done) aborted++;
+  }
+  return aborted;
 }

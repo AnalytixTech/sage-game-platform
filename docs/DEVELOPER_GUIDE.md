@@ -261,7 +261,7 @@ The setting applies to stored results at once, so earlier scores appear when you
 
 Boards return `soloRanking` (`yes`, `casual` or `no`) and `casual`. With `no`, the SDK says that solo scores don't go on the board instead of inviting the player to be first.
 
-Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
+Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`, and the [ones you turn on](WEBHOOKS.md#events-you-turn-on) such as `match.turn`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
 
 **v1:** `/v1/*` still works for SDK 1.x apps, but its client-reported scores are stored as unverified and never ranked. Move to v2.
 

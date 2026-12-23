@@ -58,6 +58,7 @@ export function replay<TConfig, TState, TAction extends RulesAction, TResult>(
     score: rules.score(play.state),
     result: rules.result(play.state),
     over: play.over,
+    expired: play.expired && !rules.isOver(play.state),
     activeMs: play.activeMs,
     flags: collectFlags(rules, play.state, log, input.serverElapsedMs),
   };
