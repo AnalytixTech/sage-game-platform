@@ -216,6 +216,7 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `PUT/GET/DELETE /v2/quiz-banks/:bankId`, `GET /v2/quiz-banks` | Custom question banks. |
 | `GET /v2/games` | Catalog (public; with a key, only your app's games). |
 | `GET`, `PATCH /v2/users/:externalUserId` | A player's name and picture. See [Names and pictures](#names-and-pictures). |
+| `GET /v2/users/:externalUserId/export`, `DELETE /v2/users/:externalUserId` | Everything held about a player, and deleting it. See [Exporting and deleting a player](#exporting-and-deleting-a-player). |
 
 ### Names and pictures
 
@@ -230,6 +231,20 @@ await fetch(`${SAGE_URL}/v2/users/${encodeURIComponent(user.id)}`, {
 ```
 
 A field you leave out stays as it is, and `null` clears it. `avatarUrl` must be an `https` address that other players' devices can load, so don't send one that needs a sign-in or expires. A player with no picture gets their initials, and one with no name is shown as "Player".
+
+### Exporting and deleting a player
+
+`GET /v2/users/:externalUserId/export` returns one JSON file with the player's profile, sessions, results, moves, stats, progress, challenges, matches, tournaments and queued webhooks.
+
+`DELETE /v2/users/:externalUserId` removes all of that. It can't be undone.
+
+- **Shared games stay for the other player.** In matches and tournaments the deleted player's id is replaced by a random `deleted_...` one, with no name or picture. The answer gives you that id as `replacedWith`.
+- **Games in progress:** they resign their Play a friend games first, so opponents aren't left waiting. In a league, their remaining games end at the round's deadline.
+- **During a battle** the answer is `409` with the code `player_busy`. Try again when it has ended.
+- **`contextId` is kept as you sent it.** If you put a user id in it (`dm:ada:ben`), it stays in the other player's match. Use an id of your own chat instead.
+- A test key only touches test data, and a live key only live data. Webhooks already delivered to your server are yours to delete.
+
+If you create a session for the same id later, they start again as a new player.
 
 
 ### Daily challenges, practice and progress

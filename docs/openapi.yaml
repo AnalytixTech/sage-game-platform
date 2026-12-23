@@ -432,6 +432,37 @@ paths:
       responses:
         '200': { description: The profile, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerProfile' } } } }
         '400': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Players]
+      summary: Delete a player and their data
+      description: >-
+        Removes their profile, sessions, results, moves, stats, progress, challenges and queued webhooks. Matches and
+        tournaments they shared stay for the other players, with this player's id replaced by a random one and no name
+        or picture. They resign their Play a friend games first. Can't be undone.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  externalUserId: { type: string }
+                  replacedWith: { type: string, description: The random id that stands in for them in shared games. }
+                  deleted: { type: object, description: 'How many sessions, results, challenges and webhooks were removed.' }
+                  anonymised: { type: object, description: How many matches and tournaments were anonymised. }
+        '409': { description: 'They are in a live battle or its lobby (player_busy). Try again when it has ended.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /v2/users/{externalUserId}/export:
+    get:
+      tags: [Players]
+      summary: Everything held about a player
+      description: One JSON file with their profile, sessions, results, moves, stats, progress, challenges, matches, tournaments and queued webhooks.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The player's data, content: { application/json: { schema: { type: object } } } }
   /v2/users/{externalUserId}/stats:
     get:
       tags: [Leaderboards]

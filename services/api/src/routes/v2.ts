@@ -10,7 +10,10 @@ import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
+import { TurnHub } from '../realtime/TurnHub';
+import { deletePlayer, exportPlayer } from '../services/players';
 import { playerProgress } from '../services/progress';
+import { TurnOptions } from '../services/turns';
 import { avatarUrl, displayName, getProfile, updateProfile } from '../services/profiles';
 import { casualBoards } from '../services/ranking';
 import { COMPLETE_GRACE_MS, completeSession, createSession, LATE_WINDOW_MS, loadCompletion, playPayload, startSession } from '../services/sessions';
@@ -43,7 +46,7 @@ const boardQuery = z.object({
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });
 
-export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): Router {
+export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>, turns: TurnHub, turnOptions: TurnOptions = {}): Router {
   const router = Router();
   const isTest = ctx.config.env === 'test';
   const production = ctx.config.env === 'production';
@@ -62,6 +65,8 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
       message: { error: 'Too many requests', code: 'rate_limited' },
     });
   const hostLimit = limiter(600, (auth, ip) => auth ?? ip);
+  /** Reading or deleting everything about a player is slow, and rare. */
+  const dataLimit = limiter(60, (auth, ip) => auth ?? ip);
   const playerLimit = limiter(120);
   const completeLimit = limiter(30);
 
@@ -177,6 +182,27 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     asyncHandler(async (req, res) => {
       const externalUserId = parse(id, req.params.externalUserId);
       res.json(await updateProfile(ctx.db, res.locals.host, externalUserId, parse(profileBody, req.body), ctx.now()));
+    })
+  );
+
+  /** Everything held about a player, to hand to them. */
+  router.get(
+    '/users/:externalUserId/export',
+    dataLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(await exportPlayer(ctx, res.locals.host, parse(id, req.params.externalUserId)));
+    })
+  );
+
+  /** Delete a player. Games they shared stay in the other players' history, without their id or name. */
+  router.delete(
+    '/users/:externalUserId',
+    dataLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await deletePlayer(ctx, res.locals.host, parse(id, req.params.externalUserId), { ...turnOptions, changed: (matchId) => turns.changed(matchId) }));
     })
   );
 

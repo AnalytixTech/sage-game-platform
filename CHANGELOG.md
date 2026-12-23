@@ -9,6 +9,7 @@ For chat apps and apps with their own profiles. Additive: apps on older SDKs, sa
 - **New webhooks, off until you turn them on** in the portal: `match.turn` (whose move it is, the deadline, and a reminder before time runs out if you want one), `match.created` (rematches, with `rematchOf` and `contextId`), `match.cancelled` (a lobby that ran out) and `match.aborted` (a match cut off by a restart). `session.completed` now has `endedBy`: `completed`, `quit` or `timeout`. See [Events you turn on](docs/WEBHOOKS.md#events-you-turn-on).
 - **Lobbies nobody opens** are now closed when they run out. They used to stay in the lobby state until someone connected.
 - **Names and pictures:** send `avatarUrl` with `displayName`, or update both with `PATCH /v2/users/:externalUserId`. Pictures show on leaderboards, lobbies, standings, brackets and Play a friend, with initials when there is none. A player with no name is "Player" on all of these, never an id. See [Names and pictures](docs/DEVELOPER_GUIDE.md#names-and-pictures).
+- **Export or delete a player:** `GET /v2/users/:externalUserId/export` and `DELETE /v2/users/:externalUserId`. Opponents keep their match history, with the deleted player anonymised. See [Exporting and deleting a player](docs/DEVELOPER_GUIDE.md#exporting-and-deleting-a-player).
 - **Database:** migration `0005_chat_apps` (player profiles, webhook choices and turn deadlines), for Postgres, MySQL and SQLite.
 
 ## 2.6.1
