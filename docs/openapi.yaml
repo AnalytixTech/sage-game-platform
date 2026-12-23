@@ -333,6 +333,18 @@ components:
         externalUserId: { type: string }
         displayName: { type: [string, 'null'] }
         avatarUrl: { type: [string, 'null'] }
+    Game:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        thumbnail: { type: string }
+        friendPlay: { type: boolean, description: 'Two people can play it on one board (Play a friend, tournaments).' }
+        battles: { type: boolean, description: It can be raced in an online battle. }
+        soloRanking: { type: string, enum: ['yes', casual, 'no'], description: Whether solo scores reach leaderboards. With an API key it follows your casual scores setting. }
+        options: { type: array, items: { type: object }, description: 'What players can choose: levels, rules and switches. With an API key, only what your app allows.' }
+        minSdkVersion: { type: string, example: 2.5.0, description: The oldest SDK release that has the game. }
     PlayerSeat:
       type: object
       properties:
@@ -815,14 +827,14 @@ paths:
       summary: The game catalog (with an API key, only your app's games)
       security: [{}, { apiKey: [] }]
       responses:
-        '200': { description: Games }
+        '200': { description: Games, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Game' } } } } }
   /v2/games/{gameId}:
     get:
       tags: [Catalog]
       summary: One game
       parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
       responses:
-        '200': { description: The game }
+        '200': { description: The game, content: { application/json: { schema: { $ref: '#/components/schemas/Game' } } } }
         '404': { $ref: '#/components/responses/Error' }
   /v2/games/{gameId}/thumbnail.svg:
     get:

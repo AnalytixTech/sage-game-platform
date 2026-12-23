@@ -75,7 +75,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>, t
   const catalog = catalogHandlers(ctx);
   router.get('/games', auth.optionalHost, catalog.list);
   router.get('/games/:gameId/thumbnail.svg', catalog.thumbnail);
-  router.get('/games/:gameId', catalog.get);
+  router.get('/games/:gameId', auth.optionalHost, catalog.get);
 
   // ---- Host (server-to-server, API key) ----
 

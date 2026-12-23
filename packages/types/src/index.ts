@@ -1,4 +1,5 @@
 import type { EndedBy } from './api';
+import type { RulesOption } from './rules';
 
 export type Platform = 'web' | 'ios' | 'android';
 
@@ -34,6 +35,16 @@ export interface Game<TConfig = Record<string, unknown>> {
   icon?: string;
   supportedPlatforms: Platform[];
   configuration?: TConfig;
+  /** From GET /v2/games. Two people can play one shared game (Play a friend, tournaments). */
+  friendPlay?: boolean;
+  /** Can be raced in an online battle. */
+  battles?: boolean;
+  /** Whether solo scores reach leaderboards: yes, only as casual scores, or no. */
+  soloRanking?: 'yes' | 'casual' | 'no';
+  /** What a player can choose before playing (with an app's key: only what that app allows). */
+  options?: RulesOption[];
+  /** The oldest SDK release that can play this game. */
+  minSdkVersion?: string;
 }
 
 /**

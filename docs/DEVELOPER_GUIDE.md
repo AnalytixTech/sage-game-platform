@@ -214,9 +214,9 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |
 | `/v2/matches` (`kind: "turns"`), `/v2/tournaments` | Play a friend and tournaments. See [Play a friend](BATTLES.md#play-a-friend). |
 | `PUT/GET/DELETE /v2/quiz-banks/:bankId`, `GET /v2/quiz-banks` | Custom question banks. |
-| `GET /v2/games` | Catalog (public; with a key, only your app's games). |
 | `GET`, `PATCH /v2/users/:externalUserId` | A player's name and picture. See [Names and pictures](#names-and-pictures). |
 | `GET /v2/users/:externalUserId/export`, `DELETE /v2/users/:externalUserId` | Everything held about a player, and deleting it. See [Exporting and deleting a player](#exporting-and-deleting-a-player). |
+| `GET /v2/games`, `GET /v2/games/:gameId` | The catalogue (public; with a key, only your app's games and settings). See [The catalogue](#the-catalogue). |
 
 ### Names and pictures
 
@@ -246,6 +246,17 @@ A field you leave out stays as it is, and `null` clears it. `avatarUrl` must be 
 
 If you create a session for the same id later, they start again as a new player.
 
+### The catalogue
+
+Each game in `GET /v2/games` says what it can do, so your app can build its own menus:
+
+| Field | |
+| --- | --- |
+| `friendPlay` | Two people can play it on one board (Play a friend, tournaments). |
+| `battles` | It can be raced in an online battle. |
+| `soloRanking` | `yes`, `casual` or `no`: whether solo scores reach leaderboards. With your key it follows your casual scores setting. |
+| `options` | The levels, rules and switches players can choose. With your key, only what your app allows. |
+| `minSdkVersion` | The oldest SDK that has the game. Hide games newer than the SDK in your app. |
 
 ### Daily challenges, practice and progress
 
