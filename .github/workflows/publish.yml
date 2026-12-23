@@ -1,16 +1,13 @@
 name: Publish NPM Packages
 
-# Publishes on version tags (e.g. v2.1.0) and on demand from the Actions tab, not on every merge:
-# CI has already built and tested main, so a merge no longer pays for a second full build. To
-# release, bump the versions, merge, then push a tag (git tag v2.1.0 && git push origin v2.1.0).
+# A fallback, run by hand from the Actions tab. Releases are published from a computer that is signed
+# in to npm: node tools/release/publish.mjs v2.7.0 (npm asks for a one-time code, which this job can't
+# give). This job needs an NPM_TOKEN secret that is allowed to publish without one.
 # Only versions that aren't on npm yet are published; versions already there are skipped.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
-# A tag and a merge of the same commit must not publish at the same time.
+# Two runs must not publish at the same time.
 concurrency:
   group: npm-publish
   cancel-in-progress: false
