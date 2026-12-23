@@ -63,10 +63,11 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          connectSrc: ["'self'"],
+          // The two sageanalytix.cloud hosts: visit counts and error reports, used on our own site only.
+          connectSrc: ["'self'", 'https://analytics.sageanalytix.cloud', 'https://errors.sageanalytix.cloud'],
           imgSrc: ["'self'", 'data:', 'https:'],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: ["'self'", 'https://analytics.sageanalytix.cloud'],
         },
       },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
