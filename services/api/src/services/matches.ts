@@ -279,7 +279,8 @@ export async function finalizeMatch(
   players: FinalPlayer[],
   elapsedMs: number,
   now: Date,
-  judgeWith: Judge = inlineJudge
+  judgeWith: Judge = inlineJudge,
+  onJudgeError?: (err: unknown, sessionId: string) => void
 ): Promise<void> {
   // Replay each finisher's log before taking any lock, so the checks can run in worker threads.
   const verdicts = new Map<string, Verdict>();
@@ -287,7 +288,13 @@ export async function finalizeMatch(
     if (p.log === null) continue;
     const session = await db.selectFrom('sagegames_game_sessions').select(['game_id', 'seed', 'resolved_config', 'status']).where('id', '=', p.sessionId).executeTakeFirst();
     if (!session || session.status === 'completed') continue;
-    verdicts.set(p.sessionId, await judgeWith({ gameId: session.game_id, seed: session.seed, config: session.resolved_config, log: p.log, serverElapsedMs: elapsedMs + 5000 }));
+    try {
+      verdicts.set(p.sessionId, await judgeWith({ gameId: session.game_id, seed: session.seed, config: session.resolved_config, log: p.log, serverElapsedMs: elapsedMs + 5000 }));
+    } catch (err) {
+      // A worker failed (it crashed, or the pool rejected the job): this player is checked inline
+      // below instead, so one failure never loses the whole match's results.
+      onJudgeError?.(err, p.sessionId);
+    }
   }
 
   await db.transaction().execute(async (q) => {
