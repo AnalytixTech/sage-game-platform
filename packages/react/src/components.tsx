@@ -5,6 +5,9 @@ import {
   alpha,
   boardNote,
   boardRows,
+  BoardSource,
+  periodLabel,
+  useBoard,
   CrashGuard,
   CrashSafe,
   OnCrash,
@@ -30,7 +33,6 @@ import {
   useGames,
   useLauncher,
   UseLauncherOptions,
-  useLeaderboard,
   useLocalGame,
   useRuntimeSnapshot,
   useSage,
@@ -47,7 +49,9 @@ import {
   useFinishHold,
 } from '@sagegames/react-headless';
 import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
-import { BoardDirection,
+import {
+  Avatar,
+  BoardDirection,
   Body,
   Button,
   Card,
@@ -619,25 +623,49 @@ function PlayingView({
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
+/**
+ * A leaderboard: a player's session's (`session`), or one your backend fetched, for showing outside
+ * a game (`board`, or `loadBoard` for tabs by period).
+ */
 export function LeaderboardList({
-  session,
   highlightRank,
   unrankedReason,
-}: {
-  session: SessionCredentials;
+  ...source
+}: BoardSource & {
   /** Only used with older servers: newer ones say which row is the player's. */
   highlightRank?: number | null;
   /** Why this player's result isn't on the board (`result.unrankedReason`), so the board can say so. */
   unrankedReason?: UnrankedReason | null;
 }) {
   const { theme, labels } = useSage();
-  const { board, error, loading, reload } = useLeaderboard(session, { scope: 'context', limit: 10 });
+  const { board, error, loading, reload, periods, period, setPeriod } = useBoard(source);
   const CustomRow = useSlot('LeaderboardRow');
   const rowStyle = useSlotStyle<CSSProperties>('leaderboardRow');
   const c = theme.colors;
+  const withTabs = (body: ReactNode) =>
+    periods.length < 2 ? (
+      <>{body}</>
+    ) : (
+      <div style={stack(theme.spacing.sm)}>
+        <div role="group" aria-label={labels.boardPeriod} style={row(4, { padding: 4, borderRadius: theme.radii.pill, background: c.surfaceAlt, border: `1px solid ${c.border}`, alignSelf: 'flex-start', maxWidth: '100%' })}>
+          {periods.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={p === period}
+              onClick={() => setPeriod(p)}
+              style={{ border: 'none', cursor: 'pointer', borderRadius: theme.radii.pill, padding: '9px 14px', whiteSpace: 'nowrap', background: p === period ? c.primary : 'transparent', color: p === period ? c.onPrimary : c.textMuted, ...typeStyle(theme, theme.typography.caption), letterSpacing: 0, ...font(theme, 'bold') }}
+            >
+              {periodLabel(labels, p)}
+            </button>
+          ))}
+        </div>
+        {body}
+      </div>
+    );
   if (!board) {
-    if (!error || loading) return <Body muted>{labels.loading}</Body>;
-    return (
+    if (!error || loading) return withTabs(<Body muted>{labels.loading}</Body>);
+    return withTabs(
       <div role="alert" data-testid="sage-board-error" style={stack(theme.spacing.sm)}>
         <Body muted>{labels.boardFailed}</Body>
         <Button variant="ghost" label={labels.tryAgain} onClick={reload} />
@@ -645,18 +673,21 @@ export function LeaderboardList({
     );
   }
   const note = boardNote(labels, board, unrankedReason);
-  if (board.entries.length === 0) return <Body muted>{note}</Body>;
-  return (
+  if (board.entries.length === 0) return withTabs(<Body muted>{note}</Body>);
+  const rows = boardRows(labels, board, highlightRank);
+  // Initials only stand in for missing pictures: a board where nobody has one stays plain.
+  const pictures = rows.some((r) => r.avatarUrl);
+  return withTabs(
     <div style={stack(theme.spacing.sm)}>
     {board.casual && <div><Chip label={labels.casualBoard} /></div>}
     <ol style={{ listStyle: 'none', margin: 0, padding: 0, ...stack(4) }}>
-      {boardRows(labels, board, highlightRank).map((e, k) => {
+      {rows.map((e, k) => {
         const me = e.isYou;
         const gap = e.apart ? { borderTop: `1px solid ${c.border}`, marginTop: 4, paddingTop: 8 } : undefined;
         if (CustomRow) {
           return (
             <li key={e.key} data-testid={me ? 'sage-board-you' : undefined} style={gap}>
-              <CustomRow rank={e.rank} name={e.name} score={e.score} isYou={me} index={k} />
+              <CustomRow rank={e.rank} name={e.name} score={e.score} avatarUrl={e.avatarUrl} isYou={me} index={k} />
             </li>
           );
         }
@@ -676,7 +707,8 @@ export function LeaderboardList({
                 <span style={{ width: 30, display: 'grid', placeItems: 'center', color: c.textMuted, ...font(theme, 'bold') }}>
                   {e.rank <= 3 ? <Icon name={MEDAL[e.rank - 1]} size={20} /> : e.rank}
                 </span>
-                <span style={{ flex: 1, color: c.text, fontSize: 15, ...font(theme, me ? 'bold' : 'regular') }}>{e.name}</span>
+                {pictures && <Avatar name={e.name} url={e.avatarUrl} size={28} />}
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: c.text, fontSize: 15, ...font(theme, me ? 'bold' : 'regular') }}>{e.name}</span>
                 <span style={{ color: c.text, fontSize: 15, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{e.score}</span>
               </div>
             </FadeSlide>

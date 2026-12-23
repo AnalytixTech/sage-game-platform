@@ -144,22 +144,21 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>, t
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      const query = parse(boardQuery, req.query);
+      // With externalUserId, the board also says where that player stands (`you`).
+      const query = parse(boardQuery.extend({ externalUserId: id.optional() }), req.query);
       const host: HostAuth = res.locals.host;
+      const filter = {
+        tenantId: host.tenantId,
+        gameId: req.params.gameId,
+        period: query.period,
+        contextId: query.contextId,
+        timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
+        casualBoards: await casualBoards(ctx.db, host.tenantId),
+      };
       res.json(
-        await leaderboard(
-          ctx.db,
-          {
-            tenantId: host.tenantId,
-            gameId: req.params.gameId,
-            period: query.period,
-            contextId: query.contextId,
-            timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
-            casualBoards: await casualBoards(ctx.db, host.tenantId),
-          },
-          query,
-          ctx.now()
-        )
+        query.externalUserId
+          ? await leaderboardFor(ctx.db, filter, query.externalUserId, query, ctx.now())
+          : await leaderboard(ctx.db, filter, query, ctx.now())
       );
     })
   );

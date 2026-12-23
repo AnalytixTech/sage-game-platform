@@ -104,5 +104,44 @@ async function toResult(query) {
   check(/aren.t ranked/.test(await text()) && !(await text()).includes('#2'), 'board: practice explains itself and shows no rank');
 }
 
+// ---- A leaderboard outside a game, from the host's own backend
+{
+  // One picture loads and one doesn't.
+  await page.route('**/avatar-ok.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#22c55e"/></svg>' }));
+  await page.route('**/avatar-missing.svg', (r) => r.fulfill({ status: 404, body: '' }));
+  const warnings = [];
+  page.on('console', (m) => m.type() === 'warning' && m.text().includes('No baseUrl given') && warnings.push(m.text()));
+  const asked = () => page.evaluate(() => window.boardAsked);
+  const tab = (name) => page.getByRole('button', { name, exact: true });
+
+  await page.goto(url('view=board&motion=off'), { waitUntil: 'networkidle' });
+  await page.getByText('Bayo').waitFor({ timeout: 5000 });
+  await page.getByText('BA', { exact: true }).or(page.getByText('B', { exact: true })).first().waitFor({ timeout: 5000 });
+  await shot('host_board_all_time');
+  const you = page.getByTestId('sage-board-you');
+  check((await asked()).join() === 'all_time', 'host board: starts on all time, with one request');
+  check(/47[\s\S]*Ada/.test(await you.innerText()), 'host board: the player sees their own row');
+  check((await page.locator('img').count()) >= 2, 'host board: pictures show');
+  check(!(await text()).includes('u_7f3a9c'), 'host board: no ids');
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'host board: a long name does not push the board off the screen');
+  check(warnings.length === 1, 'no baseUrl: one warning in development');
+
+  await tab('Today').click();
+  await page.getByText('No scores yet').waitFor({ timeout: 5000 });
+  check(true, 'host board: an empty day says so');
+  await tab('This week').click();
+  await page.getByTestId('sage-board-error').waitFor({ timeout: 5000 });
+  await shot('host_board_error');
+  check(!(await text()).includes('Amara'), "host board: a failed week does not show another period's scores");
+  await page.evaluate(() => (window.boardWorks = true));
+  await page.getByText('Try again', { exact: true }).click();
+  await page.getByText('320').waitFor({ timeout: 5000 });
+  check((await you.innerText()).includes('Ada'), 'host board: Try again loads it, and `you` marks the player');
+
+  await page.goto(url('view=board&from=given&motion=off'), { waitUntil: 'networkidle' });
+  check((await text()).includes('Amara') && !(await text()).includes('This week'), 'host board: a board passed in shows with no tabs');
+  check((await asked()).length === 0, 'host board: a board passed in makes no request');
+}
+
 await browser.close();
 process.exit(failures.length ? 1 : 0);

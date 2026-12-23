@@ -124,7 +124,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 | `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
 | `GamePreview` | Plays a game locally with no session, for demos and tutorials. Scores aren't submitted. |
-| `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). |
+| `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). `LeaderboardList` also shows boards [outside a game](SDK_REFERENCE.md#a-leaderboard-outside-a-game-27). |
 | `useLauncher(options)` | Build your own launcher UI on top of the same flow. |
 | `useGames()` | Catalog data. |
 | `allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush` | Game plugins (rules + view). Pass a subset to `games` to offer fewer games. |
@@ -208,7 +208,7 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `POST /v2/sessions` | Start a game (see above). |
 | `GET /v2/sessions/:id` | Session status, metadata and verified result. |
 | `GET /v2/results?externalUserId=&gameId=&contextId=&since=&limit=` | Recent results, for rewards and history. |
-| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player, with their latest `displayName`. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
+| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=&externalUserId=` | Best verified score per player, with their latest `displayName` and `avatarUrl`. With `externalUserId`, that player's own row comes back as `you`, even outside the page. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
 | `GET /v2/users/:externalUserId/stats` | Totals and per-game stats. |
 | `GET /v2/users/:externalUserId/progress` | Streak, XP level, personal bests and badges. |
 | `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |

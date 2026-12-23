@@ -20,6 +20,7 @@ export * from './catalog';
 export * from './gameOptions';
 export * from './provider';
 export * from './hooks';
+export * from './hooks/board';
 export * from './controllers';
 export * from './ayo';
 export * from './draughts';

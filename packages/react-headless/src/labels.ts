@@ -47,6 +47,12 @@ export const defaultLabels = {
   player: 'Player',
   noScoresYet: 'No scores yet. Be the first!',
   boardFailed: "Couldn't load the leaderboard.",
+  /** Tabs of a leaderboard outside a game. */
+  boardPeriod: 'Leaderboard period',
+  boardToday: 'Today',
+  boardThisWeek: 'This week',
+  boardThisMonth: 'This month',
+  boardAllTime: 'All time',
   /** An empty board, for a player whose score didn't count. */
   noScores: 'No scores yet.',
   /** Boards that count solo scores a modified app could have cheated at. */

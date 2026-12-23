@@ -264,7 +264,7 @@ components:
               score: { type: integer }
               achievedAt: { type: string, format: date-time }
         you:
-          description: "Session boards only: the player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
+          description: "Session boards, and host boards asked for with externalUserId: that player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
           type: [object, 'null']
     CreateMatchRequest:
       type: object
@@ -416,6 +416,7 @@ paths:
         - { name: period, in: query, schema: { type: string, enum: [all_time, daily, weekly, monthly] } }
         - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
         - { name: offset, in: query, schema: { type: integer, default: 0 } }
+        - { name: externalUserId, in: query, schema: { type: string }, description: "Also return this player's own row as you, even when it is outside entries." }
       responses:
         '200': { description: Leaderboard, content: { application/json: { schema: { $ref: '#/components/schemas/Leaderboard' } } } }
   /v2/users/{externalUserId}:
@@ -880,6 +881,7 @@ x-webhooks:
   events:
     session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, endedBy, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
     match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).
+    match.turn: "Off until you turn it on in the portal. A Play a friend game is waiting for a move (data has matchId, kind, gameId, contextId, tournamentId, turn with externalUserId, displayName and seat, opponent, seq, deadline, and reminder: true when time is running out)."
     match.created: "Off until you turn it on. A player asked for a rematch, or a drawn knockout game is played again (data has matchId, kind, gameId, contextId, tournamentId, rematchOf, players, turnTimeoutSec, createdAt)."
     match.cancelled: "Off until you turn it on. A lobby ran out before enough players were ready (data has matchId, kind, gameId, contextId, players, reason, cancelledAt)."
     match.aborted: "Off until you turn it on. A match was cut off and has no result (the same data with abortedAt; reason is server_restart, rules_changed or tournament_cancelled)."
