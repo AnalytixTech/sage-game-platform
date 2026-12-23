@@ -27,5 +27,34 @@ const text = () => page.locator('body').innerText();
   check((await text()).includes('57 games played'), 'rgba() colours: all 57 games were played');
 }
 
+// ---- A game that crashes while it is being played, inside the host's own screen
+{
+  const start = async (crash) => {
+    await page.goto(url(`view=launcher&game=game_memory_001&crash=${crash}&motion=off`), { waitUntil: 'networkidle' });
+    await page.getByText('Play', { exact: true }).click();
+    await page.getByTestId('sage-crash').waitFor({ timeout: 5000 });
+  };
+  await start(1);
+  await shot('crash_0_fallback');
+  const t = await text();
+  check(t.includes('Try again') && t.includes('Close'), 'crash: the player gets Try again and Close');
+  await page.getByTestId('host-back').click();
+  check((await text()).includes('Back (1)'), "crash: the host's own Back button still works");
+  const reports = await page.evaluate(() => window.reported);
+  check(reports.length === 1 && reports[0].gameId === 'game_memory_001' && reports[0].message === 'playground crash', 'crash: onCrash is called once, with the game and the error');
+  await page.getByTestId('sage-crash-retry').click();
+  await page.getByText('Resume', { exact: true }).click();
+  await page.getByTestId('memory-card-0').waitFor({ timeout: 5000 });
+  check((await page.evaluate(() => window.sessionsMade)) === 1, 'crash: Try again carries on with the same game');
+
+  // Crashing again straight away: the next Try again starts over with a new session.
+  await start(2);
+  await page.getByTestId('sage-crash-retry').click();
+  await page.waitForFunction(() => window.reported.length === 2);
+  await page.getByTestId('sage-crash-retry').click();
+  await page.getByText('Play', { exact: true }).waitFor({ timeout: 5000 });
+  check((await page.evaluate(() => window.sessionsMade)) === 2, 'crash: if it crashes again, Try again starts a new game');
+}
+
 await browser.close();
 process.exit(failures.length ? 1 : 0);

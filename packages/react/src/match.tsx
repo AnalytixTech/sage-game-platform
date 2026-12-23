@@ -1,7 +1,7 @@
 import React, { CSSProperties, ReactNode, useEffect } from 'react';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, formatDuration, gameAccent, GamePlugin, mix, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
+import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
 import { BoardDirection,
   Avatar,
   Body,
@@ -28,6 +28,7 @@ import { BoardDirection,
   typeStyle,
 } from './ui';
 import { RenderReview, ReviewView } from './review';
+import { CrashView } from './crash';
 
 export interface MatchLauncherProps {
   /** Your seat in the match (from your backend)… */
@@ -40,6 +41,11 @@ export interface MatchLauncherProps {
   reviewBeforeResult?: boolean;
   /** Replace or wrap the review of your finished board. */
   renderReview?: RenderReview;
+  /**
+   * Called when the game stops working on screen, for your error reporting. The player sees a
+   * plain message with Try again and Close, and your own screen around it keeps working.
+   */
+  onCrash?: OnCrash;
   className?: string;
   style?: CSSProperties;
 }
@@ -49,6 +55,17 @@ export interface MatchLauncherProps {
  * The server applies every move, so the result can't be faked.
  */
 export function MatchLauncher(props: MatchLauncherProps) {
+  const { labels } = useSage();
+  return (
+    <CrashSafe
+      onCrash={props.onCrash}
+      fallback={(retry) => <CrashView labels={labels} onRetry={retry} onClose={props.onClose} />}
+      render={({ guard }) => <Match {...props} guard={guard} />}
+    />
+  );
+}
+
+function Match(props: MatchLauncherProps & CrashGuard) {
   const { theme, labels } = useSage();
   const m = useMatch({ seat: props.seat, getSeat: props.getSeat, onFinished: props.onFinished, reviewBeforeResult: props.reviewBeforeResult });
   const { state, plugin, me } = m;
@@ -160,7 +177,7 @@ export function MatchLauncher(props: MatchLauncherProps) {
         </FadeSlide>
       )}
       <FadeSlide trigger={m.view === 'waiting' ? 'playing' : m.view} from={m.view === 'review' ? 'bottom' : 'none'}>
-        {body}
+        {props.guard(body, m.view, plugin?.rules.gameId ?? null)}
       </FadeSlide>
     </div>
   );

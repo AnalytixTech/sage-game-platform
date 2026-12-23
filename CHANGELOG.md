@@ -5,6 +5,7 @@ All public packages share one version. Platform (server) releases are listed wit
 ## 2.6.1 (not released yet)
 
 - **Colours never crash a game:** theme colours can be hex, `rgb()` or `rgba()`. With `textMuted` or `border` set to `rgba()`, Hangman, Ayo, Guess Five, Code Breaker, Word Ladder, Cryptogram, Math Cage, Fanorona, Mine Field, Nonogram, Morabaraba and Tsoro Yematatu used to crash. See-through colours are now respected: `alpha` multiplies the opacity a colour has, `mix` blends it and `contrast` measures the colour as it looks on the background (`#rrggbbaa` used to lose its opacity). A colour that can't be read is drawn as grey with one warning in development. `createTheme` still refuses a brand or accent colour that isn't hex. New `parseColor` and `isColor`.
+- **A crash stays inside the game:** `GameLauncher`, `MatchLauncher` and `TurnGame` catch a crash and show a plain message with Try again and Close, so your own screen and its Back button keep working. Try again redraws the game where it was; if it crashes straight away again, it starts over. New `onCrash({ gameId, error })` on all three for your error reporting, and the `gameCrashed` label.
 
 ## 2.6.0
 

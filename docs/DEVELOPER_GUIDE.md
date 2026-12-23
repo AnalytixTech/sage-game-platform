@@ -119,7 +119,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 | Export | What it does |
 | --- | --- |
 | `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `lazyGames`, `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `playerKey`, `reduceMotion`, `fetch`, `onWordDefinition`. |
-| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
+| `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
 | `TurnGame` / `useTurnGame` | Play a friend: two people on one board. See [Play a friend](BATTLES.md#play-a-friend). |
 | `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
@@ -146,6 +146,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 
 ### Reliability
 
+- A crash inside a game is caught: the player gets Try again and Close, and your screen stays. Pass [`onCrash`](SDK_REFERENCE.md#if-a-game-crashes-261) to hear about it.
 - **Network drops at the end of a game.** The result is retried with backoff. With a `pendingStore` (AsyncStorage or localStorage), an unsent result survives the app closing and is submitted when the provider next mounts.
 - **App backgrounded or tab hidden.** Games that allow pausing (Memory, Sudoku, Word Search) pause. Timed games (Quiz, Word Rush) keep running, and if time runs out while away, the game ends normally and the result still verifies.
 - **App backgrounded during the review.** The result is already being submitted (or saved to the `pendingStore`), so leaving the app on the review screen loses nothing.

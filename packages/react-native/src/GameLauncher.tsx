@@ -4,6 +4,9 @@ import { PlayableRuntime } from '@sagegames/core';
 import { CompletionResult, SessionChallenge } from '@sagegames/types';
 import {
   alpha,
+  CrashGuard,
+  CrashSafe,
+  OnCrash,
   chosenOptions,
   introChoices,
   isSwitchOption,
@@ -56,6 +59,7 @@ import { ResultView } from './ui/ResultView';
 import { RenderReview, ReviewView } from './ui/ReviewView';
 import { TileArt } from './ui/TileArt';
 import { HowToPlay } from './HowToPlay';
+import { CrashView } from './ui/CrashView';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   /** Called when the player taps Close (on the result or error screen). */
@@ -100,6 +104,11 @@ export interface GameLauncherProps extends UseLauncherOptions {
    * Continue). Turn the review off with `reviewBeforeResult={false}`.
    */
   renderReview?: RenderReview;
+  /**
+   * Called when the game stops working on screen, for your error reporting. The player sees a
+   * plain message with Try again and Close, and your own screen around it keeps working.
+   */
+  onCrash?: OnCrash;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -108,6 +117,17 @@ export interface GameLauncherProps extends UseLauncherOptions {
  * a chat/group leaderboard. Give it `getSession` (preferred, enables "Play again") or `session`.
  */
 export function GameLauncher(props: GameLauncherProps) {
+  const { labels } = useSage();
+  return (
+    <CrashSafe
+      onCrash={props.onCrash}
+      fallback={(retry) => <CrashView labels={labels} onRetry={retry} onClose={props.onClose} />}
+      render={({ guard }) => <Launcher {...props} guard={guard} />}
+    />
+  );
+}
+
+function Launcher(props: GameLauncherProps & CrashGuard) {
   const { theme, labels } = useSage();
   const launcher = useLauncher(props);
   const { state, plugin } = launcher;
@@ -234,7 +254,7 @@ export function GameLauncher(props: GameLauncherProps) {
     >
       <PlaybackTrackerContext.Provider value={tracker}>
         <FadeSlide trigger={`${view}${counting}`} from={view === 'result' || view === 'review' ? 'bottom' : 'none'}>
-          {body}
+          {props.guard(body, view, plugin?.rules.gameId ?? null, launcher.pause)}
         </FadeSlide>
       </PlaybackTrackerContext.Provider>
     </ScrollView>

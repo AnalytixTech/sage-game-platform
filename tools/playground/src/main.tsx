@@ -10,6 +10,7 @@
  *   &motion=off                                 reduced motion
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
+ *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
@@ -44,6 +45,7 @@ import {
   tsoro,
   fanorona,
   TournamentBracket,
+  TurnGame,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
@@ -97,10 +99,40 @@ const JAPABUDZ_WORDS = {
 const configFor = (gameId: string) =>
   gameId === 'game_word_search_001' ? JAPABUDZ_WORDS : gameId === 'game_sudoku_001' ? { variant: '6x6' } : {};
 
+/** ?crash=: the games' views throw until the launcher has reported that many crashes. */
+const crashLimit = params.get('crash') === 'always' ? Infinity : Number(params.get('crash') ?? 0);
+const reported: { gameId: string | null; message: string }[] = [];
+(window as unknown as { reported: typeof reported }).reported = reported;
+const onCrash = ({ gameId, error }: { gameId: string | null; error: Error }) => void reported.push({ gameId, message: error.message });
+const maybeBroken = (games: GamePlugin[]): GamePlugin[] =>
+  crashLimit === 0
+    ? games
+    : games.map((g) => ({
+        ...g,
+        View: (props) => {
+          if (reported.length < crashLimit) throw new Error('playground crash');
+          return <g.View {...props} />;
+        },
+      }));
+const launcherGames = maybeBroken(allGames);
+const webLauncherGames = maybeBroken(Web.allGames);
+/** The host app's own header, which has to outlive a crashed game. */
+function HostHeader() {
+  const [taps, setTaps] = useState(0);
+  return (
+    <button data-testid="host-back" onClick={() => setTaps((n) => n + 1)} style={{ minHeight: 40 }}>
+      Back ({taps})
+    </button>
+  );
+}
+
+/** How many sessions the host has made. */
+let sessionsMade = 0;
 /** Game options picked on the launcher's intro card; the mock server's next session uses them. */
 let picked: Record<string, unknown> | undefined;
 const mockSession = async (request?: { config?: Record<string, unknown> }) => {
   picked = request?.config;
+  (window as unknown as { sessionsMade: number }).sessionsMade = ++sessionsMade;
   return { sessionId: 'sess_demo', sessionToken: 'stk_demo' };
 };
 
@@ -180,9 +212,11 @@ function WebApp() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
+          {crashLimit > 0 && <HostHeader />}
           <Web.GameLauncher
+            onCrash={onCrash}
             getSession={mockSession}
             gameOptions
             onClose={() => undefined}
@@ -205,7 +239,7 @@ function WebApp() {
 
 /**
  * ?view=battle: every player of one match side by side (needs tools/playground/battle-server.mjs).
- * Add &sdk=web for the web launcher, &game=<gameId>, &players=<n>.
+ * Add &sdk=web for the web launcher, &game=<gameId>, &players=<n>, &kind=turns for Play a friend.
  */
 function BattleApp() {
   const [battle, setBattle] = useState<{ seats: { matchId: string; playerToken: string }[]; names: string[] } | null>(null);
@@ -214,7 +248,7 @@ function BattleApp() {
     fetch('http://127.0.0.1:4100/dev/battle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2) }),
+      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2), kind: params.get('kind') ?? undefined }),
     })
       .then((r) => r.json())
       .then(setBattle)
@@ -223,17 +257,18 @@ function BattleApp() {
   if (error) return <p style={{ padding: 16 }}>{error}</p>;
   if (!battle) return <p style={{ padding: 16 }}>Setting up battle…</p>;
   const base = 'http://127.0.0.1:4100';
+  const turns = params.get('kind') === 'turns';
   return (
     <div style={{ display: 'flex', gap: 2, background: '#333', minHeight: '100vh' }}>
       {battle.seats.map((seat, i) => (
         <div key={seat.playerToken} data-testid={`player-${i}`} style={{ flex: 1, minWidth: 0, height: '100vh', display: 'flex', flexDirection: 'column' }}>
           {web ? (
-            <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              <Web.MatchLauncher seat={seat} style={{ minHeight: '100vh' }} />
+            <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+              {turns ? <Web.TurnGame seat={seat} onCrash={onCrash} /> : <Web.MatchLauncher seat={seat} onCrash={onCrash} style={{ minHeight: '100vh' }} />}
             </Web.SageGameProvider>
           ) : (
-            <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              <MatchLauncher seat={seat} />
+            <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+              {turns ? <TurnGame seat={seat} onCrash={onCrash} /> : <MatchLauncher seat={seat} onCrash={onCrash} />}
             </SageGameProvider>
           )}
         </div>
@@ -309,9 +344,11 @@ function App() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <View style={{ height: '100%' as unknown as number }}>
+          {crashLimit > 0 && <HostHeader />}
           <GameLauncher
+            onCrash={onCrash}
             getSession={mockSession}
             gameOptions
             onClose={() => undefined}

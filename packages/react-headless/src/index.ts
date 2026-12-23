@@ -2,6 +2,8 @@ export * from './theme';
 export * from './art';
 export * from './presets';
 export * from './color';
+export { CrashSafe } from './crash';
+export type { CrashGuard, GameCrash, OnCrash } from './crash';
 export * from './feedback';
 export * from './events';
 export * from './motion';

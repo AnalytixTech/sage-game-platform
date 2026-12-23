@@ -31,6 +31,8 @@ export const defaultLabels = {
   submitting: 'Checking your score…',
   retrying: 'Connection trouble, retrying…',
   tryAgain: 'Try again',
+  /** Shown in place of a game that stopped working. */
+  gameCrashed: 'Something went wrong and this game stopped.',
   close: 'Close',
   score: 'Score',
   time: 'Time',

@@ -44,7 +44,7 @@ const call = async (method, url, body) => {
   return res.json();
 };
 
-// POST /dev/battle { gameId, players } → seats for each player (+ seed/config for scripted play)
+// POST /dev/battle { gameId, players, kind } → seats for each player (+ seed/config for scripted play)
 const server = http.createServer(async (req, res) => {
   if (req.url?.startsWith('/dev/battle')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -52,10 +52,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
     let raw = '';
     for await (const chunk of req) raw += chunk;
-    const { gameId = 'game_memory_001', players = 2, config } = raw ? JSON.parse(raw) : {};
+    const { gameId = 'game_memory_001', players = 2, config, kind } = raw ? JSON.parse(raw) : {};
     const names = ['Ada', 'Bayo', 'Chidi', 'Dayo'].slice(0, players);
     const match = await call('POST', '/v2/matches', {
       gameId,
+      kind,
       players: names.map((n) => ({ externalUserId: n.toLowerCase(), displayName: n })),
       contextId: 'group:playground',
       config,

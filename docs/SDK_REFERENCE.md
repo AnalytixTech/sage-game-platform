@@ -29,12 +29,12 @@
 
 | Component | Props |
 | --- | --- |
-| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
-| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
+| `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
+| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onCrash`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
 | `TournamentBracket` | A tournament for players to follow: the knockout bracket or the league table, standings and the player's game. `seat`, `load` or `tournament`, `you`, `refreshMs`, `onPlay(game)`, `onOpenGame(game)`, `onClose`, `style`. See [Bracket screen](BATTLES.md#bracket-screen) |
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
-| `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
+| `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onCrash`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
 | `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `stat`, `status`, `verifying`, `onContinue`, `render` |
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
 | `GameCatalog` | `onSelectGame`, `category` |
@@ -43,6 +43,16 @@
 | `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose` |
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.
+
+### If a game crashes (2.6.1)
+
+`GameLauncher`, `MatchLauncher` and `TurnGame` catch a crash in the game and show a short message with **Try again** and, when you pass `onClose`, **Close**. Your own screen around them keeps working. Try again draws the game where the player left it; if it crashes again straight away, it starts over (a solo game asks `getSession` for a new session; a battle or friend game reconnects to the same match).
+
+`onCrash({ gameId, error })` tells you about it, for your error reporting. `gameId` is null if the game hadn't loaded yet. Components you place yourself (`GameView`, `GamePreview`, `LeaderboardList`) aren't wrapped.
+
+```tsx
+<GameLauncher getSession={getSession} onClose={close} onCrash={({ gameId, error }) => reportError(error, { gameId })} />
+```
 
 ### Review before the result (2.3)
 
