@@ -86,6 +86,16 @@ async function toResult(query) {
   await page.getByText('Amara').waitFor({ timeout: 15000 });
   check(true, 'board: Try again loads it');
 
+  await toResult('board=ties');
+  await shot('board_ties');
+  const you = page.getByTestId('sage-board-you');
+  check((await you.count()) === 1 && (await you.innerText()).includes('Ada'), 'board: only the player is marked among tied players');
+  check(!(await text()).includes('u_7f3a9c') && /\bPlayer\b/.test(await text()), 'board: a player with no name is "Player", not an id');
+
+  await toResult('board=outside');
+  await shot('board_outside');
+  check((await you.count()) === 1 && /47[\s\S]*Ada/.test(await you.innerText()), "board: a player outside the top 10 sees their own row");
+
   await toResult('board=practice');
   check(/aren.t ranked/.test(await text()) && !(await text()).includes('#2'), 'board: practice explains itself and shows no rank');
 }

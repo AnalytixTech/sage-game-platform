@@ -11,7 +11,7 @@
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
- *   ?view=launcher&board=<casual|hidden|practice|fails> the leaderboard on the result screen, by kind (see mockBoard)
+ *   ?view=launcher&board=<casual|hidden|practice|fails|ties|outside> the leaderboard on the result screen, by kind (see mockBoard)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
@@ -148,6 +148,15 @@ const ranking = RANKINGS[boardKind] ?? { ranked: true, casual: false, unrankedRe
 function mockBoard(gameId: string, score: number): Leaderboard {
   const entry = (rank: number, externalUserId: string, username: string | undefined, points: number) => ({ rank, externalUserId, username, score: points, achievedAt: '', gameId });
   const base = { gameId, period: 'all_time' as const, totalPlayers: 4, soloRanking: 'yes' as 'yes' | 'casual' | 'no', casual: false };
+  // Three players on the same score (one of them unnamed), and the player far down the board.
+  if (boardKind === 'ties') {
+    const entries = [entry(1, 'u_amara', 'Amara', score + 5), entry(2, 'u_ada', 'Ada', score), entry(2, 'u_bayo', 'Bayo', score), entry(2, 'u_7f3a9c', undefined, score)];
+    return { ...base, entries, you: entries[1] };
+  }
+  if (boardKind === 'outside') {
+    const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1, `u_${i}`, `Player ${i + 1}`, score + 100 - i));
+    return { ...base, totalPlayers: 60, entries, you: entry(47, 'u_ada', 'Ada', score) };
+  }
   if (boardKind === 'hidden') return { ...base, totalPlayers: 0, soloRanking: 'no', entries: [] };
   return {
     ...base,

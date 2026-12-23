@@ -69,6 +69,8 @@ describe('casual leaderboards', () => {
       expect(game.play, gameId).toMatchObject({ ...ranking, practice: false });
       expect(game.result, gameId).toMatchObject({ ...ranking, rank: casual ? null : 1 });
       expect(game.board, gameId).toMatchObject({ soloRanking: casual ? 'no' : 'yes', casual: false, totalPlayers: casual ? 0 : 1 });
+      if (casual) expect(game.board.you, gameId).toBeNull();
+      else expect(game.board.you, gameId).toMatchObject({ externalUserId: 'ada', username: 'Ada', rank: 1 });
     }
 
     // Turned on: the games already played appear, with a rank and a mark.

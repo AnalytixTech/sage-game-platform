@@ -208,7 +208,7 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `POST /v2/sessions` | Start a game (see above). |
 | `GET /v2/sessions/:id` | Session status, metadata and verified result. |
 | `GET /v2/results?externalUserId=&gameId=&contextId=&since=&limit=` | Recent results, for rewards and history. |
-| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
+| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player, with their latest `displayName`. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
 | `GET /v2/users/:externalUserId/stats` | Totals and per-game stats. |
 | `GET /v2/users/:externalUserId/progress` | Streak, XP level, personal bests and badges. |
 | `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |

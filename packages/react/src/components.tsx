@@ -4,6 +4,7 @@ import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
   boardNote,
+  boardRows,
   CrashGuard,
   CrashSafe,
   OnCrash,
@@ -624,6 +625,7 @@ export function LeaderboardList({
   unrankedReason,
 }: {
   session: SessionCredentials;
+  /** Only used with older servers: newer ones say which row is the player's. */
   highlightRank?: number | null;
   /** Why this player's result isn't on the board (`result.unrankedReason`), so the board can say so. */
   unrankedReason?: UnrankedReason | null;
@@ -648,17 +650,18 @@ export function LeaderboardList({
     <div style={stack(theme.spacing.sm)}>
     {board.casual && <div><Chip label={labels.casualBoard} /></div>}
     <ol style={{ listStyle: 'none', margin: 0, padding: 0, ...stack(4) }}>
-      {board.entries.map((e, k) => {
-        const me = highlightRank != null && e.rank === highlightRank;
+      {boardRows(labels, board, highlightRank).map((e, k) => {
+        const me = e.isYou;
+        const gap = e.apart ? { borderTop: `1px solid ${c.border}`, marginTop: 4, paddingTop: 8 } : undefined;
         if (CustomRow) {
           return (
-            <li key={`${e.externalUserId}-${e.rank}`}>
-              <CustomRow rank={e.rank} name={e.username ?? e.externalUserId} score={e.score} isYou={me} index={k} />
+            <li key={e.key} data-testid={me ? 'sage-board-you' : undefined} style={gap}>
+              <CustomRow rank={e.rank} name={e.name} score={e.score} isYou={me} index={k} />
             </li>
           );
         }
         return (
-          <li key={`${e.externalUserId}-${e.rank}`}>
+          <li key={e.key} data-testid={me ? 'sage-board-you' : undefined} style={gap}>
             <FadeSlide from="right" delay={Math.min(k, 8) * 50}>
               <div
                 style={row(10, {
@@ -673,7 +676,7 @@ export function LeaderboardList({
                 <span style={{ width: 30, display: 'grid', placeItems: 'center', color: c.textMuted, ...font(theme, 'bold') }}>
                   {e.rank <= 3 ? <Icon name={MEDAL[e.rank - 1]} size={20} /> : e.rank}
                 </span>
-                <span style={{ flex: 1, color: c.text, fontSize: 15, ...font(theme, me ? 'bold' : 'regular') }}>{e.username ?? e.externalUserId}</span>
+                <span style={{ flex: 1, color: c.text, fontSize: 15, ...font(theme, me ? 'bold' : 'regular') }}>{e.name}</span>
                 <span style={{ color: c.text, fontSize: 15, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{e.score}</span>
               </div>
             </FadeSlide>

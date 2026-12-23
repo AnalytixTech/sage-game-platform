@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createAuth, SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
-import { appTimeZone, leaderboard, playerStats } from '../services/leaderboards';
+import { appTimeZone, leaderboard, leaderboardFor, playerStats } from '../services/leaderboards';
 import { isTimeZone, PERIODS } from '../services/periods';
 import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
@@ -273,7 +273,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
       const query = parse(boardQuery.extend({ scope: z.enum(['context', 'game']).default('context') }), req.query);
       const contextId = query.scope === 'context' ? s.context_id : null;
       res.json(
-        await leaderboard(
+        await leaderboardFor(
           ctx.db,
           {
             tenantId: s.tenant_id,
@@ -283,6 +283,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
             timeZone: query.timeZone ?? (await appTimeZone(ctx.db, s.tenant_id)),
             casualBoards: await casualBoards(ctx.db, s.tenant_id),
           },
+          s.external_user_id,
           query,
           ctx.now()
         )

@@ -66,7 +66,7 @@ export function ChallengeCard({ challenge }: { challenge: SessionChallenge }) {
           return (
             <li key={e.externalUserId} style={row(10, { justifyContent: 'space-between', padding: '4px 8px', borderRadius: 8, background: me ? alpha(c.primary, 0.12) : 'transparent' })}>
               <span>
-                {e.rank}. {me ? labels.you : e.displayName ?? e.externalUserId}
+                {e.rank}. {me ? labels.you : e.displayName || labels.player}
               </span>
               <strong>{e.score}</strong>
             </li>

@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dialectForUrl, json, sqlitePath } from '../src/db/db';
 import { migrateToLatest, pendingMigrations } from '../src/db/migrate';
-import { leaderboard, rankFor } from '../src/services/leaderboards';
+import { leaderboard, leaderboardFor, rankFor } from '../src/services/leaderboards';
 import { createTenant } from '../src/services/tenants';
 import { dispatchDue } from '../src/webhooks/dispatcher';
 import { enqueueWebhook } from '../src/webhooks/outbox';
@@ -20,7 +20,7 @@ describe(`database (${TEST_DIALECT})`, () => {
   });
 
   /** A verified result, written directly (the replay path is covered by the API tests). */
-  async function result(tenantId: string, user: string, score: number, at: number, extra: { valid?: boolean; contextId?: string } = {}) {
+  async function result(tenantId: string, user: string, score: number, at: number, extra: { valid?: boolean; contextId?: string; name?: string | null; isTest?: boolean } = {}) {
     const id = `${user}_${score}_${at}`;
     const now = new Date(at);
     await env.db
@@ -28,9 +28,9 @@ describe(`database (${TEST_DIALECT})`, () => {
       .values({
         id: `sess_${id}`,
         tenant_id: tenantId,
-        is_test: false,
+        is_test: extra.isTest ?? false,
         external_user_id: user,
-        display_name: user.toUpperCase(),
+        display_name: extra.name === undefined ? user.toUpperCase() : extra.name,
         context_id: extra.contextId ?? null,
         game_id: 'game_memory_001',
         session_token_hash: `hash_${id}`,
@@ -51,7 +51,7 @@ describe(`database (${TEST_DIALECT})`, () => {
         tenant_id: tenantId,
         game_id: 'game_memory_001',
         external_user_id: user,
-        display_name: user.toUpperCase(),
+        display_name: extra.name === undefined ? user.toUpperCase() : extra.name,
         context_id: extra.contextId ?? null,
         status: 'verified',
         reject_code: null,
@@ -100,6 +100,32 @@ describe(`database (${TEST_DIALECT})`, () => {
 
     expect(await rankFor(env.db, { tenantId: t, gameId: 'game_memory_001', contextId: null, externalUserId: 'ada' })).toBe(2);
     expect(await rankFor(env.db, { tenantId: t, gameId: 'game_memory_001', contextId: null, externalUserId: 'ed' })).toBeNull();
+  });
+
+  it("gives a player their own row wherever they stand, and everyone's latest name", async () => {
+    const t = 'tenant_campus_app';
+    const base = Date.UTC(2026, 8, 20);
+    for (let i = 0; i < 12; i++) await result(t, `p${i}`, 1000 - i, base + i);
+    await result(t, 'ada', 500, base + 100, { name: 'Ada' });
+    await result(t, 'bo', 500, base + 200, { name: null });
+    // Later, worse games: the best score stays, the name moves on. Unnamed and test games don't rename anyone.
+    await result(t, 'p0', 10, base + 300, { name: 'Zainab' });
+    await result(t, 'ada', 20, base + 400, { name: 'Adaeze' });
+    await result(t, 'ada', 30, base + 500, { name: null });
+    await result(t, 'ada', 40, base + 600, { name: 'Tester', isTest: true, valid: false });
+
+    const top = { limit: 10, offset: 0 };
+    const filter = { tenantId: t, gameId: 'game_memory_001' };
+    const forAda = await leaderboardFor(env.db, filter, 'ada', top, env.clock.now());
+    expect(forAda.entries).toHaveLength(10);
+    expect(forAda.entries[0]).toMatchObject({ externalUserId: 'p0', username: 'Zainab', score: 1000 });
+    expect(forAda.you).toMatchObject({ externalUserId: 'ada', username: 'Adaeze', score: 500, rank: 13 });
+    const forBo = await leaderboardFor(env.db, filter, 'bo', top, env.clock.now());
+    expect(forBo.you).toMatchObject({ externalUserId: 'bo', score: 500, rank: 13 }); // tied with ada
+    expect(forBo.you?.username).toBeUndefined();
+    expect((await leaderboardFor(env.db, filter, 'p3', top, env.clock.now())).you).toMatchObject({ rank: 4 });
+    expect((await leaderboardFor(env.db, filter, 'nobody', top, env.clock.now())).you).toBeNull();
+    expect((await leaderboardFor(env.db, { ...filter, contextId: 'group:none' }, 'ada', top, env.clock.now())).you).toBeNull();
   });
 
   it('claims each webhook delivery exactly once, even with dispatchers running at the same time', async () => {

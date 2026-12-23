@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { GamePlayerStats, Leaderboard, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
+import { GamePlayerStats, Leaderboard, LeaderboardEntry, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
 import { Db } from '../db/db';
 import { periodStart } from './periods';
 import { soloRanking } from './ranking';
@@ -59,9 +59,9 @@ async function cached<T>(db: object, tenantId: string, gameId: string, key: stri
  */
 function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; contextId: string | null; challengeId?: string; casualBoards?: boolean }) {
   return sql`
-    select external_user_id, display_name, score, completed_at
+    select external_user_id, score, completed_at
       from (
-        select external_user_id, display_name, score, completed_at,
+        select external_user_id, score, completed_at,
                row_number() over (partition by external_user_id order by score desc, completed_at asc) as best_rank
           from ${sql.table('sagegames_game_results')}
          where tenant_id = ${f.tenantId}
@@ -82,11 +82,56 @@ function bestPerPlayer(f: { tenantId: string; gameId: string; since: Date; conte
 
 interface BoardRow {
   external_user_id: string;
-  display_name: string | null;
   score: number;
   completed_at: Date;
   rank: number;
   total: number;
+}
+
+/** The name each player gave most recently, in any game (a name set with an old best score goes stale). */
+async function latestNames(q: Db, tenantId: string, players: string[]): Promise<Map<string, string>> {
+  if (players.length === 0) return new Map();
+  const { rows } = await sql<{ external_user_id: string; display_name: string }>`
+    select external_user_id, display_name
+      from (
+        select external_user_id, display_name,
+               row_number() over (partition by external_user_id order by created_at desc, id desc) as recency
+          from ${sql.table('sagegames_game_sessions')}
+         where tenant_id = ${tenantId}
+           and is_test = ${false}
+           and external_user_id in (${sql.join(players)})
+           and display_name is not null
+           and display_name <> ''
+      ) named
+     where recency = 1`.execute(q);
+  return new Map(rows.map((r) => [r.external_user_id, r.display_name]));
+}
+
+const boardEntry = (gameId: string, names: Map<string, string>, r: Omit<BoardRow, 'total'>): LeaderboardEntry => ({
+  rank: Number(r.rank),
+  externalUserId: r.external_user_id,
+  username: names.get(r.external_user_id),
+  score: Number(r.score),
+  achievedAt: r.completed_at.toISOString(),
+  gameId,
+});
+
+/** A board for one player's session: with their own row, wherever they stand. */
+export async function leaderboardFor(q: Db, filter: BoardFilter, externalUserId: string, page: { limit: number; offset: number }, now: Date) {
+  const board = await leaderboard(q, filter, page, now);
+  const you = board.entries.find((e) => e.externalUserId === externalUserId) ?? (board.totalPlayers > board.entries.length ? await playerEntry(q, filter, externalUserId, now) : null);
+  return { ...board, you };
+}
+
+/** One player's row on a board, or null if they have none. */
+async function playerEntry(q: Db, filter: BoardFilter, externalUserId: string, now: Date): Promise<LeaderboardEntry | null> {
+  const since = periodStart(filter.period, now, filter.timeZone ?? 'UTC');
+  const best = bestPerPlayer({ tenantId: filter.tenantId, gameId: filter.gameId, since, contextId: filter.contextId ?? null, challengeId: filter.challengeId, casualBoards: filter.casualBoards });
+  const { rows } = await sql<Omit<BoardRow, 'total'>>`
+    with best as (${best}),
+         ranked as (select external_user_id, score, completed_at, rank() over (order by score desc) as ${sql.id('rank')} from best)
+    select external_user_id, score, completed_at, ${sql.id('rank')} from ranked where external_user_id = ${externalUserId}`.execute(q);
+  return rows[0] ? boardEntry(filter.gameId, await latestNames(q, filter.tenantId, [externalUserId]), rows[0]) : null;
 }
 
 export async function leaderboard(
@@ -112,7 +157,7 @@ async function computeBoard(
   // Ties share a rank; earlier achievers list first.
   const { rows } = await sql<BoardRow>`
     with best as (${best})
-    select external_user_id, display_name, score, completed_at,
+    select external_user_id, score, completed_at,
            rank() over (order by score desc) as ${sql.id('rank')},
            count(*) over () as total
       from best
@@ -125,6 +170,8 @@ async function computeBoard(
     total = Number(count.rows[0]?.total ?? 0);
   }
 
+  const names = await latestNames(q, filter.tenantId, rows.map((r) => r.external_user_id));
+
   return {
     gameId: filter.gameId,
     contextId: filter.contextId ?? undefined,
@@ -133,14 +180,7 @@ async function computeBoard(
     totalPlayers: total,
     soloRanking: solo,
     casual: solo === 'casual',
-    entries: rows.map((r) => ({
-      rank: Number(r.rank),
-      externalUserId: r.external_user_id,
-      username: r.display_name ?? undefined,
-      score: Number(r.score),
-      achievedAt: r.completed_at.toISOString(),
-      gameId: filter.gameId,
-    })),
+    entries: rows.map((r) => boardEntry(filter.gameId, names, r)),
   };
 }
 

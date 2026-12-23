@@ -10,6 +10,7 @@ All public packages share one version. Platform (server) releases are listed wit
 - **Why a score isn't ranked:** `/play`, `/complete` and `session.completed` return `ranked`, `casual` and `unrankedReason` (`practice`, `hidden_information`, `flagged`, `challenge`, `rejected`, `test`); boards return `soloRanking` and `casual`. `ranked` now means "counts on the game's leaderboard", so it is also false for flagged and rejected results (it used to stay true for those).
 - **Practice in those 34 games** no longer earns XP, streaks or badges, and is stored as practice. Practice games in them from before this release can't be told apart, so they count as casual scores.
 - **A leaderboard that fails to load** says so, with Try again, instead of "No scores yet". `useLeaderboard` also returns `reload`.
+- **Leaderboard rows:** only the player's own row is marked, not everyone tied with them. A player outside the top 10 sees their row below it (session boards return it as `you`). Names follow the latest `displayName` your backend sent, not the one from the day of the best score. A player with no name is shown as "Player" (new `player` label), never as your user id.
 - **The result screen** no longer shows a rank from an earlier game after a practice or challenge game.
 - **Database:** migration `0004_casual_boards` (new columns, and a label on stored unranked results), for Postgres, MySQL and SQLite.
 

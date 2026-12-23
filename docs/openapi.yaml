@@ -254,9 +254,12 @@ components:
             properties:
               rank: { type: integer }
               externalUserId: { type: string }
-              username: { type: [string, 'null'] }
+              username: { type: string, description: "The player's latest display name; absent if your backend never sent one." }
               score: { type: integer }
               achievedAt: { type: string, format: date-time }
+        you:
+          description: "Session boards only: the player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
+          type: [object, 'null']
     CreateMatchRequest:
       type: object
       required: [gameId]
