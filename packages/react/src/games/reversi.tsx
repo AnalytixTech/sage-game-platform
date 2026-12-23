@@ -43,7 +43,7 @@ export function ReversiDisc({ side, size }: { side: 1 | -1; size: number }) {
 }
 
 /** Turns the disc edge-on and back when its colour changes (skipped with reduced motion). */
-function useTurnOver<T extends HTMLElement>(value: number): React.RefObject<T> {
+function useTurnOver<T extends HTMLElement>(value: number): React.RefObject<T | null> {
   const motion = useMotion();
   const ref = useRef<T>(null);
   const was = useRef(value);

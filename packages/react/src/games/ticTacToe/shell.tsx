@@ -23,7 +23,7 @@ export function boardWidth(room: { width: number; height: number }, aspect = 1, 
 
 export interface GridShellProps {
   theme: SageTheme;
-  room: { area: React.RefObject<HTMLDivElement>; wide: boolean };
+  room: { area: React.RefObject<HTMLDivElement | null>; wide: boolean };
   /** The stats, each a <Stat>; laid out in a row (narrow) or a column (wide). */
   stats: ReactNode;
   status: string | null;

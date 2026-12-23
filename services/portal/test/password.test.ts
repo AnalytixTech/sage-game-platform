@@ -46,7 +46,8 @@ describe('password field', () => {
     const html = render();
     expect(html).toContain('autoCapitalize="none"');
     expect(html).toContain('autoCorrect="off"');
-    expect(html).toContain('spellcheck="false"');
+    // React 19 writes spellCheck, 18 spellcheck: the same attribute in HTML.
+    expect(html).toMatch(/spellcheck="false"/i);
   });
 
   it('shows an error only once asked to, and links it to the input', () => {

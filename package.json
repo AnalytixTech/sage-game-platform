@@ -22,9 +22,9 @@
     "test:portal": "node tools/portal-preview/shoot.mjs .ui-shots/portal"
   },
   "dependencies": {
-    "@types/express": "^4.17.25",
+    "@types/express": "^5.0.6",
     "@types/node": "^20.19.43",
-    "@types/react": "^18.3.33",
+    "@types/react": "^19.3.0",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
