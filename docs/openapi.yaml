@@ -7,7 +7,7 @@ info:
     (`Authorization: Bearer sk_live_…`). Your **app** only uses session endpoints, through the SDK,
     with a short-lived session token (`Authorization: Bearer stk_…`).
 servers:
-  - url: https://sage-game-platform.onrender.com
+  - url: https://sagegames.sageanalytix.cloud
 tags:
   - name: Sessions
     description: Start games and read results (API key).
