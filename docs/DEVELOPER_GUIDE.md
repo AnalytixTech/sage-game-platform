@@ -223,6 +223,25 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 - **Practice:** `practiceMode` adds a switch to the intro card. Switching it on calls `getSession({ practice: true })`; create that session with `ranked: false`. Practice games are checked but never ranked and earn no progress.
 - **Progress:** every ranked game updates the player's streak, XP and badges. The result screen shows them, and `session.completed` carries them as `progress`.
 
+### Which scores reach a leaderboard
+
+Every score is checked by replaying the moves. A result counts on its game's board when it has `ranked: true`; otherwise `unrankedReason` says why. Both come with `/play` (before the game), `/complete`, `GET /v2/sessions/:id` and `session.completed`, and the result screen tells the player.
+
+| `unrankedReason` | Why |
+| --- | --- |
+| `practice` | The session was created with `ranked: false`. |
+| `hidden_information` | A solo game that keeps hidden information on the device, in an app that doesn't show casual scores (below). |
+| `challenge` | A daily or "beat my score" game: it counts on that challenge's own board. |
+| `flagged` | Accepted, but the timing or play looked implausible. |
+| `rejected` | The moves didn't replay, so the result was not accepted. |
+| `test` | Played with a test key. |
+
+**Casual scores.** In 34 games (Hangman, Naija Whot, Solitaire, Crossword and others; `soloRanking` on a board tells you which) a solo game keeps the word, the other hands or the next cards on the player's device. Nobody can make up a score, but someone with a modified app could read what is hidden and play perfectly. These solo results stay off leaderboards by default. To show them, turn on **Show casual scores on leaderboards** in the portal (Settings). They then get a rank and `casual: true`, and the board is marked as casual. If you give out rewards, check `casual` as well as `valid`. Battles and Play a friend games are always ranked, since the server holds the hidden part.
+
+The setting applies to stored results at once, so earlier scores appear when you turn it on and go when you turn it off. One limit: for these 34 games, practice games played before the platform's December 2026 update weren't recorded as practice, so they appear too.
+
+Boards return `soloRanking` (`yes`, `casual` or `no`) and `casual`. With `no`, the SDK says that solo scores don't go on the board instead of inviting the player to be first.
+
 Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
 
 **v1:** `/v1/*` still works for SDK 1.x apps, but its client-reported scores are stored as unverified and never ranked. Move to v2.

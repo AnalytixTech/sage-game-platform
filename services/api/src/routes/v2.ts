@@ -11,6 +11,7 @@ import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank 
 import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
 import { playerProgress } from '../services/progress';
+import { casualBoards } from '../services/ranking';
 import { COMPLETE_GRACE_MS, completeSession, createSession, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
@@ -142,6 +143,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
             period: query.period,
             contextId: query.contextId,
             timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
+            casualBoards: await casualBoards(ctx.db, host.tenantId),
           },
           query,
           ctx.now()
@@ -279,6 +281,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
             period: query.period,
             contextId,
             timeZone: query.timeZone ?? (await appTimeZone(ctx.db, s.tenant_id)),
+            casualBoards: await casualBoards(ctx.db, s.tenant_id),
           },
           query,
           ctx.now()

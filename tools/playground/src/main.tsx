@@ -11,13 +11,14 @@
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
+ *   ?view=launcher&board=<casual|hidden|practice> the leaderboard on the result screen, by kind (see mockBoard)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { View } from 'react-native';
 import { replay } from '@sagegames/engine';
-import { CompletionResult, PlayInfo } from '@sagegames/types';
+import { CompletionResult, Leaderboard, PlayInfo } from '@sagegames/types';
 import {
   allGames,
   arcadeTheme,
@@ -136,6 +137,25 @@ const mockSession = async (request?: { config?: Record<string, unknown> }) => {
   return { sessionId: 'sess_demo', sessionToken: 'stk_demo' };
 };
 
+/** ?board=: what the mock server says about the finished game and its leaderboard. */
+const boardKind = params.get('board') ?? 'ranked';
+const RANKINGS: Record<string, Pick<CompletionResult, 'ranked' | 'casual' | 'unrankedReason' | 'rank'>> = {
+  casual: { ranked: true, casual: true, unrankedReason: null, rank: 2 },
+  hidden: { ranked: false, casual: false, unrankedReason: 'hidden_information', rank: null },
+  practice: { ranked: false, casual: false, unrankedReason: 'practice', rank: 2 },
+};
+const ranking = RANKINGS[boardKind] ?? { ranked: true, casual: false, unrankedReason: null, rank: 2 };
+function mockBoard(gameId: string, score: number): Leaderboard {
+  const entry = (rank: number, externalUserId: string, username: string | undefined, points: number) => ({ rank, externalUserId, username, score: points, achievedAt: '', gameId });
+  const base = { gameId, period: 'all_time' as const, totalPlayers: 4, soloRanking: 'yes' as 'yes' | 'casual' | 'no', casual: false };
+  if (boardKind === 'hidden') return { ...base, totalPlayers: 0, soloRanking: 'no', entries: [] };
+  return {
+    ...base,
+    ...(boardKind === 'casual' ? { soloRanking: 'casual' as const, casual: true } : {}),
+    entries: [entry(1, 'u_amara', 'Amara', Math.max(1450, score + 1)), entry(2, 'u_ada', 'Ada', score), entry(3, 'u_bayo', 'Bayo', 610), entry(4, 'u_chidi', 'Chidi', 480)],
+  };
+}
+
 /** Stand-in for the platform API: /complete replays the log with the real engine, like the server. */
 function mockFetch(gameId: string): typeof fetch {
   const plugin = allGames.find((g) => g.rules.gameId === gameId)!;
@@ -177,20 +197,12 @@ function mockFetch(gameId: string): typeof fetch {
         result: outcome.result as Record<string, unknown>,
         flags: outcome.flags,
         rejectCode: null,
-        rank: 2,
+        ...ranking,
         completedAt: new Date().toISOString(),
       };
       return json(result);
     }
-    if (url.includes('/leaderboard')) {
-      const entry = (rank: number, name: string, score: number) => ({ rank, externalUserId: name, username: name, score, achievedAt: '', gameId });
-      return json({
-        gameId,
-        period: 'all_time',
-        totalPlayers: 4,
-        entries: [entry(1, 'Amara', Math.max(1450, lastScore + 1)), entry(2, 'Ada (you)', lastScore), entry(3, 'Bayo', 610), entry(4, 'Chidi', 480)],
-      });
-    }
+    if (url.includes('/leaderboard')) return json(mockBoard(gameId, lastScore));
     return json({ error: 'not found' }, 404);
   };
 }

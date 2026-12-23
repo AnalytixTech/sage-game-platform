@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const now = Date.now();
 const iso = (msAgo) => new Date(now - msAgo).toISOString();
-const APP = { id: 'app_japabudz01', name: 'Japabudz', status: 'active', role: 'owner', gameIds: ['game_quiz_001', 'game_memory_001', 'game_sudoku_001', 'game_word_search_001', 'game_word_001'], webhookUrl: null, createdAt: iso(9e8) };
+const APP = { id: 'app_japabudz01', name: 'Japabudz', status: 'active', role: 'owner', gameIds: ['game_quiz_001', 'game_memory_001', 'game_sudoku_001', 'game_word_search_001', 'game_word_001'], webhookUrl: null, timeZone: 'Africa/Lagos', challengeUrl: null, casualBoards: false, createdAt: iso(9e8) };
 const KEYS = [
   { id: 'k1', mode: 'live', label: 'production server', preview: 'sk_live_k1…9f2a', createdAt: iso(8e8), lastUsedAt: iso(3.6e6), revokedAt: null },
   { id: 'k2', mode: 'test', label: 'staging', preview: 'sk_test_k2…77b0', createdAt: iso(7e8), lastUsedAt: null, revokedAt: null },
@@ -84,6 +84,8 @@ const all = {
   apps: () => shoot('apps', '/'),
   overview: () => shoot('overview', `/apps/${APP.id}/overview`),
   keys: () => shoot('keys', `/apps/${APP.id}/keys`),
+  settings: () =>
+    shoot('settings', `/apps/${APP.id}/settings`, { height: 1300, act: (p) => p.getByLabel('Show casual scores on leaderboards').check() }),
   studio: () => shoot('studio', `/apps/${APP.id}/design`, { height: 1000, act: (p) => p.waitForTimeout(1200) }),
   'studio-brand': () =>
     shoot('studio_brand', `/apps/${APP.id}/design`, {

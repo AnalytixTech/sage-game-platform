@@ -302,7 +302,7 @@ Tap one of your pieces and then where it goes. When a move could take two ways, 
 
 ## More games
 
-These 44 games follow the same rules as the 13 above: a seed from the server, moves replayed to score, and `config` checked on create. Every one takes `level` (`easy`, `medium`, `hard`, default `medium`); against the computer it sets how well the computer plays, and in a puzzle it sets the size or how hard the deal is. Switches are on/off house rules, set before the game starts and locked once play begins. Games marked "Two people" can be played as Play a friend matches. Card and puzzle games hide hands, decks and answers from the app until the game ends, so their solo results stay off public boards.
+These 44 games follow the same rules as the 13 above: a seed from the server, moves replayed to score, and `config` checked on create. Every one takes `level` (`easy`, `medium`, `hard`, default `medium`); against the computer it sets how well the computer plays, and in a puzzle it sets the size or how hard the deal is. Switches are on/off house rules, set before the game starts and locked once play begins. Games marked "Two people" can be played as Play a friend matches. Card and puzzle games hide hands, decks and answers from the app until the game ends, so their solo results stay off public boards unless your app [shows casual scores](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard).
 
 ### Board games
 

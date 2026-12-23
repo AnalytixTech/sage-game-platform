@@ -712,6 +712,42 @@ function ChallengeLinkForm({ app, onChange }: { app: AppSummary; onChange: () =>
   );
 }
 
+function CasualScoresForm({ app, onChange }: { app: AppSummary; onChange: () => void }) {
+  const [on, setOn] = useState(app.casualBoards);
+  const toast = useToast();
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api(`/apps/${app.id}`, { method: 'PATCH', body: json({ casualBoards: on }) });
+      toast(on ? 'Casual scores now show on leaderboards' : 'Casual scores are off leaderboards');
+      onChange();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not save', 'error');
+    }
+  };
+  return (
+    <form className="card stack" onSubmit={save}>
+      <h2>Casual scores</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        In some games, such as Hangman, Naija Whot and Solitaire, a solo game keeps hidden information (the word, the other hands, the
+        next cards) on the player's phone. We replay every move, so nobody can make up a score, but someone with a modified app
+        could read what is hidden and play perfectly. That is why these scores stay off leaderboards unless you turn this on.
+      </p>
+      <p className="muted small" style={{ margin: 0 }}>
+        Boards for these games are marked as casual. Fine for fun; avoid paying prizes on them. Scores already earned appear
+        too, and come off again if you turn this off. Practice, challenge, test and flagged games never count. For these games,
+        practice games played before this setting existed can't be told apart, so those appear as well.
+      </p>
+      <div className="row wrap">
+        <label className="grow" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8 }}>
+          <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} style={{ width: 'auto' }} /> Show casual scores on leaderboards
+        </label>
+        <button className="primary" disabled={on === app.casualBoards}>Save</button>
+      </div>
+    </form>
+  );
+}
+
 function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void }) {
   const [name, setName] = useState(app.name);
   const [confirm, setConfirm] = useState('');
@@ -749,6 +785,7 @@ function SettingsTab({ app, onChange }: { app: AppSummary; onChange: () => void 
       </form>
       <TimeZoneForm app={app} onChange={onChange} />
       <ChallengeLinkForm app={app} onChange={onChange} />
+      <CasualScoresForm app={app} onChange={onChange} />
       <div className="card danger-zone stack">
         <h2>Delete this app</h2>
         <p style={{ margin: 0 }}>This revokes every key and deletes its sessions, results and leaderboards. It cannot be undone.</p>

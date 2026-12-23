@@ -11,6 +11,7 @@ import { bearerToken, createAuth, SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { asyncHandler, HttpError, parse } from '../http/errors';
 import { leaderboard, playerStats } from '../services/leaderboards';
+import { casualBoards } from '../services/ranking';
 import { createSession, loadSession, startSession } from '../services/sessions';
 import { catalogHandlers } from './catalogHandlers';
 import { v1Tracking } from '../services/v1Usage';
@@ -183,7 +184,7 @@ export function v1Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
         req.query
       );
       const host: HostAuth = res.locals.host;
-      res.json(await leaderboard(ctx.db, { tenantId: host.tenantId, gameId: req.params.gameId, period: q.period }, q, ctx.now()));
+      res.json(await leaderboard(ctx.db, { tenantId: host.tenantId, gameId: req.params.gameId, period: q.period, casualBoards: await casualBoards(ctx.db, host.tenantId) }, q, ctx.now()));
     })
   );
 

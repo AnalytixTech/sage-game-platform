@@ -77,10 +77,12 @@ function dayBefore(day: string): string {
 }
 
 /**
- * Practice games (unranked by the player's choice) earn nothing, and test keys earn nothing. Solo Naija Whot is unranked by
- * the game's own rules and challenge games are ranked on their own board, so both still count.
+ * Practice games (unranked by the player's choice) earn nothing, and test keys earn nothing. Solo games with hidden
+ * information are unranked by the game's own rules and challenge games are ranked on their own board, so both still count.
  */
-export function isPractice(s: Pick<SessionRow, 'ranked' | 'challenge_id' | 'mode' | 'game_id'>): boolean {
+export function isPractice(s: Pick<SessionRow, 'ranked' | 'practice' | 'challenge_id' | 'mode' | 'game_id'>): boolean {
+  if (s.practice) return true;
+  // Sessions made before practice was stored: clear for every game that is normally ranked.
   if (s.ranked || s.challenge_id || s.mode === 'match') return false;
   return rulesFor(s.game_id)?.soloRanked !== false;
 }

@@ -14,6 +14,7 @@ import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
 import { tenantChallengeUrl } from './tenants';
 import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
+import { casualBoards, Ranking, rankingOf, storedReason } from './ranking';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
@@ -126,6 +127,7 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
       // so do practice games. Challenge games are ranked on their own board, not the game's
       // (players there all had the same puzzle).
       ranked: rules.soloRanked !== false && input.ranked !== false && !challenge,
+      practice: input.ranked === false && !challenge,
     })
     .execute();
 
@@ -153,7 +155,7 @@ export async function playPayload(ctx: AppContext, s: SessionRow) {
     expiresAt: new Date(s.expires_at).toISOString(),
     startedAt: s.started_at ? new Date(s.started_at).toISOString() : null,
     serverNow: ctx.now().toISOString(),
-    ranked: s.ranked,
+    ...rankingOf({ reason: storedReason(s), isTest: s.is_test, casualBoards: await casualBoards(ctx.db, s.tenant_id) }),
     practice: isPractice(s),
     challengeId: s.challenge_id,
     /** The app has a challenge link address, so the SDK can show "Challenge a friend" by itself. */
@@ -184,7 +186,7 @@ export async function startSession(ctx: AppContext, s: SessionRow, clientRulesVe
   return playPayload(ctx, await loadSession(ctx.db, s.id));
 }
 
-export interface CompletionResult {
+export interface CompletionResult extends Ranking {
   sessionId: string;
   gameId: string;
   status: 'verified' | 'rejected';
@@ -288,6 +290,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       rules_version: s.rules_version,
       completed_at: now,
       ranked: s.ranked,
+      unranked_reason: storedReason(s),
       variant: s.variant,
       progress: progress ? json(progress) : null,
     })
@@ -320,6 +323,13 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
   }
 
   if (!s.is_test) {
+    const ranking = rankingOf({
+      reason: storedReason(s),
+      rejected: status !== 'verified',
+      flagged: flags.length > 0,
+      isTest: s.is_test,
+      casualBoards: await casualBoards(q, s.tenant_id),
+    });
     await enqueueWebhook(q, s.tenant_id, 'session.completed', {
       sessionId: s.id,
       gameId: s.game_id,
@@ -336,7 +346,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       completedAt: now.toISOString(),
       matchId: s.match_id,
       challengeId: s.challenge_id,
-      ranked: s.ranked,
+      ...ranking,
       progress,
     }, now);
   }
@@ -346,8 +356,9 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
 export async function loadCompletion(q: Db, sessionId: string): Promise<CompletionResult> {
   const r = await q.selectFrom('sagegames_game_results').selectAll().where('session_id', '=', sessionId).executeTakeFirst();
   if (!r) throw new HttpError(404, 'Result not found', 'result_not_found');
+  const casual = await casualBoards(q, r.tenant_id);
   const rank = r.is_valid
-    ? await rankFor(q, { tenantId: r.tenant_id, gameId: r.game_id, contextId: r.context_id, externalUserId: r.external_user_id })
+    ? await rankFor(q, { tenantId: r.tenant_id, gameId: r.game_id, contextId: r.context_id, externalUserId: r.external_user_id, casualBoards: casual })
     : null;
   return {
     sessionId: r.session_id,
@@ -360,6 +371,13 @@ export async function loadCompletion(q: Db, sessionId: string): Promise<Completi
     flags: r.flags,
     rejectCode: r.reject_code,
     rank,
+    ...rankingOf({
+      reason: r.ranked ? null : (r.unranked_reason ?? 'practice'),
+      rejected: r.status !== 'verified',
+      flagged: Array.isArray(r.flags) && r.flags.length > 0,
+      isTest: r.is_test,
+      casualBoards: casual,
+    }),
     completedAt: r.completed_at.toISOString(),
     progress: (r.progress as ProgressGain | null) ?? null,
   };

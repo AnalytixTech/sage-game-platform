@@ -39,7 +39,7 @@
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
 | `GameCatalog` | `onSelectGame`, `category` |
 | `GamePreview` | `plugin`, `seed`, `config`: plays locally, not verified (demos, tutorials) |
-| `LeaderboardList` | `session`, and `highlightUserRank` (React Native) or `highlightRank` (web) |
+| `LeaderboardList` | `session`, and `highlightUserRank` (React Native) or `highlightRank` (web); `unrankedReason` (from the result) says why this player's score isn't there |
 | `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose` |
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.

@@ -19,7 +19,7 @@ import {
   requireMembership,
   revokeApiKey,
   rotateWebhookSecret,
-  setChallengeUrl,
+  setCasualBoards, setChallengeUrl,
   setGameAccess,
   setTimeZone,
   setWebhook,
@@ -127,6 +127,8 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
           timeZone: z.string().trim().refine(isTimeZone, 'Unknown time zone, use a name such as Africa/Lagos').optional(),
           /** Challenge a friend: the app's own web address; empty or null clears it. */
           challengeUrl: z.string().max(2048).nullable().optional(),
+          /** Show verified solo scores of games with hidden information on their boards, marked casual. */
+          casualBoards: z.boolean().optional(),
         }),
         req.body
       );
@@ -139,6 +141,7 @@ export function portalRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth
         if (body.gameIds) await setGameAccess(q, req.params.appId, body.gameIds);
         if (body.timeZone) await setTimeZone(q, req.params.appId, body.timeZone, ctx.now());
         if (challengeUrl !== undefined) await setChallengeUrl(q, req.params.appId, challengeUrl, ctx.now());
+        if (body.casualBoards !== undefined) await setCasualBoards(q, req.params.appId, body.casualBoards, ctx.now());
       });
       res.json((await listTenantsForUser(ctx.db, u.id)).find((a) => a.id === req.params.appId));
     })

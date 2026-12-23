@@ -44,6 +44,12 @@ export const defaultLabels = {
   rejected: "We couldn't verify this game, so it doesn't count.",
   you: 'You',
   noScoresYet: 'No scores yet. Be the first!',
+  /** An empty board, for a player whose score didn't count. */
+  noScores: 'No scores yet.',
+  /** Boards that count solo scores a modified app could have cheated at. */
+  casualBoard: 'Casual scores',
+  soloNotOnBoard: "Solo scores in this game don't go on the leaderboard.",
+  challengeNotOnBoard: "Challenge scores count on the challenge's own board.",
   getReady: 'Get ready',
   timed: 'Timed',
   pauseAnytime: 'Pause anytime',

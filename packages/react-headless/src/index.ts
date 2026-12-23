@@ -10,6 +10,7 @@ export * from './motion';
 export * from './slots';
 export * from './review';
 export * from './labels';
+export { boardNote, unrankedReasonOf } from './board';
 export * from './share';
 export * from './guides';
 export * from './locales';

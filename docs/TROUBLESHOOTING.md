@@ -16,6 +16,7 @@
 | Symptom | Cause |
 | --- | --- |
 | "This score is not ranked." | The result was flagged as implausible (for example, answers faster than a person could give them), or it was made with a **test** key. It's stored with `valid: false` and stays off leaderboards. |
+| "Solo scores in this game don't go on the leaderboard." | The game keeps hidden information on the device in solo play, so its scores are casual. You can [show casual scores](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard) in the portal. |
 | "We couldn't verify this game" | The recorded moves didn't replay (for example, a tampered or truncated log). Nothing is stored for the leaderboard. |
 | The score shown differs from what I expected | Scores are always the server's replay of the moves. See the scoring rules on [Games](GAMES.md). |
 | The network dropped at the end of a game | The launcher retries with backoff. With a `pendingStore`, an unsent result survives the app closing and is sent the next time. |

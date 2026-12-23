@@ -1,23 +1,35 @@
 import React, { useEffect, useState } from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
-import { CompletionResult, SessionChallenge, SessionCredentials } from '@sagegames/types';
-import { alpha, formatDuration, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { CompletionResult, SessionChallenge, SessionCredentials, UnrankedReason } from '@sagegames/types';
+import { alpha, boardNote, formatDuration, unrankedReasonOf, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
 import { TileArt } from './TileArt';
 import { ChallengeCard, ProgressCard, ShareButton } from './ProgressViews';
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
-export function LeaderboardList({ session, highlightUserRank }: { session: SessionCredentials; highlightUserRank?: number | null }) {
+export function LeaderboardList({
+  session,
+  highlightUserRank,
+  unrankedReason,
+}: {
+  session: SessionCredentials;
+  highlightUserRank?: number | null;
+  /** Why this player's result isn't on the board (`result.unrankedReason`), so the board can say so. */
+  unrankedReason?: UnrankedReason | null;
+}) {
   const { theme, labels } = useSage();
   const { board, loading } = useLeaderboard(session, { scope: 'context', limit: 10 });
   const CustomRow = useSlot('LeaderboardRow');
   const rowStyle = useSlotStyle<StyleProp<ViewStyle>>('leaderboardRow');
   const c = theme.colors;
   if (loading && !board) return <Body muted>{labels.loading}</Body>;
-  if (!board || board.entries.length === 0) return <Body muted>{labels.noScoresYet}</Body>;
+  if (!board) return null;
+  const note = boardNote(labels, board, unrankedReason);
+  if (board.entries.length === 0) return <Body muted>{note}</Body>;
   return (
     <View style={{ gap: 4 }}>
+      {board.casual && <Chip label={labels.casualBoard} style={{ alignSelf: 'flex-start' }} />}
       {board.entries.map((e, k) => {
         const me = highlightUserRank != null && e.rank === highlightUserRank;
         if (CustomRow) return <CustomRow key={`${e.externalUserId}-${e.rank}`} rank={e.rank} name={e.username ?? e.externalUserId} score={e.score} isYou={me} index={k} />;
@@ -51,6 +63,7 @@ export function LeaderboardList({ session, highlightUserRank }: { session: Sessi
           </FadeSlide>
         );
       })}
+      {note && <Body muted>{note}</Body>}
     </View>
   );
 }
@@ -87,7 +100,10 @@ export function ResultView({
   const heroStyle = useSlotStyle<StyleProp<ViewStyle>>('resultHero');
   const c = theme.colors;
   const status = result.status === 'rejected' ? labels.rejected : practice ? labels.practiceChip : result.valid ? labels.verified : labels.notRanked;
-  const top = result.valid && result.rank === 1;
+  const unrankedReason = unrankedReasonOf(result, { practice, challenge: !!challenge });
+  // An unranked result can still carry the player's rank from an earlier game: not this score's.
+  const rank = unrankedReason ? null : (result.rank ?? null);
+  const top = result.valid && rank === 1;
   // Fire the confetti once the card is on screen.
   const [fire, setFire] = useState(0);
   useEffect(() => {
@@ -103,7 +119,7 @@ export function ResultView({
   return (
     <View style={{ gap: theme.spacing.lg }}>
       {CustomHero ? (
-        <CustomHero gameId={gameId} title={title} score={result.score} rank={result.rank ?? null} durationMs={result.durationMs} valid={result.valid} />
+        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} />
       ) : (
       <Surface gradient="hero" elevation="lg" style={[{ alignItems: 'center', gap: theme.spacing.sm, overflow: 'hidden', paddingVertical: theme.spacing.xl }, heroStyle]}>
         <Confetti fire={fire} />
@@ -114,7 +130,7 @@ export function ResultView({
         <Text style={[typeStyle(theme, theme.typography.caption), { color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase' }]}>{labels.yourScore}</Text>
         <CountUp value={result.score} style={[typeStyle(theme, theme.typography.display), { color: c.onPrimary, fontSize: 60, lineHeight: 66, fontVariant: ['tabular-nums'] }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
-          {result.rank != null && <Chip label={`${labels.rank} #${result.rank}`} color={c.onPrimary} icon={<Icon name="trophy" size={12} />} />}
+          {rank != null && <Chip label={`${labels.rank} #${rank}`} color={c.onPrimary} icon={<Icon name="trophy" size={12} />} />}
           <Chip label={formatDuration(result.durationMs)} color={c.onPrimary} icon={<Icon name="clock" size={12} color={c.onPrimary} />} />
         </View>
         {top && <Text style={[typeStyle(theme, theme.typography.heading), { color: c.onPrimary, marginTop: 4 }]}>{labels.newBest}</Text>}
@@ -137,7 +153,7 @@ export function ResultView({
       {showLeaderboard && session && (
         <Card style={{ gap: theme.spacing.sm }}>
           <Heading size={17}>{labels.leaderboard}</Heading>
-          <LeaderboardList session={session} highlightUserRank={result.rank} />
+          <LeaderboardList session={session} highlightUserRank={rank} unrankedReason={unrankedReason} />
         </Card>
       )}
 

@@ -18,6 +18,8 @@ export interface AppSummary {
   timeZone: string;
   /** Challenge a friend: the app's own web address, with {challengeId} where the id goes. */
   challengeUrl: string | null;
+  /** Show solo scores of games with hidden information on their leaderboards, marked casual. */
+  casualBoards: boolean;
   createdAt: string;
 }
 

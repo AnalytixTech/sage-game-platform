@@ -1,8 +1,9 @@
 import React, { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
-import { CompletionResult, Game, GameCategory, SessionChallenge, SessionCredentials } from '@sagegames/types';
+import { CompletionResult, Game, GameCategory, SessionChallenge, SessionCredentials, UnrankedReason } from '@sagegames/types';
 import { PlayableRuntime } from '@sagegames/core';
 import {
   alpha,
+  boardNote,
   CrashGuard,
   CrashSafe,
   OnCrash,
@@ -23,6 +24,7 @@ import {
   useFeedback,
   useSlot,
   useSlotStyle,
+  unrankedReasonOf,
   useCatalogFilter,
   useGames,
   useLauncher,
@@ -616,15 +618,28 @@ function PlayingView({
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
-export function LeaderboardList({ session, highlightRank }: { session: SessionCredentials; highlightRank?: number | null }) {
+export function LeaderboardList({
+  session,
+  highlightRank,
+  unrankedReason,
+}: {
+  session: SessionCredentials;
+  highlightRank?: number | null;
+  /** Why this player's result isn't on the board (`result.unrankedReason`), so the board can say so. */
+  unrankedReason?: UnrankedReason | null;
+}) {
   const { theme, labels } = useSage();
   const { board, loading } = useLeaderboard(session, { scope: 'context', limit: 10 });
   const CustomRow = useSlot('LeaderboardRow');
   const rowStyle = useSlotStyle<CSSProperties>('leaderboardRow');
   const c = theme.colors;
   if (loading && !board) return <Body muted>{labels.loading}</Body>;
-  if (!board || board.entries.length === 0) return <Body muted>{labels.noScoresYet}</Body>;
+  if (!board) return null;
+  const note = boardNote(labels, board, unrankedReason);
+  if (board.entries.length === 0) return <Body muted>{note}</Body>;
   return (
+    <div style={stack(theme.spacing.sm)}>
+    {board.casual && <div><Chip label={labels.casualBoard} /></div>}
     <ol style={{ listStyle: 'none', margin: 0, padding: 0, ...stack(4) }}>
       {board.entries.map((e, k) => {
         const me = highlightRank != null && e.rank === highlightRank;
@@ -659,6 +674,8 @@ export function LeaderboardList({ session, highlightRank }: { session: SessionCr
         );
       })}
     </ol>
+    {note && <Body muted>{note}</Body>}
+    </div>
   );
 }
 
@@ -694,7 +711,10 @@ export function ResultView({
   const heroStyle = useSlotStyle<CSSProperties>('resultHero');
   const c = theme.colors;
   const status = result.status === 'rejected' ? labels.rejected : practice ? labels.practiceChip : result.valid ? labels.verified : labels.notRanked;
-  const top = result.valid && result.rank === 1;
+  const unrankedReason = unrankedReasonOf(result, { practice, challenge: !!challenge });
+  // An unranked result can still carry the player's rank from an earlier game: not this score's.
+  const rank = unrankedReason ? null : (result.rank ?? null);
+  const top = result.valid && rank === 1;
   const [fire, setFire] = useState(0);
   useEffect(() => {
     if (!result.valid) return;
@@ -708,7 +728,7 @@ export function ResultView({
   return (
     <div style={stack(theme.spacing.lg)}>
       {CustomHero ? (
-        <CustomHero gameId={gameId} title={title} score={result.score} rank={result.rank ?? null} durationMs={result.durationMs} valid={result.valid} />
+        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} />
       ) : (
       <Surface gradient="hero" elevation="lg" style={stack(theme.spacing.sm, { position: 'relative', alignItems: 'center', textAlign: 'center', overflow: 'hidden', padding: `${theme.spacing.xl}px ${theme.spacing.lg}px`, ...heroStyle })}>
         <Confetti fire={fire} />
@@ -717,7 +737,7 @@ export function ResultView({
         <div style={{ color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase', ...typeStyle(theme, theme.typography.caption) }}>{labels.yourScore}</div>
         <CountUp value={result.score} style={{ color: c.onPrimary, ...typeStyle(theme, theme.typography.display), fontSize: 60, lineHeight: 1.05 }} />
         <div style={row(8, { flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 })}>
-          {result.rank != null && <Chip label={`${labels.rank} #${result.rank}`} color={c.onPrimary} icon={<Icon name="trophy" size={13} />} />}
+          {rank != null && <Chip label={`${labels.rank} #${rank}`} color={c.onPrimary} icon={<Icon name="trophy" size={13} />} />}
           <Chip label={formatDuration(result.durationMs)} color={c.onPrimary} icon={<Icon name="clock" size={13} color={c.onPrimary} />} />
         </div>
         {top && <div style={{ color: c.onPrimary, marginTop: 4, ...typeStyle(theme, theme.typography.heading) }}>{labels.newBest}</div>}
@@ -735,7 +755,7 @@ export function ResultView({
       {showLeaderboard && session && (
         <Card style={stack(theme.spacing.sm)}>
           <Heading size={17}>{labels.leaderboard}</Heading>
-          <LeaderboardList session={session} highlightRank={result.rank} />
+          <LeaderboardList session={session} highlightRank={rank} unrankedReason={unrankedReason} />
         </Card>
       )}
 

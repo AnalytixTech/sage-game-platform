@@ -12,12 +12,14 @@ import { Db } from './db';
 import * as m0001 from './migrations/0001_init';
 import * as m0002 from './migrations/0002_play_and_progress';
 import * as m0003 from './migrations/0003_challenge_links';
+import * as m0004 from './migrations/0004_casual_boards';
 
 /** In order. Never edit a released migration: add a new one. */
 const MIGRATIONS: Record<string, Migration> = {
   '0001_init': m0001,
   '0002_play_and_progress': m0002,
   '0003_challenge_links': m0003,
+  '0004_casual_boards': m0004,
 };
 
 export const MIGRATION_TABLE = 'sagegames_migrations';

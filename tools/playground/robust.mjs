@@ -56,5 +56,30 @@ const text = () => page.locator('body').innerText();
   check((await page.evaluate(() => window.sessionsMade)) === 2, 'crash: if it crashes again, Try again starts a new game');
 }
 
+// ---- The leaderboard on the result screen
+/** Open a game with a mock leaderboard, start it and end it, up to the result screen. */
+async function toResult(query) {
+  await page.goto(url(`view=launcher&game=game_hangman_001&motion=off&${query}`), { waitUntil: 'networkidle' });
+  await page.getByText('Play', { exact: true }).click();
+  await page.getByRole('button', { name: 'End game', exact: true }).first().click();
+  await page.getByRole('button', { name: 'End game', exact: true }).last().click();
+  await page.getByTestId('sage-review-continue').click({ timeout: 5000 });
+  await page.getByText('Play again', { exact: true }).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(700);
+}
+{
+  await toResult('board=hidden');
+  await shot('board_hidden');
+  const t = await text();
+  check(t.includes("Solo scores in this game don't go on the leaderboard.") && !t.includes('Be the first'), 'board: a game with no solo ranking says so and invites nobody');
+
+  await toResult('board=casual');
+  await shot('board_casual');
+  check((await text()).includes('Casual scores') && (await text()).includes('Amara'), 'board: casual boards are marked');
+
+  await toResult('board=practice');
+  check(/aren.t ranked/.test(await text()) && !(await text()).includes('#2'), 'board: practice explains itself and shows no rank');
+}
+
 await browser.close();
 process.exit(failures.length ? 1 : 0);

@@ -59,6 +59,8 @@ export interface TenantsTable {
   time_zone: Generated<string>;
   /** The app's own web address for Challenge a friend links ({challengeId} is filled in). */
   challenge_url: string | null;
+  /** "Show casual scores on leaderboards": solo results of games with hidden information count. */
+  casual_boards: Generated<boolean>;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -131,8 +133,10 @@ export interface GameSessionsTable {
   variant: string | null;
   /** Daily or "beat my score" challenge this session plays. */
   challenge_id: string | null;
-  /** False for practice and solo Naija Whot: kept, but never on a public board. */
+  /** False for practice, challenge games and solo games with hidden information (soloRanked: false). */
   ranked: Generated<boolean>;
+  /** The player chose practice: never on a board, and earns no progress. */
+  practice: Generated<boolean>;
 }
 
 export interface SessionLogsTable {
@@ -160,8 +164,10 @@ export interface GameResultsTable {
   is_test: boolean;
   rules_version: number;
   completed_at: Timestamp;
-  /** False keeps a valid result off public boards (practice, solo Naija Whot). */
+  /** False keeps a valid result off public boards; unranked_reason says why. */
   ranked: Generated<boolean>;
+  /** 'hidden_information' results do reach boards when the app shows casual scores. */
+  unranked_reason: 'practice' | 'challenge' | 'hidden_information' | null;
   variant: string | null;
   progress: Json<unknown> | null;
 }
