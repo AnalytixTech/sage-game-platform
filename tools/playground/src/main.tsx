@@ -11,7 +11,7 @@
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
- *   ?view=launcher&board=<casual|hidden|practice> the leaderboard on the result screen, by kind (see mockBoard)
+ *   ?view=launcher&board=<casual|hidden|practice|fails> the leaderboard on the result screen, by kind (see mockBoard)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
@@ -202,6 +202,7 @@ function mockFetch(gameId: string): typeof fetch {
       };
       return json(result);
     }
+    if (url.includes('/leaderboard') && boardKind === 'fails' && !(window as unknown as { boardWorks?: boolean }).boardWorks) return json({ error: 'Something went wrong' }, 500);
     if (url.includes('/leaderboard')) return json(mockBoard(gameId, lastScore));
     return json({ error: 'not found' }, 404);
   };

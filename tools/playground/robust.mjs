@@ -77,6 +77,15 @@ async function toResult(query) {
   await shot('board_casual');
   check((await text()).includes('Casual scores') && (await text()).includes('Amara'), 'board: casual boards are marked');
 
+  await toResult('board=fails');
+  await page.getByTestId('sage-board-error').waitFor({ timeout: 15000 });
+  await shot('board_error');
+  check(!(await text()).includes('No scores yet'), 'board: a failed request is not an empty board');
+  await page.evaluate(() => (window.boardWorks = true));
+  await page.getByText('Try again', { exact: true }).click();
+  await page.getByText('Amara').waitFor({ timeout: 15000 });
+  check(true, 'board: Try again loads it');
+
   await toResult('board=practice');
   check(/aren.t ranked/.test(await text()) && !(await text()).includes('#2'), 'board: practice explains itself and shows no rank');
 }

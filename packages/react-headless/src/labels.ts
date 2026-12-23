@@ -44,6 +44,7 @@ export const defaultLabels = {
   rejected: "We couldn't verify this game, so it doesn't count.",
   you: 'You',
   noScoresYet: 'No scores yet. Be the first!',
+  boardFailed: "Couldn't load the leaderboard.",
   /** An empty board, for a player whose score didn't count. */
   noScores: 'No scores yet.',
   /** Boards that count solo scores a modified app could have cheated at. */

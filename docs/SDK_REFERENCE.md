@@ -93,7 +93,7 @@ For your own game views: `usePlayback(state, frames, reduced)` returns `{ state,
 | `useTurnGame({ seat \| getSeat \| watchToken, onFinished })` | Play a friend: `{ state, plugin, me, opponent, … }` with moves, resign, rematch and reactions, for your own screen |
 | `useTournament({ seat \| load \| tournament, you, refreshMs })` | `{ tournament, you, loading, error, refresh }`; draw it with `knockoutBracket` or `leagueRounds` |
 | `useMatch({ seat \| getSeat })` | `{ state, me, plugin, view, review, secondsToStart, ready, forfeit, retry }` |
-| `useLeaderboard(session, { scope, limit })` | `{ board, loading, error }` |
+| `useLeaderboard(session, { scope, limit })` | `{ board, loading, error, reload }`; call `reload()` to ask again after an error |
 | `useGames({ category })` | The catalog |
 | `useLocalGame(rules, seed, config)` | A local runtime and its snapshot |
 | `useRuntimeSnapshot(runtime)` | Live state of a runtime |

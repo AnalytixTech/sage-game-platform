@@ -19,12 +19,19 @@ export function LeaderboardList({
   unrankedReason?: UnrankedReason | null;
 }) {
   const { theme, labels } = useSage();
-  const { board, loading } = useLeaderboard(session, { scope: 'context', limit: 10 });
+  const { board, error, loading, reload } = useLeaderboard(session, { scope: 'context', limit: 10 });
   const CustomRow = useSlot('LeaderboardRow');
   const rowStyle = useSlotStyle<StyleProp<ViewStyle>>('leaderboardRow');
   const c = theme.colors;
-  if (loading && !board) return <Body muted>{labels.loading}</Body>;
-  if (!board) return null;
+  if (!board) {
+    if (!error || loading) return <Body muted>{labels.loading}</Body>;
+    return (
+      <View accessibilityRole="alert" testID="sage-board-error" style={{ gap: theme.spacing.sm }}>
+        <Body muted>{labels.boardFailed}</Body>
+        <Button variant="ghost" label={labels.tryAgain} onPress={reload} />
+      </View>
+    );
+  }
   const note = boardNote(labels, board, unrankedReason);
   if (board.entries.length === 0) return <Body muted>{note}</Body>;
   return (
