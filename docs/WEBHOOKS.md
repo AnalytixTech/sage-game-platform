@@ -14,7 +14,7 @@ Test keys never send webhooks, so staging traffic can't trigger real rewards.
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `completedAt`, `matchId` (for battle seats), `challengeId` (daily or beat my score), `ranked` (counts on the game's leaderboard), `casual` (it counts, but as a [casual score](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard)), `unrankedReason` (`practice`, `hidden_information`, `flagged`, `challenge`, `rejected`, or `null` when ranked), `progress` (XP, level, streak and new badges; `null` for practice and test games) |
+| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `completedAt`, `matchId` (for battle seats), `challengeId` (daily or beat my score), `ranked` (counts on the game's leaderboard), `casual` (it counts, but as a [casual score](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard)), `unrankedReason` (`practice`, `hidden_information`, `flagged`, `late`, `challenge`, `rejected`, or `null` when ranked), `progress` (XP, level, streak and new badges; `null` for practice, flagged and rejected games) |
 | `match.finished` | A battle ended | `matchId`, `gameId`, `contextId`, `standings[]` (`rank`, `externalUserId`, `displayName`, `status`, `score`, `completed`, `finishedMs`), `finishedAt` |
 | `tournament.round_started` | A tournament round began | `tournamentId`, `round`, `dueAt` (when the round's games end on time), `games[]` (`matchId`, `players`: the first moves first) |
 | `tournament.finished` | A tournament ended | `tournamentId`, `gameId`, `name`, `format`, `winner`, `standings[]` (as in GET /v2/tournaments/{tournamentId}), `finishedAt` |
@@ -38,7 +38,7 @@ Every request body is an envelope:
 }
 ```
 
-Only act on `valid: true`. Results that were flagged as implausible, rejected, or made with a test key arrive with `valid: false`. For rewards worth cheating for, also leave out `casual: true` and `unrankedReason: "hidden_information"`: a modified app could have read the hidden part of those games.
+Only act on `valid: true`. Results that were flagged as implausible, sent too late to be timed (`unrankedReason: "late"`), rejected, or made with a test key arrive with `valid: false`. For rewards worth cheating for, also leave out `casual: true` and `unrankedReason: "hidden_information"`: a modified app could have read the hidden part of those games.
 
 Headers: `Sage-Event` (the event type), `Sage-Delivery` (a delivery id, the same on retries), `Sage-Signature`, and `User-Agent: SageGames-Webhooks/1`.
 

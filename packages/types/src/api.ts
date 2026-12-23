@@ -38,11 +38,13 @@ export interface CreateSessionV2Response extends SessionCredentials {
  * - 'hidden_information': a solo game that leaves hidden information on the device, in an app that
  *   doesn't show casual scores;
  * - 'flagged': accepted, but the timing or play looked implausible;
+ * - 'late': arrived too late for its play time to be checked (the phone was offline); it still
+ *   earns streak and XP;
  * - 'challenge': counts on its challenge's own board instead;
  * - 'rejected': the result was not accepted;
  * - 'test': played with a test key.
  */
-export type UnrankedReason = 'practice' | 'hidden_information' | 'flagged' | 'challenge' | 'rejected' | 'test';
+export type UnrankedReason = 'practice' | 'hidden_information' | 'flagged' | 'late' | 'challenge' | 'rejected' | 'test';
 
 /** GET /v2/sessions/:id/play: everything the SDK needs to build the game locally. */
 export interface PlayInfo {
@@ -96,7 +98,7 @@ export interface CompletionResult<TResult = Record<string, unknown>> {
   /** Why it doesn't count, or null. */
   unrankedReason?: UnrankedReason | null;
   completedAt: string;
-  /** Streak, XP and new badges from this game; null for practice and test games. */
+  /** Streak, XP and new badges from this game; null for practice, test, flagged and rejected games. */
   progress?: ProgressGain | null;
 }
 

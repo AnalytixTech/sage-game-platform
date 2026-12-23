@@ -19,6 +19,7 @@ export function boardNote(labels: SageLabels, board: Pick<Leaderboard, 'entries'
   if (reason === 'practice') return labels.practiceHint;
   if (reason === 'challenge') return labels.challengeNotOnBoard;
   if (reason === 'hidden_information' || board.soloRanking === 'no') return labels.soloNotOnBoard;
+  if (reason === 'late') return labels.lateNotOnBoard;
   if (board.entries.length > 0) return null;
   return reason ? labels.noScores : labels.noScoresYet;
 }

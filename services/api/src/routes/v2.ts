@@ -12,7 +12,7 @@ import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
 import { playerProgress } from '../services/progress';
 import { casualBoards } from '../services/ranking';
-import { COMPLETE_GRACE_MS, completeSession, createSession, loadCompletion, playPayload, startSession } from '../services/sessions';
+import { COMPLETE_GRACE_MS, completeSession, createSession, LATE_WINDOW_MS, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
 const jsonObject = z.record(z.string(), z.unknown());
@@ -256,7 +256,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.post(
     '/sessions/:sessionId/complete',
     completeLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(LATE_WINDOW_MS),
     asyncHandler(async (req, res) => {
       const body = parse(z.object({ log: z.unknown() }), req.body);
       const outcome = await completeSession(ctx, (res.locals.session as SessionRow).id, body.log);
@@ -267,7 +267,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.get(
     '/sessions/:sessionId/leaderboard',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (req, res) => {
       const s: SessionRow = res.locals.session;
       const query = parse(boardQuery.extend({ scope: z.enum(['context', 'game']).default('context') }), req.query);
@@ -294,7 +294,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.get(
     '/sessions/:sessionId/challenge',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (_req, res) => {
       res.json(await sessionChallenge(ctx, res.locals.session));
     })
@@ -304,7 +304,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   router.post(
     '/sessions/:sessionId/challenge',
     playerLimit,
-    auth.requireSession(COMPLETE_GRACE_MS),
+    auth.requireSession(COMPLETE_GRACE_MS, { afterResult: true }),
     asyncHandler(async (_req, res) => {
       const s: SessionRow = res.locals.session;
       const c = await createFriendChallenge(ctx, s);

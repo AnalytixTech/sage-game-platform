@@ -96,9 +96,11 @@ export function createAuth(ctx: AppContext, bootstrapKeys: BootstrapKey[]) {
 
   /**
    * Player routes: require the session token for the :sessionId in the URL.
-   * `graceMs` lets a game that finished right at expiry still submit its result.
+   * `graceMs` lets a game that finished right at expiry still submit its result. With
+   * `afterResult`, it also counts from when the result was stored, so the result screen of a
+   * game sent late can still read its board.
    */
-  const requireSession = (graceMs = 0) =>
+  const requireSession = (graceMs = 0, { afterResult = false } = {}) =>
     asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
       const token = bearerToken(req);
       if (!token) throw new HttpError(401, 'Missing session token', 'unauthorized');
@@ -110,7 +112,8 @@ export function createAuth(ctx: AppContext, bootstrapKeys: BootstrapKey[]) {
       if (!session || session.id !== req.params.sessionId) {
         throw new HttpError(401, 'Invalid session token', 'invalid_session_token');
       }
-      if (session.expires_at.getTime() + graceMs <= ctx.now().getTime()) {
+      const until = Math.max(session.expires_at.getTime(), afterResult && session.completed_at ? session.completed_at.getTime() : 0);
+      if (until + graceMs <= ctx.now().getTime()) {
         throw new HttpError(401, 'Session token has expired', 'session_expired');
       }
       res.locals.session = session;

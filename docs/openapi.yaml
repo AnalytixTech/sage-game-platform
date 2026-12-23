@@ -85,11 +85,11 @@ components:
         rejectCode: { type: [string, 'null'] }
         completedAt: { type: string, format: date-time }
         progress:
-          description: What this game added to the player's progress; null for practice and test games.
+          description: What this game added to the player's progress; null for practice, test, flagged and rejected games.
           oneOf: [{ $ref: '#/components/schemas/ProgressGain' }, { type: 'null' }]
     UnrankedReason:
       type: [string, 'null']
-      enum: [practice, hidden_information, flagged, challenge, rejected, test, null]
+      enum: [practice, hidden_information, flagged, late, challenge, rejected, test, null]
       description: Why a result doesn't count on its game's leaderboard; null when it does.
     PlayInfo:
       type: object
@@ -494,7 +494,10 @@ paths:
     post:
       tags: [Player]
       summary: Submit the move log; the server replays it and returns the verified result
-      description: Idempotent for the same log. A different log for a completed session answers 409.
+      description: >-
+        Idempotent for the same log. A different log for a completed session answers 409. Accepted for 7 days after the
+        session expires, so a game finished offline isn't lost; a result too late for its play time to be checked has
+        valid false, unrankedReason late and the flag received_late, and still earns streak and XP.
       security: [{ sessionToken: [] }]
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [log], properties: { log: { type: object } } } } } }

@@ -89,7 +89,7 @@ describe('casual leaderboards', () => {
     for (const gameId of casualGames) expect((await board(gameId)).entries, gameId).toEqual([]);
   }, 600_000);
 
-  it('keeps practice, challenge, flagged, rejected and test games off a casual board, and says why', async () => {
+  it('keeps practice, challenge, late, rejected and test games off a casual board, and says why', async () => {
     await setCasual(true);
     await env.db.updateTable('sagegames_tenants').set({ webhook_url: 'https://example.test/hooks' }).where('id', '=', appId).execute();
     const casual = await finish(HANGMAN, { externalUserId: 'casual' });
@@ -99,8 +99,8 @@ describe('casual leaderboards', () => {
     expect(practice.play).toMatchObject({ practice: true, ranked: false, unrankedReason: 'practice' });
     expect(practice.result).toMatchObject({ valid: true, ranked: false, casual: false, unrankedReason: 'practice', rank: null });
 
-    const flagged = await finish(HANGMAN, { externalUserId: 'flagged' }, { lateMs: 10 * 60_000 });
-    expect(flagged.result).toMatchObject({ valid: false, ranked: false, casual: false, unrankedReason: 'flagged' });
+    const late = await finish(HANGMAN, { externalUserId: 'late' }, { lateMs: 10 * 60_000 });
+    expect(late.result).toMatchObject({ valid: false, ranked: false, casual: false, unrankedReason: 'late' });
 
     const rejected = await finish(HANGMAN, { externalUserId: 'rejected' }, { breakLog: true });
     expect(rejected.result).toMatchObject({ status: 'rejected', ranked: false, casual: false, unrankedReason: 'rejected' });
@@ -126,7 +126,7 @@ describe('casual leaderboards', () => {
     expect(said).toEqual({
       casual: [true, true, null],
       practice: [false, false, 'practice'],
-      flagged: [false, false, 'flagged'],
+      late: [false, false, 'late'],
       rejected: [false, false, 'rejected'],
       challenge: [false, false, 'challenge'],
     });

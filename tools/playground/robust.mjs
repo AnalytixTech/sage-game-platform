@@ -96,6 +96,10 @@ async function toResult(query) {
   await shot('board_outside');
   check((await you.count()) === 1 && /47[\s\S]*Ada/.test(await you.innerText()), "board: a player outside the top 10 sees their own row");
 
+  await toResult('board=late');
+  await shot('board_late');
+  check(/too late for the leaderboard/.test(await text()), 'board: a late result says why it has no rank');
+
   await toResult('board=practice');
   check(/aren.t ranked/.test(await text()) && !(await text()).includes('#2'), 'board: practice explains itself and shows no rank');
 }

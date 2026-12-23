@@ -233,12 +233,15 @@ Every score is checked by replaying the moves. A result counts on its game's boa
 | `hidden_information` | A solo game that keeps hidden information on the device, in an app that doesn't show casual scores (below). |
 | `challenge` | A daily or "beat my score" game: it counts on that challenge's own board. |
 | `flagged` | Accepted, but the timing or play looked implausible. |
+| `late` | It arrived too late for its play time to be checked, usually because the phone was offline (below). |
 | `rejected` | The moves didn't replay, so the result was not accepted. |
 | `test` | Played with a test key. |
 
 **Casual scores.** In 34 games (Hangman, Naija Whot, Solitaire, Crossword and others; `soloRanking` on a board tells you which) a solo game keeps the word, the other hands or the next cards on the player's device. Nobody can make up a score, but someone with a modified app could read what is hidden and play perfectly. These solo results stay off leaderboards by default. To show them, turn on **Show casual scores on leaderboards** in the portal (Settings). They then get a rank and `casual: true`, and the board is marked as casual. If you give out rewards, check `casual` as well as `valid`. Battles and Play a friend games are always ranked, since the server holds the hidden part.
 
 The setting applies to stored results at once, so earlier scores appear when you turn it on and go when you turn it off. One limit: for these 34 games, practice games played before the platform's December 2026 update weren't recorded as practice, so they appear too.
+
+**Late results.** The server only sees when a game started and when its result arrived, so a game finished offline looks the same as one where the player took far longer than they claim. A result is late when the wait is longer than both a minute and the game's own play time, or when it arrives more than 10 minutes after the session expired. It is accepted for 7 days after the session expires, with `valid: false`, `unrankedReason: "late"` and the flag `received_late`. It earns XP and counts toward the streak for the day the game started, but gets no rank, personal best or game badges, and doesn't count in a challenge. If you give out rewards, keep checking `valid`.
 
 Boards return `soloRanking` (`yes`, `casual` or `no`) and `casual`. With `no`, the SDK says that solo scores don't go on the board instead of inviting the player to be first.
 

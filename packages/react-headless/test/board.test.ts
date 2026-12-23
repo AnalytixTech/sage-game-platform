@@ -10,7 +10,7 @@ describe('what a leaderboard says', () => {
     expect(boardNote(defaultLabels, { entries: [], soloRanking: 'yes' }, null)).toBe(defaultLabels.noScoresYet);
     expect(boardNote(defaultLabels, { entries: [], soloRanking: 'casual' }, null)).toBe(defaultLabels.noScoresYet);
     expect(boardNote(defaultLabels, { entries: [] })).toBe(defaultLabels.noScoresYet); // an older server
-    for (const reason of ['practice', 'hidden_information', 'flagged', 'challenge', 'rejected', 'test'] as const) {
+    for (const reason of ['practice', 'hidden_information', 'flagged', 'late', 'challenge', 'rejected', 'test'] as const) {
       expect(boardNote(defaultLabels, { entries: [], soloRanking: 'yes' }, reason), reason).not.toBe(defaultLabels.noScoresYet);
     }
     expect(boardNote(defaultLabels, { entries: [], soloRanking: 'no' })).toBe(defaultLabels.soloNotOnBoard);
@@ -21,6 +21,8 @@ describe('what a leaderboard says', () => {
     expect(boardNote(defaultLabels, { entries, soloRanking: 'yes' }, 'practice')).toBe(defaultLabels.practiceHint);
     expect(boardNote(defaultLabels, { entries, soloRanking: 'yes' }, 'challenge')).toBe(defaultLabels.challengeNotOnBoard);
     expect(boardNote(defaultLabels, { entries, soloRanking: 'no' }, 'hidden_information')).toBe(defaultLabels.soloNotOnBoard);
+    expect(boardNote(defaultLabels, { entries, soloRanking: 'yes' }, 'late')).toBe(defaultLabels.lateNotOnBoard);
+    expect(boardNote(defaultLabels, { entries, soloRanking: 'no' }, 'late')).toBe(defaultLabels.soloNotOnBoard);
   });
 
   it('works out the reason from what an older server sends', () => {

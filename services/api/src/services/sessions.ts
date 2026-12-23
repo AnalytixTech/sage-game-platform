@@ -14,11 +14,16 @@ import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
 import { tenantChallengeUrl } from './tenants';
 import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
-import { casualBoards, Ranking, rankingOf, storedReason } from './ranking';
+import { arrivedLate, casualBoards, isLate, LATE_FLAG, Ranking, rankingOf, storedReason } from './ranking';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** A game that ends right at expiry can still submit its log for this long. */
 export const COMPLETE_GRACE_MS = 10 * 60 * 1000;
+/**
+ * A game finished offline can still send its log for this long after the session expires, with
+ * /complete only. After COMPLETE_GRACE_MS it is always late: accepted, but not ranked.
+ */
+export const LATE_WINDOW_MS = 7 * 24 * 3600 * 1000;
 
 export interface CreateSessionInput {
   gameId: string;
@@ -198,7 +203,7 @@ export interface CompletionResult extends Ranking {
   rejectCode: string | null;
   rank: number | null;
   completedAt: string;
-  /** Streak, XP and new badges from this game; null for practice and test games. */
+  /** Streak, XP and new badges from this game; null for practice, test, flagged and rejected games. */
   progress: ProgressGain | null;
 }
 
@@ -224,6 +229,8 @@ export async function completeSession(ctx: AppContext, sessionId: string, log: u
     if (before.mode === 'match') throw new HttpError(409, 'This is a match seat; play it over the match connection', 'match_session');
     const serverElapsedMs = ctx.now().getTime() - new Date(before.started_at ?? before.created_at).getTime();
     verdict = await (ctx.judge ?? inlineJudge)({ gameId: before.game_id, seed: before.seed, config: before.resolved_config, log, serverElapsedMs });
+    const afterWindow = new Date(before.expires_at).getTime() + COMPLETE_GRACE_MS <= ctx.now().getTime();
+    if (verdict.status === 'verified' && arrivedLate(verdict.flags, afterWindow)) verdict = { ...verdict, flags: [...verdict.flags, LATE_FLAG] };
   }
 
   await ctx.db.transaction().execute(async (q) => {
@@ -261,8 +268,9 @@ export function judge(s: SessionRow, log: unknown, serverElapsedMs?: number): Ve
 export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: Verdict, now: Date): Promise<void> {
   const { status, score, durationMs, result, flags, rejectCode } = verdict;
   const isValid = status === 'verified' && flags.length === 0 && !s.is_test;
+  const late = status === 'verified' && isLate(flags);
   // Before the stats upsert, so a personal best compares against earlier games only.
-  const progress = isValid && countsForProgress(s) ? await applyProgress(q, s, score, result, now) : null;
+  const progress = (isValid || late) && countsForProgress(s) ? await applyProgress(q, s, score, result, now, late) : null;
 
   await q.updateTable('sagegames_game_sessions').set({ status: 'completed', completed_at: now }).where('id', '=', s.id).execute();
   await q
@@ -326,7 +334,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
     const ranking = rankingOf({
       reason: storedReason(s),
       rejected: status !== 'verified',
-      flagged: flags.length > 0,
+      flags,
       isTest: s.is_test,
       casualBoards: await casualBoards(q, s.tenant_id),
     });
@@ -374,7 +382,7 @@ export async function loadCompletion(q: Db, sessionId: string): Promise<Completi
     ...rankingOf({
       reason: r.ranked ? null : (r.unranked_reason ?? 'practice'),
       rejected: r.status !== 'verified',
-      flagged: Array.isArray(r.flags) && r.flags.length > 0,
+      flags: r.flags,
       isTest: r.is_test,
       casualBoards: casual,
     }),

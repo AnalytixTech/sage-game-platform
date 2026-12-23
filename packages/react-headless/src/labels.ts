@@ -52,6 +52,7 @@ export const defaultLabels = {
   /** Boards that count solo scores a modified app could have cheated at. */
   casualBoard: 'Casual scores',
   soloNotOnBoard: "Solo scores in this game don't go on the leaderboard.",
+  lateNotOnBoard: 'This score arrived too late for the leaderboard, but it counts toward your streak and XP.',
   challengeNotOnBoard: "Challenge scores count on the challenge's own board.",
   getReady: 'Get ready',
   timed: 'Timed',

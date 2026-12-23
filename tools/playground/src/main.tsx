@@ -142,6 +142,7 @@ const boardKind = params.get('board') ?? 'ranked';
 const RANKINGS: Record<string, Pick<CompletionResult, 'ranked' | 'casual' | 'unrankedReason' | 'rank'>> = {
   casual: { ranked: true, casual: true, unrankedReason: null, rank: 2 },
   hidden: { ranked: false, casual: false, unrankedReason: 'hidden_information', rank: null },
+  late: { ranked: false, casual: false, unrankedReason: 'late', rank: null },
   practice: { ranked: false, casual: false, unrankedReason: 'practice', rank: 2 },
 };
 const ranking = RANKINGS[boardKind] ?? { ranked: true, casual: false, unrankedReason: null, rank: 2 };
