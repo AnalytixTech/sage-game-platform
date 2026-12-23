@@ -844,6 +844,11 @@ export async function syncCatalog(q: Db, now: Date = new Date()): Promise<void> 
   }
 }
 
+/** Whether solo results of a game reach its board: always, only as casual scores, or never. */
+export function soloRanking(gameId: string, casualBoards: boolean): 'yes' | 'casual' | 'no' {
+  return rulesFor(gameId)?.soloRanked !== false ? 'yes' : casualBoards ? 'casual' : 'no';
+}
+
 export interface GameRow {
   id: string;
   slug: string;

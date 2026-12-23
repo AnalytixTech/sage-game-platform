@@ -10,6 +10,7 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { appTimeZone } from './leaderboards';
+import { getProfile, profilesOf, shownName } from './profiles';
 import { localDate } from './periods';
 import { resolveGame } from './sessions';
 import { rulesFor } from '../catalog';
@@ -46,7 +47,7 @@ export interface ChallengeView {
   day: string | null;
   /** Beat my score: the score to beat and who set it. */
   targetScore: number | null;
-  createdBy: { externalUserId: string; displayName: string | null } | null;
+  createdBy: { externalUserId: string; displayName: string | null; avatarUrl: string | null } | null;
   /** The settings every player gets (level, rule set…); the seed is never sent. */
   config: Record<string, unknown>;
   expiresAt: string | null;
@@ -61,19 +62,21 @@ export interface ChallengeEntry {
   rank: number;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl: string | null;
   score: number;
   durationMs: number;
   completedAt: string;
 }
 
-export function challengeView(c: ChallengeRow, shareUrl: string | null = null): ChallengeView {
+export async function challengeView(q: Db, c: ChallengeRow, shareUrl: string | null = null): Promise<ChallengeView> {
+  const maker = c.created_by ? await getProfile(q, { tenantId: c.tenant_id, isTest: c.is_test }, c.created_by, c.created_by_name) : null;
   return {
     challengeId: c.id,
     kind: c.kind,
     gameId: c.game_id,
     day: c.day,
     targetScore: c.target_score,
-    createdBy: c.created_by ? { externalUserId: c.created_by, displayName: c.created_by_name } : null,
+    createdBy: maker,
     config: c.resolved_config,
     expiresAt: c.expires_at ? new Date(c.expires_at).toISOString() : null,
     shareUrl,
@@ -241,13 +244,16 @@ export async function challengeBoard(q: Db, c: ChallengeRow, limit = BOARD_LIMIT
     else if (c.kind === 'friend' && (r.score > prev.score || (r.score === prev.score && r.duration_ms < prev.duration_ms))) byPlayer.set(r.external_user_id, r);
   }
   const sorted = [...byPlayer.values()].sort((a, b) => b.score - a.score || a.duration_ms - b.duration_ms);
+  const shown = sorted.slice(0, limit);
+  const profiles = await profilesOf(q, { tenantId: c.tenant_id, isTest: c.is_test }, shown.map((r) => r.external_user_id));
   let rank = 0;
-  return sorted.slice(0, limit).map((r, i) => {
+  return shown.map((r, i) => {
     if (i === 0 || r.score !== sorted[i - 1].score || r.duration_ms !== sorted[i - 1].duration_ms) rank = i + 1;
     return {
       rank,
       externalUserId: r.external_user_id,
-      displayName: r.display_name,
+      displayName: shownName(profiles.get(r.external_user_id)?.displayName, r.display_name),
+      avatarUrl: profiles.get(r.external_user_id)?.avatarUrl ?? null,
       score: r.score,
       durationMs: r.duration_ms,
       completedAt: new Date(r.completed_at).toISOString(),
@@ -258,7 +264,7 @@ export async function challengeBoard(q: Db, c: ChallengeRow, limit = BOARD_LIMIT
 export async function hostChallengeBoard(ctx: AppContext, host: HostAuth, challengeId: string) {
   const c = await loadChallenge(ctx.db, host.tenantId, challengeId);
   if (c.is_test !== host.isTest) throw new HttpError(404, 'Challenge not found', 'challenge_not_found');
-  return { challenge: challengeView(c), entries: await challengeBoard(ctx.db, c) };
+  return { challenge: await challengeView(ctx.db, c), entries: await challengeBoard(ctx.db, c) };
 }
 
 /** For a player in a challenge game: the challenge, its board and where they stand. */
@@ -269,7 +275,7 @@ export async function sessionChallenge(ctx: AppContext, s: SessionRow) {
   const you = entries.find((e) => e.externalUserId === s.external_user_id) ?? null;
   const mine = await ctx.db.selectFrom('sagegames_game_results').select(['score']).where('session_id', '=', s.id).executeTakeFirst();
   return {
-    challenge: challengeView(c),
+    challenge: await challengeView(ctx.db, c),
     entries: entries.slice(0, 20),
     you,
     /** Beat my score: whether this game beat the target. */

@@ -24,11 +24,22 @@ export function boardNote(labels: SageLabels, board: Pick<Leaderboard, 'entries'
   return reason ? labels.noScores : labels.noScoresYet;
 }
 
+/** A player's name to show. Never their id: that belongs to your app and means nothing to other players. */
+export function playerName(labels: SageLabels, player: { displayName?: string | null } | null | undefined): string {
+  return player?.displayName?.trim() || labels.player;
+}
+
+/** A picture's address if it can be shown, or null for initials. */
+export function pictureOf(url: string | null | undefined): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
 export interface BoardRow {
   key: string;
   rank: number;
   name: string;
   score: number;
+  avatarUrl: string | null;
   isYou: boolean;
   /** The player's own row, added below a board they are not on the first page of. */
   apart: boolean;
@@ -44,7 +55,7 @@ export function boardRows(labels: SageLabels, board: Pick<Leaderboard, 'entries'
   const me = you !== undefined ? you?.externalUserId : sharing.length === 1 ? sharing[0].externalUserId : undefined;
   const row = (e: LeaderboardEntry, apart: boolean): BoardRow => {
     const isYou = e.externalUserId === me;
-    return { key: e.externalUserId, rank: e.rank, name: e.username || (isYou ? labels.you : labels.player), score: e.score, isYou, apart };
+    return { key: e.externalUserId, rank: e.rank, name: e.username || (isYou ? labels.you : labels.player), score: e.score, avatarUrl: e.avatarUrl ?? null, isYou, apart };
   };
   const rows = entries.map((e) => row(e, false));
   return you && !rows.some((r) => r.isYou) ? [...rows, row(you, true)] : rows;

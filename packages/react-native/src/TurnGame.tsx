@@ -2,7 +2,7 @@ import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
-import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
+import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, playerName, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
 import { BoardDirection, directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
 import { CrashView } from './ui/CrashView';
 
@@ -54,10 +54,10 @@ function Friendly(props: TurnGameProps & CrashGuard) {
     if (yourTurn) feedback('tap');
   }, [yourTurn, feedback]);
 
-  const playerName = (seat: 0 | 1) => match?.players[seat].displayName ?? match?.players[seat].externalUserId ?? labels.opponent;
-  const opponentName = opponent?.displayName ?? opponent?.externalUserId ?? labels.opponent;
+  const nameOfSeat = (seat: 0 | 1) => (match ? playerName(labels, match.players[seat]) : labels.opponent);
+  const opponentName = opponent?.displayName?.trim() || labels.opponent;
   const gameLabels = useMemo(
-    () => friendLabels(labels, state.watching ? (match ? playerName(1) : null) : opponentName),
+    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponentName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [labels, opponentName, state.watching, match?.matchId]
   );
@@ -79,24 +79,24 @@ function Friendly(props: TurnGameProps & CrashGuard) {
     const loser = match.winner === 0 ? 1 : 0;
     const status = !over
       ? state.watching
-        ? fmt(labels, labels.turnTheirs, { name: playerName(match.turn!) })
+        ? fmt(labels, labels.turnTheirs, { name: nameOfSeat(match.turn!) })
         : match.yourTurn
           ? labels.turnYours
           : fmt(labels, labels.turnWaiting, { name: opponentName })
       : match.winner === 'draw'
         ? labels.turnDraw
         : match.ending === 'resigned'
-          ? fmt(labels, labels.turnResigned, { name: playerName(loser) })
+          ? fmt(labels, labels.turnResigned, { name: nameOfSeat(loser) })
           : match.ending === 'timeout'
-            ? fmt(labels, labels.turnTimedOut, { name: playerName(loser) })
+            ? fmt(labels, labels.turnTimedOut, { name: nameOfSeat(loser) })
             : g.outcome === 'won'
               ? labels.turnYouWon
-              : fmt(labels, labels.turnYouLost, { name: playerName(match.winner as 0 | 1) });
+              : fmt(labels, labels.turnYouLost, { name: nameOfSeat(match.winner as 0 | 1) });
     const askedByThem = !!match.rematch && !asking;
     body = (
       <View style={{ gap: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <SeatTag name={state.watching ? playerName(1) : opponentName} active={!over && (state.watching ? match.turn === 1 : !match.yourTurn)} labels={labels} />
+          <SeatTag url={state.watching ? match.players[1].avatarUrl : opponent?.avatarUrl} name={state.watching ? nameOfSeat(1) : opponentName} active={!over && (state.watching ? match.turn === 1 : !match.yourTurn)} labels={labels} />
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {state.watching && <Chip label={labels.watchingLabel} tone="accent" />}
             {state.watchers > 0 && <Chip label={fmt(labels, labels.watchersCount, { n: state.watchers })} />}
@@ -125,7 +125,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
           <Board runtime={state.runtime} plugin={plugin} labels={gameLabels} over={over} />
           <Reactions reactions={state.reactions} />
         </View>
-        <SeatTag name={state.watching ? playerName(0) : me?.displayName ?? me?.externalUserId ?? ''} active={!over && (state.watching ? match.turn === 0 : match.yourTurn)} you={!state.watching} labels={labels} />
+        <SeatTag url={state.watching ? match.players[0].avatarUrl : me?.avatarUrl} name={state.watching ? nameOfSeat(0) : playerName(labels, me)} active={!over && (state.watching ? match.turn === 0 : match.yourTurn)} you={!state.watching} labels={labels} />
         <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
           {REACTIONS.map((e) => (
             <Pressable key={e} onPress={() => g.react(e)} accessibilityRole="button" accessibilityLabel={`React ${e}`} hitSlop={6} style={{ padding: 4 }}>
@@ -189,11 +189,11 @@ function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function SeatTag({ name, active, you, labels }: { name: string; active: boolean; you?: boolean; labels: SageLabels }) {
+function SeatTag({ name, url, active, you, labels }: { name: string; url?: string | null; active: boolean; you?: boolean; labels: SageLabels }) {
   const { theme } = useSage();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: active ? 1 : 0.7 }}>
-      <Avatar name={name || '?'} size={30} />
+      <Avatar name={name} url={url} size={30} />
       <Text style={[typeStyle(theme, theme.typography.body), { color: theme.colors.text, fontWeight: active ? '700' : '400' }]}>{name}</Text>
       {you && <Chip label={labels.you} tone="primary" />}
       {active && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.success }} />}

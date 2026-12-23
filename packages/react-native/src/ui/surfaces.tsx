@@ -1,6 +1,6 @@
-import React, { ReactNode } from 'react';
-import { Platform, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { alpha, isColor, SageTheme, TypeToken, useSage, useSlotStyle } from '@sagegames/react-headless';
+import React, { ReactNode, useState } from 'react';
+import { Image, Platform, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { alpha, isColor, pictureOf, SageTheme, TypeToken, useSage, useSlotStyle } from '@sagegames/react-headless';
 
 /**
  * Shadows and gradients: React Native 0.76+ (and react-native-web) draw CSS-style `boxShadow`
@@ -130,15 +130,21 @@ export function Badge({ children, color, textColor, size = 28 }: { children: Rea
   );
 }
 
-/** Coloured initials, for players without a picture. */
-export function Avatar({ name, size = 36, color }: { name: string; size?: number; color?: string }) {
+/** A player's picture, or coloured initials without one (or when it can't be loaded). */
+export function Avatar({ name, size = 36, color, url }: { name: string; size?: number; color?: string; url?: string | null }) {
   const { theme } = useSage();
+  const [broken, setBroken] = useState<string | null>(null);
+  const picture = pictureOf(url);
   const initials = name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?';
   const palette = Object.values(theme.colors.gameAccents);
   const bg = color ?? palette[[...name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % palette.length];
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[typeStyle(theme, theme.typography.caption), { color: '#ffffff', fontSize: size * 0.38, letterSpacing: 0 }]}>{initials}</Text>
+      {picture && picture !== broken ? (
+        <Image source={{ uri: picture }} accessible={false} onError={() => setBroken(picture)} style={{ width: size, height: size, borderRadius: size / 2 }} />
+      ) : (
+        <Text style={[typeStyle(theme, theme.typography.caption), { color: '#ffffff', fontSize: size * 0.38, letterSpacing: 0 }]}>{initials}</Text>
+      )}
     </View>
   );
 }

@@ -26,7 +26,8 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
-import { addSeat, loadMatch, loadPlayers, MatchPlayerRow, MatchRow } from './matches';
+import { addSeat, loadMatch, loadPlayers, MatchPlayerRow, MatchRow, PlayerInput } from './matches';
+import { saveProfiles } from './profiles';
 import { recordResult, resolveGame } from './sessions';
 
 /** Seats of a turn game stay valid this long: long enough for a game played a move a day. */
@@ -45,7 +46,7 @@ export interface TurnMatchRow extends MatchRow {
 
 export interface CreateTurnMatchInput {
   gameId: string;
-  players: { externalUserId: string; displayName?: string }[];
+  players: PlayerInput[];
   contextId?: string;
   config?: Record<string, unknown>;
   turnTimeoutSec?: number;
@@ -134,6 +135,8 @@ export async function createTurnMatch(
     // joined_at keeps the seat order (seat 1 a millisecond after seat 0).
     for (const [i, player] of input.players.entries()) await addSeat(t, match, player, expiresAt, now, new Date(now.getTime() + i));
   };
+  // Rematches and tournament games repeat names stored earlier, which may be out of date by now.
+  if (!extra.rematchOf && !extra.tournamentId) await saveProfiles(q, host, input.players, now);
   if (q === ctx.db) await ctx.db.transaction().execute(write);
   else await write(q);
   return (await loadMatch(q, host.tenantId, match.id)) as TurnMatchRow;
@@ -190,7 +193,7 @@ export function turnView(t: TurnGame, seat: Seat | null, rematch: string | null 
     contextId: t.match.context_id,
     rulesVersion: t.match.rules_version,
     config: t.match.resolved_config,
-    players: t.players.map((p, i) => ({ seat: i as Seat, playerId: p.session_id, externalUserId: p.external_user_id, displayName: p.display_name })),
+    players: t.players.map((p, i) => ({ seat: i as Seat, playerId: p.session_id, externalUserId: p.external_user_id, displayName: p.display_name, avatarUrl: p.avatar_url ?? null })),
     seat,
     turn: over ? null : t.game.turn,
     yourTurn: !over && seat !== null && t.game.turn === seat,
@@ -295,6 +298,7 @@ async function finishTurnGame(q: Db, t: TurnGame, game: VersusMatch, moves: numb
       playerId: p.session_id,
       externalUserId: p.external_user_id,
       displayName: p.display_name,
+      avatarUrl: p.avatar_url ?? null,
       status: 'finished',
       score,
       progress: 1,

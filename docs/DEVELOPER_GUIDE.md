@@ -215,6 +215,22 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `/v2/matches` (`kind: "turns"`), `/v2/tournaments` | Play a friend and tournaments. See [Play a friend](BATTLES.md#play-a-friend). |
 | `PUT/GET/DELETE /v2/quiz-banks/:bankId`, `GET /v2/quiz-banks` | Custom question banks. |
 | `GET /v2/games` | Catalog (public; with a key, only your app's games). |
+| `GET`, `PATCH /v2/users/:externalUserId` | A player's name and picture. See [Names and pictures](#names-and-pictures). |
+
+### Names and pictures
+
+Send `displayName` and `avatarUrl` when you create a session, a match or a tournament, and the newest one is used everywhere: leaderboards, lobbies, standings, brackets and Play a friend. When a player changes them in your app, tell the platform:
+
+```ts
+await fetch(`${SAGE_URL}/v2/users/${encodeURIComponent(user.id)}`, {
+  method: 'PATCH',
+  headers: { Authorization: `Bearer ${process.env.SAGEGAMES_API_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ displayName: 'Ada', avatarUrl: 'https://cdn.myapp.ng/ada.jpg' }),
+});
+```
+
+A field you leave out stays as it is, and `null` clears it. `avatarUrl` must be an `https` address that other players' devices can load, so don't send one that needs a sign-in or expires. A player with no picture gets their initials, and one with no name is shown as "Player".
+
 
 ### Daily challenges, practice and progress
 

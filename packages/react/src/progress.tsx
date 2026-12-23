@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { ProgressGain, SessionChallenge } from '@sagegames/types';
-import { alpha, challengeLine, fmt, mix, useSage } from '@sagegames/react-headless';
-import { Body, Button, Card, Chip, Heading, Icon, row, stack, typeStyle } from './ui';
+import { alpha, challengeLine, fmt, mix, playerName, useSage } from '@sagegames/react-headless';
+import { Avatar, Body, Button, Card, Chip, Heading, Icon, row, stack, typeStyle } from './ui';
 
 /** Streak, level and XP bar, personal best and new badges, under the result. */
 export function ProgressCard({ progress }: { progress: ProgressGain }) {
@@ -65,8 +65,9 @@ export function ChallengeCard({ challenge }: { challenge: SessionChallenge }) {
           const me = challenge.you?.externalUserId === e.externalUserId;
           return (
             <li key={e.externalUserId} style={row(10, { justifyContent: 'space-between', padding: '4px 8px', borderRadius: 8, background: me ? alpha(c.primary, 0.12) : 'transparent' })}>
-              <span>
-                {e.rank}. {me ? labels.you : e.displayName || labels.player}
+              <span style={row(8, { alignItems: 'center' })}>
+                {e.avatarUrl && <Avatar name={playerName(labels, e)} url={e.avatarUrl} size={22} />}
+                {e.rank}. {me ? labels.you : playerName(labels, e)}
               </span>
               <strong>{e.score}</strong>
             </li>

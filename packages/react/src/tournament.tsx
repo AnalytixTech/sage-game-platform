@@ -18,6 +18,7 @@ import {
   useTournament,
   UseTournamentOptions,
   yourLiveGame,
+  playerName,
 } from '@sagegames/react-headless';
 import { Avatar, Body, Button, Card, Chip, Confetti, GameArt, Heading, Icon, Loading, row, SageStyles, stack, Surface, typeStyle } from './ui';
 
@@ -168,7 +169,7 @@ function WinnerBanner({ view, you }: { view: TournamentView; you: string | null 
   const { theme, labels } = useSage();
   const c = theme.colors;
   const mine = !!you && view.winner === you;
-  const name = view.players.find((p) => p.externalUserId === view.winner)?.displayName ?? view.winner ?? '';
+  const name = playerName(labels, view.players.find((p) => p.externalUserId === view.winner));
   return (
     <Surface gradient="hero" elevation="lg" testId="tournament-winner" style={stack(6, { alignItems: 'center', textAlign: 'center' })}>
       <Confetti fire={mine ? view.tournamentId : null} />
@@ -350,11 +351,11 @@ function PlayerList({ view, you }: { view: TournamentView; you: string | null })
   return (
     <ol style={{ margin: 0, padding: 0, listStyle: 'none', ...stack(4) }}>
       {view.players.map((p) => {
-        const name = p.displayName ?? p.externalUserId;
+        const name = playerName(labels, p);
         const me = you === p.externalUserId;
         return (
           <li key={p.externalUserId} style={row(10, { alignItems: 'center', padding: '6px 8px', borderRadius: theme.radii.sm, background: me ? alpha(c.primary, 0.12) : 'transparent' })}>
-            <Avatar name={name} size={28} />
+            <Avatar name={name} url={p.avatarUrl} size={28} />
             <span style={{ flex: 1 }}>{name}</span>
             {me && <Chip label={labels.you} tone="primary" />}
           </li>
@@ -372,14 +373,14 @@ function KnockoutStandings({ view, you }: { view: TournamentView; you: string | 
     <Card style={stack(4)}>
       <ol style={{ margin: 0, padding: 0, listStyle: 'none', ...stack(2) }}>
         {view.players.map((p) => {
-          const name = p.displayName ?? p.externalUserId;
+          const name = playerName(labels, p);
           const me = you === p.externalUserId;
           const won = view.winner === p.externalUserId;
           const note = won ? labels.winner : p.eliminatedRound ? fmt(labels, labels.tournamentOut, { round: roundName(labels, p.eliminatedRound, total) }) : view.status === 'running' ? labels.tournamentRunning : '';
           return (
             <li key={p.externalUserId} data-testid={`standing-${p.externalUserId}`} style={row(10, { alignItems: 'center', padding: '8px 8px', borderRadius: theme.radii.sm, background: me ? alpha(c.primary, 0.12) : 'transparent' })}>
               <span style={{ width: 24, textAlign: 'end', color: c.textMuted, fontWeight: 700 }}>{p.rank}</span>
-              <Avatar name={name} size={28} />
+              <Avatar name={name} url={p.avatarUrl} size={28} />
               <div style={stack(0, { flex: 1, minWidth: 0 })}>
                 <span style={{ fontWeight: won ? 700 : 500 }}>
                   {name}
@@ -426,7 +427,7 @@ function LeagueTable({ view, you }: { view: TournamentView; you: string | null }
         <tbody>
           {view.players.map((p) => {
             const me = you === p.externalUserId;
-            const name = p.displayName ?? p.externalUserId;
+            const name = playerName(labels, p);
             return (
               <tr key={p.externalUserId} data-testid={`standing-${p.externalUserId}`} style={{ borderTop: `1px solid ${c.border}`, background: me ? alpha(c.primary, 0.12) : 'transparent' }}>
                 <td style={{ ...cell, color: c.textMuted, fontWeight: 700 }}>{p.rank}</td>

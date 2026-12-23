@@ -10,7 +10,7 @@ export * from './motion';
 export * from './slots';
 export * from './review';
 export * from './labels';
-export { boardNote, boardRows, unrankedReasonOf } from './board';
+export { boardNote, boardRows, pictureOf, playerName, unrankedReasonOf } from './board';
 export type { BoardRow } from './board';
 export * from './share';
 export * from './guides';

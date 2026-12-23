@@ -2,6 +2,13 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## 2.7.0
+
+For chat apps and apps with their own profiles. Additive: apps on older SDKs, saved games and webhook receivers keep working as they are.
+
+- **Names and pictures:** send `avatarUrl` with `displayName`, or update both with `PATCH /v2/users/:externalUserId`. Pictures show on leaderboards, lobbies, standings, brackets and Play a friend, with initials when there is none. A player with no name is "Player" on all of these, never an id. See [Names and pictures](docs/DEVELOPER_GUIDE.md#names-and-pictures).
+- **Database:** migration `0005_chat_apps` (player profiles, webhook choices and turn deadlines), for Postgres, MySQL and SQLite.
+
 ## 2.6.1
 
 - **Colours never crash a game:** theme colours can be hex, `rgb()` or `rgba()`. With `textMuted` or `border` set to `rgba()`, Hangman, Ayo, Guess Five, Code Breaker, Word Ladder, Cryptogram, Math Cage, Fanorona, Mine Field, Nonogram, Morabaraba and Tsoro Yematatu used to crash. See-through colours are now respected: `alpha` multiplies the opacity a colour has, `mix` blends it and `contrast` measures the colour as it looks on the background (`#rrggbbaa` used to lose its opacity). A colour that can't be read is drawn as grey with one warning in development. `createTheme` still refuses a brand or accent colour that isn't hex. New `parseColor` and `isColor`.

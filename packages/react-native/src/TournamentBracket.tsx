@@ -20,6 +20,7 @@ import {
   useTournament,
   UseTournamentOptions,
   yourLiveGame,
+  playerName,
 } from '@sagegames/react-headless';
 import { Avatar, Body, Button, Card, Chip, Confetti, directionStyle, Heading, Icon, Loading, Surface, typeStyle } from './ui/primitives';
 import { TileArt } from './ui/TileArt';
@@ -120,7 +121,7 @@ function TournamentBody({ view, you, props, refreshing, onRefresh }: { view: Tou
         <Card style={{ gap: theme.spacing.sm }}>
           <Heading size={16}>{fmt(labels, labels.tournamentPlayersIn, { n: view.players.length })}</Heading>
           {view.players.map((p) => (
-            <PlayerRow key={p.externalUserId} name={p.displayName ?? p.externalUserId} you={you === p.externalUserId} />
+            <PlayerRow key={p.externalUserId} name={playerName(labels, p)} avatarUrl={p.avatarUrl} you={you === p.externalUserId} />
           ))}
         </Card>
       ) : (
@@ -153,7 +154,7 @@ function WinnerBanner({ view, you }: { view: TournamentView; you: string | null 
   const { theme, labels } = useSage();
   const c = theme.colors;
   const mine = !!you && view.winner === you;
-  const name = view.players.find((p) => p.externalUserId === view.winner)?.displayName ?? view.winner ?? '';
+  const name = playerName(labels, view.players.find((p) => p.externalUserId === view.winner));
   return (
     <Surface gradient="hero" elevation="lg" testID="tournament-winner" style={{ alignItems: 'center', gap: 6 }}>
       <Confetti fire={mine ? view.tournamentId : null} />
@@ -311,12 +312,12 @@ function SideRow({ side, divider }: { side: BracketSide; divider: boolean }) {
   );
 }
 
-function PlayerRow({ name, you, children }: { name: string; you: boolean; children?: ReactNode }) {
+function PlayerRow({ name, avatarUrl, you, children }: { name: string; avatarUrl?: string | null; you: boolean; children?: ReactNode }) {
   const { theme, labels } = useSage();
   const c = theme.colors;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderRadius: theme.radii.sm, backgroundColor: you ? alpha(c.primary, 0.12) : 'transparent' }}>
-      <Avatar name={name} size={28} />
+      <Avatar name={name} url={avatarUrl} size={28} />
       <Text style={[typeStyle(theme, theme.typography.body), { color: c.text, flex: 1 }]} numberOfLines={1}>
         {name}
       </Text>
@@ -333,14 +334,14 @@ function KnockoutStandings({ view, you }: { view: TournamentView; you: string | 
   return (
     <Card style={{ gap: 2 }}>
       {view.players.map((p) => {
-        const name = p.displayName ?? p.externalUserId;
+        const name = playerName(labels, p);
         const me = you === p.externalUserId;
         const won = view.winner === p.externalUserId;
         const note = won ? labels.winner : p.eliminatedRound ? fmt(labels, labels.tournamentOut, { round: roundName(labels, p.eliminatedRound, total) }) : view.status === 'running' ? labels.tournamentRunning : '';
         return (
           <View key={p.externalUserId} testID={`standing-${p.externalUserId}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 8, borderRadius: theme.radii.sm, backgroundColor: me ? alpha(c.primary, 0.12) : 'transparent' }}>
             <Text style={{ width: 24, textAlign: 'right', color: c.textMuted, fontWeight: '700' }}>{p.rank}</Text>
-            <Avatar name={name} size={28} />
+            <Avatar name={name} url={p.avatarUrl} size={28} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.body), { color: c.text, fontWeight: won ? '700' : '500' }]}>
                 {name}
@@ -380,7 +381,7 @@ function LeagueTable({ view, you }: { view: TournamentView; you: string | null }
       </View>
       {view.players.map((p) => {
         const me = you === p.externalUserId;
-        const name = p.displayName ?? p.externalUserId;
+        const name = playerName(labels, p);
         return (
           <View key={p.externalUserId} testID={`standing-${p.externalUserId}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: me ? alpha(c.primary, 0.12) : 'transparent' }}>
             <Text style={[num, { width: 28, color: c.textMuted, fontWeight: '700' }]}>{p.rank}</Text>

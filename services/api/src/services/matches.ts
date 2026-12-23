@@ -7,6 +7,7 @@ import { SessionRow } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
+import { ProfileInput, saveProfiles, shownName } from './profiles';
 import { recordResult, resolveGame } from './sessions';
 import { inlineJudge, Judge, judgeJob, Verdict } from './judge';
 
@@ -40,11 +41,18 @@ export interface MatchPlayerRow {
   score: number | null;
   finished_ms: number | null;
   joined_at: Date;
+  avatar_url?: string | null;
+}
+
+/** A player as the host lists them. */
+export interface PlayerInput extends ProfileInput {
+  externalUserId: string;
+  displayName?: string;
 }
 
 export interface CreateMatchInput {
   gameId: string;
-  players: { externalUserId: string; displayName?: string }[];
+  players: PlayerInput[];
   allowJoin?: boolean;
   minPlayers?: number;
   maxPlayers?: number;
@@ -121,6 +129,7 @@ export async function createMatch(ctx: AppContext, host: HostAuth, input: Create
   };
   const expiresAt = seatExpiry(lobbyExpiresAt, rules, resolved);
 
+  await saveProfiles(ctx.db, host, input.players, now);
   await ctx.db.transaction().execute(async (q) => {
     await q
       .insertInto('sagegames_matches')
@@ -165,16 +174,16 @@ export async function joinMatch(
   ctx: AppContext,
   host: HostAuth,
   matchId: string,
-  player: { externalUserId: string; displayName?: string }
+  player: PlayerInput
 ): Promise<{ token: MatchPlayerToken; added: MatchPlayerRow | null }> {
-  const added = await ctx.db.transaction().execute(async (q) => {
+  const joined = await ctx.db.transaction().execute(async (q) => {
     const match = (await forUpdate(
       q,
       q.selectFrom('sagegames_matches').selectAll().where('id', '=', matchId).where('tenant_id', '=', host.tenantId)
     ).executeTakeFirst()) as MatchRow | undefined;
     if (!match) throw new HttpError(404, 'Match not found', 'match_not_found');
     const existing = await findPlayer(q, matchId, player.externalUserId);
-    if (existing) return null; // already seated: just issue a token
+    if (existing) return false; // already seated: just issue a token
     if (match.status !== 'lobby') throw new HttpError(409, 'The match has already started', 'match_started');
     if (!match.allow_join) throw new HttpError(403, 'This match is invite-only', 'invite_only');
     const count = await q
@@ -186,8 +195,10 @@ export async function joinMatch(
 
     const rules = rulesFor(match.game_id)!;
     await addSeat(q, match, player, seatExpiry(match.lobby_expires_at, rules, match.resolved_config), ctx.now());
-    return findPlayer(q, matchId, player.externalUserId);
+    return true;
   });
+  await saveProfiles(ctx.db, host, [player], ctx.now());
+  const added = joined ? ((await loadPlayers(ctx.db, matchId)).find((p) => p.external_user_id === player.externalUserId) ?? null) : null;
   return { token: await mintPlayerToken(ctx, host, matchId, player.externalUserId), added };
 }
 
@@ -208,13 +219,19 @@ export async function loadMatch(q: Db, tenantId: string | null, matchId: string)
 }
 
 export async function loadPlayers(q: Db, matchId: string): Promise<MatchPlayerRow[]> {
-  return q
-    .selectFrom('sagegames_match_players')
-    .selectAll()
-    .where('match_id', '=', matchId)
-    .orderBy('joined_at')
-    .orderBy('external_user_id')
+  const rows = await q
+    .selectFrom('sagegames_match_players as p')
+    .innerJoin('sagegames_matches as m', 'm.id', 'p.match_id')
+    .leftJoin('sagegames_player_profiles as f', (join) =>
+      join.onRef('f.tenant_id', '=', 'm.tenant_id').onRef('f.external_user_id', '=', 'p.external_user_id').onRef('f.is_test', '=', 'm.is_test')
+    )
+    .selectAll('p')
+    .select(['f.display_name as profile_name', 'f.avatar_url'])
+    .where('p.match_id', '=', matchId)
+    .orderBy('p.joined_at')
+    .orderBy('p.external_user_id')
     .execute();
+  return rows.map(({ profile_name, ...p }) => ({ ...p, display_name: shownName(profile_name, p.display_name) }));
 }
 
 export function toView(match: MatchRow, players: MatchPlayerRow[], live?: Map<string, { connected: boolean; progress: number; score: number }>): MatchView {
@@ -233,6 +250,7 @@ export function toView(match: MatchRow, players: MatchPlayerRow[], live?: Map<st
       playerId: p.session_id,
       externalUserId: p.external_user_id,
       displayName: p.display_name,
+      avatarUrl: p.avatar_url ?? null,
       status: p.status,
       connected: live?.get(p.session_id)?.connected ?? false,
       progress: live?.get(p.session_id)?.progress ?? (p.status === 'finished' ? 1 : 0),

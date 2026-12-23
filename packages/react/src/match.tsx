@@ -1,7 +1,7 @@
 import React, { CSSProperties, ReactNode, useEffect } from 'react';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
+import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, playerName, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
 import { BoardDirection,
   Avatar,
   Body,
@@ -222,7 +222,7 @@ function LobbyRow({ player, isYou }: { player: MatchPlayerView; isYou: boolean }
   const slotStyle = useSlotStyle<CSSProperties>('lobbyRow');
   const c = theme.colors;
   const ready = player.status === 'ready';
-  const name = player.displayName ?? player.externalUserId;
+  const name = playerName(labels, player);
   const status = !player.connected ? labels.statusOffline : ready ? labels.statusReady : labels.statusInvited;
   return (
     <div
@@ -236,7 +236,7 @@ function LobbyRow({ player, isYou }: { player: MatchPlayerView; isYou: boolean }
       })}
     >
       <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <Avatar name={name} size={36} />
+        <Avatar name={name} url={player.avatarUrl} size={36} />
         <span aria-hidden style={{ position: 'absolute', right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, border: `2px solid ${c.surfaceAlt}`, background: player.connected ? c.success : c.border }} />
       </span>
       <span style={{ flex: 1, color: c.text, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...font(theme, isYou ? 'bold' : 'regular') }}>
@@ -258,11 +258,11 @@ function LiveStandings({ players, you }: { players: MatchPlayerView[]; you: stri
     <Card style={stack(10, { padding: theme.spacing.md })}>
       {racing.map((p, i) => {
         const isYou = p.playerId === you;
-        const name = p.displayName ?? p.externalUserId;
+        const name = playerName(labels, p);
         return (
           <div key={p.playerId} style={row(10, { alignItems: 'center' })}>
             <span style={{ width: 16, color: i === 0 ? c.warning : c.textMuted, ...typeStyle(theme, theme.typography.caption), letterSpacing: 0 }}>{i + 1}</span>
-            <Avatar name={name} size={28} />
+            <Avatar name={name} url={p.avatarUrl} size={28} />
             <div style={stack(4, { flex: 1, minWidth: 0 })}>
               <div style={row(8, { justifyContent: 'space-between', fontSize: 13 })}>
                 <span style={{ color: c.text, ...font(theme, isYou ? 'bold' : 'medium') }}>
@@ -360,9 +360,9 @@ function FinalStandings({ standings, you, onClose }: { standings: MatchStanding[
           {podium.map((s, i) => (
             <FadeSlide key={s.playerId} delay={200 + i * 120}>
               <div style={stack(6, { alignItems: 'center', width: 86 })}>
-                <Avatar name={s.displayName ?? s.externalUserId} size={s.rank === 1 ? 48 : 38} />
+                <Avatar name={playerName(labels, s)} url={s.avatarUrl} size={s.rank === 1 ? 48 : 38} />
                 <span style={{ color: c.onPrimary, maxWidth: 86, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...typeStyle(theme, theme.typography.caption), letterSpacing: 0 }}>
-                  {s.displayName ?? s.externalUserId}
+                  {playerName(labels, s)}
                 </span>
                 <div style={{ width: '100%', height: heights[s.rank] ?? 40, borderRadius: '12px 12px 0 0', background: 'rgba(255,255,255,.2)', display: 'flex', justifyContent: 'center', paddingTop: 6 }}>
                   <Icon name={medal(s.rank)} size={24} />
@@ -384,7 +384,7 @@ function FinalStandings({ standings, you, onClose }: { standings: MatchStanding[
                     <span style={{ width: 28, display: 'grid', placeItems: 'center', color: c.textMuted, ...font(theme, 'bold') }}>{s.rank <= 3 ? <Icon name={medal(s.rank)} size={20} /> : s.rank}</span>
                     <span style={{ flex: 1, ...stack(2) }}>
                       <span style={{ color: c.text, fontSize: 15, ...font(theme, isYou ? 'bold' : 'medium') }}>
-                        {s.displayName ?? s.externalUserId}
+                        {playerName(labels, s)}
                         {isYou ? ` (${labels.you})` : ''}
                       </span>
                       <span style={{ color: c.textMuted, fontSize: 12 }}>

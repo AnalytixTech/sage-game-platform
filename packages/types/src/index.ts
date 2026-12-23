@@ -193,6 +193,8 @@ export interface LeaderboardEntry {
   rank: number;
   externalUserId: string;
   username?: string;
+  /** The player's picture, if the host gave one. */
+  avatarUrl?: string | null;
   score: number;
   achievedAt: string;
   gameId: string;

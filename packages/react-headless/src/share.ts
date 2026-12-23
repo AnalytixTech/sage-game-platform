@@ -32,7 +32,7 @@ export function shareMessage(labels: SageLabels, share: ShareOptions | undefined
 /** One line about a challenge game's outcome: "You beat Ada's 820!", or the daily place. */
 export function challengeLine(labels: SageLabels, c: SessionChallenge): string | null {
   if (c.challenge.kind === 'friend' && c.challenge.targetScore !== null) {
-    const values = { name: c.challenge.createdBy?.displayName ?? c.challenge.createdBy?.externalUserId ?? labels.opponent, score: c.challenge.targetScore };
+    const values = { name: c.challenge.createdBy?.displayName?.trim() || labels.opponent, score: c.challenge.targetScore };
     if (c.beat === true) return fmt(labels, labels.challengeBeaten, values);
     if (c.beat === false) return fmt(labels, labels.challengeMissed, values);
     return fmt(labels, labels.beatScoreOf, values);

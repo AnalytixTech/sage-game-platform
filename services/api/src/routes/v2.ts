@@ -11,16 +11,18 @@ import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank 
 import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
 import { playerProgress } from '../services/progress';
+import { avatarUrl, displayName, getProfile, updateProfile } from '../services/profiles';
 import { casualBoards } from '../services/ranking';
 import { COMPLETE_GRACE_MS, completeSession, createSession, LATE_WINDOW_MS, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
 const jsonObject = z.record(z.string(), z.unknown());
 
-const createSessionBody = z.object({
+const createSessionBody = (production: boolean) => z.object({
   gameId: z.string().trim().min(1).max(64),
   externalUserId: id,
-  displayName: z.string().trim().max(64).optional(),
+  displayName: displayName.optional(),
+  avatarUrl: avatarUrl(production).nullable().optional(),
   contextId: id.optional(),
   config: jsonObject.optional(),
   metadata: jsonObject.optional(),
@@ -44,6 +46,11 @@ const boardQuery = z.object({
 export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): Router {
   const router = Router();
   const isTest = ctx.config.env === 'test';
+  const production = ctx.config.env === 'production';
+  const sessionBody = createSessionBody(production);
+  const profileBody = z
+    .object({ displayName: displayName.min(1).nullable().optional(), avatarUrl: avatarUrl(production).nullable().optional() })
+    .refine((b) => b.displayName !== undefined || b.avatarUrl !== undefined, 'Send displayName, avatarUrl or both');
   const limiter = (max: number, keyFrom?: (token: string | undefined, ip: string) => string) =>
     rateLimit({
       windowMs: 60_000,
@@ -72,7 +79,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      const body = parse(createSessionBody, req.body);
+      const body = parse(sessionBody, req.body);
       res.status(201).json(await createSession(ctx, res.locals.host, body));
     })
   );
@@ -152,6 +159,27 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     })
   );
 
+  // ---- Players (host): their current name and picture ----
+
+  router.get(
+    '/users/:externalUserId',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await getProfile(ctx.db, res.locals.host, parse(id, req.params.externalUserId)));
+    })
+  );
+
+  router.patch(
+    '/users/:externalUserId',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      const externalUserId = parse(id, req.params.externalUserId);
+      res.json(await updateProfile(ctx.db, res.locals.host, externalUserId, parse(profileBody, req.body), ctx.now()));
+    })
+  );
+
   router.get(
     '/users/:externalUserId/stats',
     hostLimit,
@@ -177,7 +205,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      res.json(challengeView(await dailyChallenge(ctx, res.locals.host, req.params.gameId)));
+      res.json(await challengeView(ctx.db, await dailyChallenge(ctx, res.locals.host, req.params.gameId)));
     })
   );
 
@@ -308,7 +336,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     asyncHandler(async (_req, res) => {
       const s: SessionRow = res.locals.session;
       const c = await createFriendChallenge(ctx, s);
-      res.status(201).json(challengeView(c, await challengeShareUrl(ctx, c)));
+      res.status(201).json(await challengeView(ctx.db, c, await challengeShareUrl(ctx, c)));
     })
   );
 

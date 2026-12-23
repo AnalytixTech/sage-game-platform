@@ -44,6 +44,10 @@
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.
 
+### Names and pictures (2.7)
+
+Leaderboards, lobbies, standings, brackets and Play a friend show each player's `avatarUrl` when [your backend sent one](DEVELOPER_GUIDE.md#names-and-pictures), and their initials when it didn't or the picture can't load. A player with no name is "Player" (the `player` label), never their id. In your own `LeaderboardRow`, use `entry.avatarUrl` or `ui.Avatar` with `name` and `url`.
+
 ### If a game crashes (2.6.1)
 
 `GameLauncher`, `MatchLauncher` and `TurnGame` catch a crash in the game and show a short message with **Try again** and, when you pass `onClose`, **Close**. Your own screen around them keeps working. Try again draws the game where the player left it; if it crashes again straight away, it starts over (a solo game asks `getSession` for a new session; a battle or friend game reconnects to the same match).

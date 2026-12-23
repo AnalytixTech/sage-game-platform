@@ -9,6 +9,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { CATALOG } from '../catalog';
+import { getProfile } from '../services/profiles';
 import { AppContext } from '../http/context';
 import { asyncHandler } from '../http/errors';
 import { challengeAppLink } from '../services/tenants';
@@ -73,7 +74,7 @@ export function challengeLinkRoutes(ctx: AppContext): Router {
       const row = await ctx.db
         .selectFrom('sagegames_challenges as c')
         .innerJoin('sagegames_tenants as t', 't.id', 'c.tenant_id')
-        .select(['c.id', 'c.kind', 'c.game_id', 'c.target_score', 'c.created_by_name', 'c.expires_at', 't.name as app_name', 't.status as app_status', 't.challenge_url'])
+        .select(['c.id', 'c.kind', 'c.game_id', 'c.target_score', 'c.tenant_id', 'c.is_test', 'c.created_by', 'c.created_by_name', 'c.expires_at', 't.name as app_name', 't.status as app_status', 't.challenge_url'])
         .where('c.id', '=', req.params.challengeId)
         .executeTakeFirst();
 
@@ -102,7 +103,8 @@ export function challengeLinkRoutes(ctx: AppContext): Router {
         );
         return;
       }
-      const who = row.created_by_name?.trim() || 'Your friend';
+      const maker = row.created_by ? await getProfile(ctx.db, { tenantId: row.tenant_id, isTest: row.is_test }, row.created_by, row.created_by_name) : null;
+      const who = maker?.displayName?.trim() || 'Your friend';
       const title = row.target_score !== null ? `Can you beat ${who}'s ${row.target_score} in ${game}?` : `${who} challenged you to ${game}`;
       res.send(
         renderChallengePage({

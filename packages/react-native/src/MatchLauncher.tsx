@@ -2,7 +2,7 @@ import React, { ReactNode, useEffect } from 'react';
 import { ScrollView, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
-import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
+import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, playerName, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
 import { BoardDirection, directionStyle,
   Avatar,
   Body,
@@ -210,7 +210,7 @@ function LobbyRow({ player, isYou }: { player: MatchPlayerView; isYou: boolean }
   const slotStyle = useSlotStyle<StyleProp<ViewStyle>>('lobbyRow');
   const c = theme.colors;
   const ready = player.status === 'ready';
-  const name = player.displayName ?? player.externalUserId;
+  const name = playerName(labels, player);
   const status = !player.connected ? labels.statusOffline : ready ? labels.statusReady : labels.statusInvited;
   return (
     <View
@@ -227,7 +227,7 @@ function LobbyRow({ player, isYou }: { player: MatchPlayerView; isYou: boolean }
       }, slotStyle]}
     >
       <View>
-        <Avatar name={name} size={36} />
+        <Avatar name={name} url={player.avatarUrl} size={36} />
         <View style={{ position: 'absolute', right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: c.surfaceAlt, backgroundColor: player.connected ? c.success : c.border }} />
       </View>
       <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.body), { flex: 1, color: c.text, fontWeight: isYou ? '700' : '400' }]}>
@@ -250,11 +250,11 @@ function LiveStandings({ players, you }: { players: MatchPlayerView[]; you: stri
     <Card style={{ gap: 10, paddingVertical: theme.spacing.md }}>
       {racing.map((p, i) => {
         const isYou = p.playerId === you;
-        const name = p.displayName ?? p.externalUserId;
+        const name = playerName(labels, p);
         return (
           <View key={p.playerId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={[typeStyle(theme, theme.typography.caption), { width: 16, color: i === 0 ? c.warning : c.textMuted, letterSpacing: 0 }]}>{i + 1}</Text>
-            <Avatar name={name} size={28} />
+            <Avatar name={name} url={p.avatarUrl} size={28} />
             <View style={{ flex: 1, gap: 4 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.caption), { flex: 1, color: c.text, letterSpacing: 0, fontSize: 13, fontWeight: isYou ? '700' : '500' }]}>
@@ -354,9 +354,9 @@ function FinalStandings({ standings, you, onClose }: { standings: MatchStanding[
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 10 }}>
           {podium.map((s, i) => (
             <FadeSlide key={s.playerId} delay={200 + i * 120} style={{ alignItems: 'center', gap: 6, width: 86 }}>
-              <Avatar name={s.displayName ?? s.externalUserId} size={s.rank === 1 ? 48 : 38} />
+              <Avatar name={playerName(labels, s)} url={s.avatarUrl} size={s.rank === 1 ? 48 : 38} />
               <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.caption), { color: c.onPrimary, letterSpacing: 0 }]}>
-                {s.displayName ?? s.externalUserId}
+                {playerName(labels, s)}
               </Text>
               <View style={{ width: '100%', height: heights[s.rank] ?? 40, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', paddingTop: 6 }}>
                 <Icon name={medal(s.rank)} size={24} />
@@ -387,7 +387,7 @@ function FinalStandings({ standings, you, onClose }: { standings: MatchStanding[
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.body), { color: c.text, fontWeight: isYou ? '700' : '500' }]}>
-                    {s.displayName ?? s.externalUserId}
+                    {playerName(labels, s)}
                     {isYou ? ` (${labels.you})` : ''}
                   </Text>
                   <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, letterSpacing: 0 }]}>

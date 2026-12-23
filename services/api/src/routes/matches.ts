@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { createAuth } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
+import { playerInput } from '../services/profiles';
 import { asyncHandler, HttpError, parse } from '../http/errors';
 import { MatchHub } from '../realtime/MatchRoom';
 import { createMatch, getMatchView, joinMatch, loadMatch, mintPlayerToken } from '../services/matches';
@@ -9,12 +10,12 @@ import { TurnHub } from '../realtime/TurnHub';
 import { createTurnMatch, issueWatchToken, MAX_TURN_TIMEOUT_SEC, MIN_TURN_TIMEOUT_SEC, readTurnGame, TurnMatchRow, TurnOptions } from '../services/turns';
 
 const id = z.string().trim().min(1).max(128);
-const player = z.object({ externalUserId: id, displayName: z.string().trim().max(64).optional() });
 
 /** Host (API key) endpoints for online battles. Players connect to /v2/ws with their seat token. */
 export function matchRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth>, hub: MatchHub, turns: TurnHub, turnOptions: TurnOptions = {}): Router {
   const router = Router();
   router.use(auth.requireHost);
+  const player = playerInput(ctx.config.env === 'production');
   const host = (res: { locals: Record<string, unknown> }) => res.locals.host as HostAuth;
 
   router.post(
