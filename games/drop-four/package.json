@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-drop-four",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "description": "Drop Four Game Module for SageGame Platform",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.6.1",
-    "@sagegames/types": "2.6.1"
+    "@sagegames/engine": "2.7.0",
+    "@sagegames/types": "2.7.0"
   },
   "files": [
     "dist"
