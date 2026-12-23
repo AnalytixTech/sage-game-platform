@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-spades",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "Spades Game Module for SageGame Platform",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.6.0",
-    "@sagegames/types": "2.6.0"
+    "@sagegames/engine": "2.6.1",
+    "@sagegames/types": "2.6.1"
   },
   "files": [
     "dist"
