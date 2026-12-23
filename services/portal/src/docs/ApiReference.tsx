@@ -60,15 +60,15 @@ function Fields({ schema }: { schema?: Schema }) {
   const r = resolve(schema);
   if (!r?.properties) return null;
   return (
-    <div className="table-wrap">
+    <div className="table-wrap stacked">
       <table>
         <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
           {Object.entries(r.properties).map(([name, p]) => (
             <tr key={name}>
               <td><code>{name}</code>{r.required?.includes(name) && <span className="badge" style={{ marginLeft: 6 }}>required</span>}</td>
-              <td className="small">{typeOf(p)}</td>
-              <td className="small">{resolve(p)?.description ?? ''}</td>
+              <td className="small" data-label="Type">{typeOf(p)}</td>
+              <td className="small" data-label="">{resolve(p)?.description ?? ''}</td>
             </tr>
           ))}
         </tbody>
@@ -116,15 +116,15 @@ export function ApiReference({ apiBaseUrl }: { apiBaseUrl: string | null }) {
                   {!!op.parameters?.length && (
                     <>
                       <p className="label">Parameters</p>
-                      <div className="table-wrap">
+                      <div className="table-wrap stacked">
                         <table>
                           <thead><tr><th>Name</th><th>In</th><th>Type</th></tr></thead>
                           <tbody>
                             {op.parameters.map((p) => (
                               <tr key={`${p.in}-${p.name}`}>
                                 <td><code>{p.name}</code>{p.required && <span className="badge" style={{ marginLeft: 6 }}>required</span>}</td>
-                                <td className="small">{p.in}</td>
-                                <td className="small">{typeOf(p.schema)}{p.schema?.default !== undefined ? ` (default ${String(p.schema.default)})` : ''}</td>
+                                <td className="small" data-label="In">{p.in}</td>
+                                <td className="small" data-label="Type">{typeOf(p.schema)}{p.schema?.default !== undefined ? ` (default ${String(p.schema.default)})` : ''}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -168,7 +168,7 @@ export function ApiReference({ apiBaseUrl }: { apiBaseUrl: string | null }) {
           {(['clientMessages', 'serverMessages'] as const).map((k) => (
             <div key={k}>
               <p className="label">{k === 'clientMessages' ? 'Client → server' : 'Server → client'}</p>
-              <div className="table-wrap">
+              <div className="table-wrap stacked">
                 <table>
                   <tbody>
                     {Object.entries(S['x-websocket']![k]).map(([name, shape]) => (
@@ -186,7 +186,7 @@ export function ApiReference({ apiBaseUrl }: { apiBaseUrl: string | null }) {
         <section>
           <h2 id="webhooks">Webhooks</h2>
           <p><code>{S['x-webhooks'].signature}</code></p>
-          <div className="table-wrap">
+          <div className="table-wrap stacked">
             <table>
               <tbody>
                 {Object.entries(S['x-webhooks'].events).map(([name, text]) => (

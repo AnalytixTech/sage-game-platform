@@ -86,11 +86,11 @@ function renderMarkdown(md: string, ctx: RenderCtx): string {
         return `<a href="${escape(portalHref(to))}" data-internal="${escape(to)}">${inner}</a>`;
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
-        // Default table markup, wrapped so wide tables scroll on phones.
-        const cell = (c: Tokens.TableCell, tag: 'th' | 'td') => `<${tag}>${(this.parser as { parseInline(t: Tokens.Generic[]): string }).parseInline(c.tokens)}</${tag}>`;
+        // Each cell carries its column's name, so phones can stack a row into a card instead of scrolling.
+        const cell = (c: Tokens.TableCell, tag: 'th' | 'td', name = '') => `<${tag}${name ? ` data-label="${escape(name)}"` : ''}>${(this.parser as { parseInline(t: Tokens.Generic[]): string }).parseInline(c.tokens)}</${tag}>`;
         const head = `<tr>${token.header.map((c) => cell(c, 'th')).join('')}</tr>`;
-        const body = token.rows.map((r) => `<tr>${r.map((c) => cell(c, 'td')).join('')}</tr>`).join('');
-        return `<div class="table-wrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+        const body = token.rows.map((r) => `<tr>${r.map((c, i) => cell(c, 'td', token.header[i]?.text.replace(/[`*]/g, ''))).join('')}</tr>`).join('');
+        return `<div class="table-wrap stacked"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
       },
       html() {
         return ''; // raw HTML in the docs (markers) is handled by segment()

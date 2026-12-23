@@ -38,7 +38,10 @@ const PATHS: Record<string, string> = {
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   team: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20a7 7 0 0114 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 014 6',
   phone: 'M7 2h10v20H7zM11 18h2',
+  tablet: 'M5 2h14v20H5zM11 18.5h2',
   monitor: 'M2 4h20v13H2zM8 21h8M12 17v4',
+  rotate: 'M3 9h12v12H3zM15 3a6 6 0 016 6v3M18.5 9.5L21 12l2-2.5',
+  expand: 'M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6',
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
 };
@@ -193,6 +196,36 @@ export function Modal({
         {children}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- controls
+
+/** One choice out of a few, side by side. */
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string, IconName?])[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="segmented">
+      {options.map(([v, text, icon]) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+          {icon && <Icon name={icon} size={15} />}
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** An on/off setting with its explanation. */
+export function Switch({ checked, onChange, label, children }: { checked: boolean; onChange: (on: boolean) => void; label: string; children?: ReactNode }) {
+  return (
+    <label className="switch">
+      <span className="switch-text">
+        <span>{label}</span>
+        {children && <span className="hint">{children}</span>}
+      </span>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
+      <i aria-hidden />
+    </label>
   );
 }
 
