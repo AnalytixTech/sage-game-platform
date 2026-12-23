@@ -75,6 +75,11 @@ export function createApp(ctx: AppContext, options: AppOptions = {}) {
   );
   app.use(requestLog(ctx.logger.child({ component: 'http' })));
   app.use(express.json({ limit: '256kb' }));
+  // Express 5 leaves the body undefined when none was sent; the routes expect an object.
+  app.use((req, _res, next) => {
+    req.body ??= {};
+    next();
+  });
 
   // Health: the database answers and every migration is applied.
   app.get(

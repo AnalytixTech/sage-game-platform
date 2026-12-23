@@ -228,7 +228,7 @@ export function Confetti({ fire, count = 42, colors }: { fire: unknown; count?: 
 export function useLand<T extends HTMLElement>(
   present: boolean | string | number,
   opts: { from?: 'above' | 'below' | 'none'; delay?: number; slide?: { dx: number; dy: number; key: number } | null } = {}
-): React.RefObject<T> {
+): React.RefObject<T | null> {
   const motion = useMotion();
   const ref = useRef<T>(null);
   const was = useRef(present);
@@ -271,7 +271,7 @@ export function useLand<T extends HTMLElement>(
  * A small bump when `value` goes up (seeds dropping into a pit), after `delay` ms so a whole
  * sowing move ripples from pit to pit.
  */
-export function useBump<T extends HTMLElement>(value: number, delay = 0): React.RefObject<T> {
+export function useBump<T extends HTMLElement>(value: number, delay = 0): React.RefObject<T | null> {
   const motion = useMotion();
   const ref = useRef<T>(null);
   const prev = useRef(value);

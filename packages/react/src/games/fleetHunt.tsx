@@ -170,7 +170,7 @@ interface SeaProps {
   open: (cell: number) => boolean;
   onTap: (cell: number) => void;
   onHover?: (cell: number) => void;
-  boardRef?: React.RefObject<HTMLDivElement>;
+  boardRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /** A 10 by 10 sea with its column letters and row numbers. */
@@ -480,7 +480,7 @@ export function FleetHuntView({ state: real, dispatch, theme, labels, paused, en
     </div>
   ) : null;
 
-  const own = (w: number, ref?: React.RefObject<HTMLDivElement>) => (
+  const own = (w: number, ref?: React.RefObject<HTMLDivElement | null>) => (
     <Shake trigger={lost ? seq : null}>
       <Sea
         testId="fleet-own-sea"

@@ -140,7 +140,7 @@ function cellFromPointer(e: PointerEvent<HTMLElement>, n: number, gapPx = 0): { 
 }
 
 /** Rendered width of an element, kept up to date. */
-function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
+function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {

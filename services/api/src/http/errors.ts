@@ -13,11 +13,14 @@ export class HttpError extends Error {
   }
 }
 
+/** Express types a param as a list too, for wildcard routes; ours are all plain `:name` params. */
+type RouteRequest = Request<Record<string, string>>;
+
 /** Wrap an async route so rejected promises reach the error middleware. */
 export const asyncHandler =
-  (fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler =>
+  (fn: (req: RouteRequest, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler =>
   (req, res, next) => {
-    fn(req, res, next).catch(next);
+    fn(req as RouteRequest, res, next).catch(next);
   };
 
 /** Parse a request part with a zod schema, answering 400 with the issues on failure. */

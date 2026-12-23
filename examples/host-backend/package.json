@@ -8,6 +8,6 @@
     "start": "ts-node server.ts"
   },
   "dependencies": {
-    "express": "^4.22.3"
+    "express": "^5.2.0"
   }
 }
