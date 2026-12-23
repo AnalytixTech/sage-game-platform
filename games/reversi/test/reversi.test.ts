@@ -190,7 +190,8 @@ describe('reversi: computer strength and speed', () => {
     }
     // A reply can hold two computer moves when you have to pass.
     expect(slowest).toBeLessThan(250);
-  });
+    // Fifteen full games: about 80 s in all on a busy laptop. The limit above is the one that matters.
+  }, 180_000);
 
   it('a single hard move is quick, plain or anti', () => {
     for (const anti of [false, true]) {
