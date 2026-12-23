@@ -2,7 +2,7 @@ import { FormEvent, lazy, ReactNode, Suspense, useCallback, useEffect, useState 
 import { api, ApiKey, AppSummary, Game, json, listGames, PortalConfig, RecentResult, UsageDay, UsageReport, WebhookInfo } from '../api';
 import { Link, navigate } from '../router';
 import { gameName } from '../games';
-import { CopyButton, EmptyState, GameTile, Icon, IconName, Modal, Skeleton, Sparkline, useToast } from '../ui';
+import { CopyButton, EmptyState, GameTile, Icon, IconName, Modal, Skeleton, Sparkline, Switch, useToast } from '../ui';
 import { GamePicker } from './Apps';
 import { QuizBanksTab } from './QuizBanks';
 import { TeamTab } from './Team';
@@ -75,7 +75,7 @@ export function AppDetailPage({ appId, section, config, email }: { appId: string
       {current[0] === 'overview' && <OverviewTab app={app} config={config} />}
       {current[0] === 'keys' && <KeysTab app={app} onChange={reload} />}
       {current[0] === 'games' && <GamesTab app={app} onChange={reload} />}
-      {current[0] === 'webhook' && <WebhookTab appId={appId} />}
+      {current[0] === 'webhook' && <WebhookTab app={app} onChange={reload} />}
       {current[0] === 'quiz' && (
         <>
           <Help doc="quiz-banks">Your own question sets for Quiz Master, used with <code>config.bankId</code>.</Help>
@@ -375,7 +375,71 @@ function GamesTab({ app, onChange }: { app: AppSummary; onChange: () => void }) 
 
 // ---------------------------------------------------------------- webhook
 
-function WebhookTab({ appId }: { appId: string }) {
+/** Events an app chooses to receive, so a receiver written before them never gets one it doesn't know. */
+const EXTRA_EVENTS: [id: string, label: string, hint: string][] = [
+  ['match.turn', "It's a player's turn", 'In Play a friend, with who moves next and their deadline. Use it to send a notification.'],
+  ['match.created', 'A rematch was made', 'By a player, or after a drawn knockout game, with the match it follows.'],
+  ['match.cancelled', 'A lobby ran out', "Not enough players were ready in time."],
+  ['match.aborted', 'A match was cut off', 'For example by a server restart. It has no result.'],
+];
+const REMINDERS: [minutes: number, label: string][] = [[5, '5 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [720, '12 hours']];
+
+function WebhookEvents({ app, onChange }: { app: AppSummary; onChange: () => Promise<unknown> }) {
+  const [events, setEvents] = useState(app.webhookEvents ?? []);
+  const [reminder, setReminder] = useState<number | null>(app.turnReminderMinutes ?? null);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const same = [...events].sort().join() === [...(app.webhookEvents ?? [])].sort().join() && reminder === (app.turnReminderMinutes ?? null);
+  const choices = reminder === null || REMINDERS.some(([m]) => m === reminder) ? REMINDERS : [...REMINDERS, [reminder, `${reminder} minutes`] as [number, string]];
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api(`/apps/${app.id}`, { method: 'PATCH', body: json({ webhookEvents: events, turnReminderMinutes: reminder }) });
+      await onChange();
+      toast('Events saved');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not save', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <form className="card stack" onSubmit={save}>
+      <div>
+        <h2>More events</h2>
+        <p className="muted small" style={{ margin: '4px 0 0' }}>
+          Results, finished battles and tournaments are always sent. Turn on any of these once your server handles them.
+        </p>
+      </div>
+      <div className="setting-list">
+        {EXTRA_EVENTS.map(([id, label, hint]) => (
+          <Switch key={id} label={label} checked={events.includes(id)} onChange={(on) => setEvents((all) => (on ? [...all, id] : all.filter((x) => x !== id)))}>
+            {hint} <code>{id}</code>
+          </Switch>
+        ))}
+      </div>
+      <label>
+        Remind players before time runs out
+        <select value={reminder ?? ''} disabled={!events.includes('match.turn')} onChange={(e) => setReminder(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">No reminder</option>
+          {choices.map(([minutes, text]) => (
+            <option key={minutes} value={minutes}>{text} before</option>
+          ))}
+        </select>
+        <span className="hint">
+          {events.includes('match.turn') ? 'Sends the turn event again, once per move, if the player still has not moved.' : "Turn on “It's a player's turn” to use reminders."}
+        </span>
+      </label>
+      <div className="form-foot">
+        <button className="primary" disabled={same || saving}>Save events</button>
+      </div>
+    </form>
+  );
+}
+
+function WebhookTab({ app, onChange }: { app: AppSummary; onChange: () => Promise<unknown> }) {
+  const appId = app.id;
   const [info, setInfo] = useState<WebhookInfo | null>(null);
   const [url, setUrl] = useState('');
   const [showSecret, setShowSecret] = useState(false);
@@ -417,7 +481,7 @@ function WebhookTab({ appId }: { appId: string }) {
   return (
     <div className="stack">
       <Help doc="webhooks">
-        We POST <code>session.completed</code> and <code>match.finished</code> events here, signed with a <code>Sage-Signature</code> header.
+        We POST results, finished battles and tournaments here, signed with a <code>Sage-Signature</code> header.
       </Help>
       <form className="card stack" onSubmit={save}>
         <div className="card-head">
@@ -432,6 +496,8 @@ function WebhookTab({ appId }: { appId: string }) {
           <button className="primary">Save</button>
         </div>
       </form>
+
+      {info.url && <WebhookEvents key={`${app.webhookEvents}-${app.turnReminderMinutes}`} app={app} onChange={onChange} />}
 
       {info.secret && (
         <div className="card stack">
@@ -463,7 +529,7 @@ function WebhookTab({ appId }: { appId: string }) {
                   <td data-label="Status"><span className={`badge ${d.status}`}>{d.status}</span></td>
                   <td data-label="Attempts">{d.attempts}</td>
                   <td data-label="Created" className="small">{fmt(d.createdAt)}</td>
-                  <td data-label="Last error" className="muted small">{d.lastError ?? '-'}</td>
+                  <td data-label="Last error" className="muted small clip" title={d.lastError ?? undefined}>{d.lastError ?? '-'}</td>
                 </tr>
               ))}
             </tbody>
@@ -738,10 +804,8 @@ function CasualScoresForm({ app, onChange }: { app: AppSummary; onChange: () => 
         too, and come off again if you turn this off. Practice, challenge, test and flagged games never count. For these games,
         practice games played before this setting existed can't be told apart, so those appear as well.
       </p>
-      <div className="row wrap">
-        <label className="grow" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8 }}>
-          <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} style={{ width: 'auto' }} /> Show casual scores on leaderboards
-        </label>
+      <Switch label="Show casual scores on leaderboards" checked={on} onChange={setOn} />
+      <div className="form-foot">
         <button className="primary" disabled={on === app.casualBoards}>Save</button>
       </div>
     </form>

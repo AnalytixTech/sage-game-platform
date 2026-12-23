@@ -14,6 +14,10 @@ export interface AppSummary {
   role: 'owner' | 'admin';
   gameIds: string[];
   webhookUrl: string | null;
+  /** The extra webhook events this app has turned on. */
+  webhookEvents: string[];
+  /** Send match.turn again this many minutes before a player runs out of time; null for never. */
+  turnReminderMinutes: number | null;
   /** The app's time zone (IANA name): daily, weekly and monthly boards start at its midnight. */
   timeZone: string;
   /** Challenge a friend: the app's own web address, with {challengeId} where the id goes. */
