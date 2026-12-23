@@ -107,7 +107,8 @@ Event detectors for `useGameEvents`: `quizEvents`, `memoryEvents`, `sudokuEvents
 | `mergeTheme(theme, overrides)` | Deep merge; derived tokens follow their colours |
 | `resolveTheme(partial, fallback)` | Fill the missing tokens of a partial theme |
 | `gameAccent(theme, gameId)`, `gameGlyph(gameId)` | A game's accent colour and emoji |
-| `contrast`, `mix`, `alpha`, `ensureContrast`, `readableOn` | Colour helpers |
+| `contrast`, `mix`, `alpha`, `ensureContrast`, `readableOn` | Colour helpers for hex, `rgb()` and `rgba()`; they never throw |
+| `parseColor(value)`, `isColor(value)` | Read a colour as `{ r, g, b, a }` (null if it can't be read), or check it can be |
 
 See the [design guide](DESIGN_GUIDE.md) for every token.
 

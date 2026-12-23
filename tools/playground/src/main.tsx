@@ -8,6 +8,8 @@
  *   &preset=arcade|darkNavy|light|minimal       a preset (default arcade; &theme=light still works)
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
  *   &motion=off                                 reduced motion
+ *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
+ *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
@@ -20,6 +22,9 @@ import {
   arcadeTheme,
   ayo,
   createTheme,
+  defaultLabels,
+  GamePlugin,
+  mergeTheme,
   draughts,
   PresetName,
   presets,
@@ -42,13 +47,18 @@ import {
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
+import { statesDuringPlay } from '../../../test/support/autoplay';
 
 const params = new URLSearchParams(window.location.search);
 const brand = params.get('brand');
 const presetName = (params.get('preset') ?? (params.get('theme') === 'light' ? 'light' : 'arcade')) as PresetName;
-const theme = brand
+const baseTheme = brand
   ? createTheme({ brand: `#${brand.replace(/^#/, '')}`, mode: params.get('mode') === 'light' ? 'light' : 'dark' })
   : presets[presetName] ?? arcadeTheme;
+const theme =
+  params.get('colors') === 'rgba'
+    ? mergeTheme(baseTheme, { colors: { textMuted: 'rgba(255, 255, 255, 0.6)', border: 'rgba(255, 255, 255, 0.12)', surface: 'rgba(30, 36, 66, 0.92)', primary: 'rgb(124, 92, 255)' } })
+    : baseTheme;
 const reduceMotion = params.get('motion') === 'off' ? true : undefined;
 const view = params.get('view') ?? 'memory';
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
@@ -232,7 +242,59 @@ function BattleApp() {
   );
 }
 
+/** Notes a crash (for robust.mjs) and carries on with the next game. */
+class NoteCrash extends React.Component<{ name: string; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    ((window as unknown as { crashes?: string[] }).crashes ??= []).push(`${this.props.name}: ${error.message}`);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** ?view=auto: every game plays its first moves at full size, one after another. */
+function AutoPlay({ games }: { games: GamePlugin[] }) {
+  const [at, setAt] = useState({ game: 0, step: 0 });
+  const plugin = games[at.game];
+  const states = React.useMemo(() => (plugin ? statesDuringPlay(plugin.rules, 'views', {}, 12) : []), [plugin]);
+  useEffect(() => {
+    if (!plugin) return;
+    const id = setTimeout(() => setAt(at.step < states.length ? { ...at, step: at.step + 1 } : { game: at.game + 1, step: 0 }), 40);
+    return () => clearTimeout(id);
+  }, [at, plugin, states]);
+  if (!plugin) return <p data-testid="auto-done">{games.length} games played</p>;
+  // One step past the last state shows the finished board.
+  const ended = at.step >= states.length;
+  return (
+    <NoteCrash key={plugin.rules.gameId} name={plugin.rules.gameId}>
+      <plugin.View state={states[Math.min(at.step, states.length - 1)]} dispatch={() => undefined} elapsedMs={at.step * 3000} paused={false} ended={ended} theme={theme} labels={defaultLabels} />
+    </NoteCrash>
+  );
+}
+
+function AutoApp() {
+  const column = { width: 390, margin: '0 auto', padding: 16, boxSizing: 'border-box', background: theme.colors.background } as const;
+  return (
+    <div className="sg-root" style={column}>
+      {web ? (
+        <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+          <AutoPlay games={Web.allGames} />
+        </Web.SageGameProvider>
+      ) : (
+        <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+          <AutoPlay games={allGames} />
+        </SageGameProvider>
+      )}
+    </div>
+  );
+}
+
 function App() {
+  if (view === 'auto') return <AutoApp />;
   if (view === 'battle') return <BattleApp />;
   if (web) return <WebApp />;
   if (view === 'tournament') {

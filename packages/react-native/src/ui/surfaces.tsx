@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Platform, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { alpha, isHex, SageTheme, TypeToken, useSage, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, isColor, SageTheme, TypeToken, useSage, useSlotStyle } from '@sagegames/react-headless';
 
 /**
  * Shadows and gradients: React Native 0.76+ (and react-native-web) draw CSS-style `boxShadow`
@@ -11,7 +11,7 @@ const MODERN = Platform.OS === 'web' || !version || version.major > 0 || version
 
 type Level = 'none' | 'sm' | 'md' | 'lg';
 
-const rgba = (color: string, opacity: number) => (isHex(color) ? alpha(color, opacity) : color);
+const rgba = (color: string, opacity: number) => (isColor(color) ? alpha(color, opacity) : color);
 
 export function shadowStyle(theme: SageTheme, level: Level): ViewStyle {
   if (level === 'none') return {};
@@ -106,9 +106,9 @@ export function Chip({ label, tone = 'neutral', icon, color, style }: { label: s
           paddingVertical: 4,
           paddingHorizontal: 10,
           borderRadius: theme.radii.pill,
-          backgroundColor: rgba(isHex(fg) ? fg : c.primary, 0.14),
+          backgroundColor: rgba(isColor(fg) ? fg : c.primary, 0.14),
           borderWidth: 1,
-          borderColor: rgba(isHex(fg) ? fg : c.primary, 0.35),
+          borderColor: rgba(isColor(fg) ? fg : c.primary, 0.35),
         },
         slotStyle,
         style,

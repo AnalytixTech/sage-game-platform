@@ -62,6 +62,8 @@ Override any token with `themeOverrides` (a deep partial; arrays are replaced):
 
 Tokens that are derived from colours (the primary gradient, `primaryAlt`, the focus ring, raised surfaces, shadows) **follow the colours they come from**: overriding `colors.primary` above also updates `gradients.primary`, unless you override the gradient too.
 
+**Colour formats.** Tokens can be hex (`#rgb`, `#rrggbb`, `#rrggbbaa`), `rgb()` or `rgba()`; `brand` and `accent` in `createTheme` must be hex. Games fade and blend your colours, and a see-through one keeps its transparency when they do. A colour in any other format (a name such as `tomato`, `hsl()`, `PlatformColor`) never breaks a game: it's drawn as you gave it where it's used directly and as grey where it has to be blended, with one console warning in development. Keep `background` solid, since games choose dark or light details from it.
+
 | Group | Tokens |
 | --- | --- |
 | `colors` | `background`, `surface`, `surfaceAlt`, `surfaceRaised`, `border`, `text`, `textMuted`, `primary`, `primaryAlt`, `onPrimary`, `success`, `danger`, `warning`, `highlight`, `cellSelected`, `cellPeer`, `cellConflict`, `overlay`, `focus`, `gameAccents` (`quiz`, `memory`, `sudoku`, `wordSearch`, `wordRush`), `foundPalette` |
