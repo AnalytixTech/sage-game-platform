@@ -21,6 +21,7 @@ import {
   useFeedback,
   useSlot,
   useSlotStyle,
+  useGroundColor,
   useLauncher,
   UseLauncherOptions,
   useRuntimeSnapshot,
@@ -40,7 +41,7 @@ import {
   outcomeTitle,
 } from '@sagegames/react-headless';
 import { PracticeToggle } from './ui/ProgressViews';
-import { BoardDirection, directionStyle,
+import { directionStyle,
   Body,
   Button,
   Card,
@@ -62,6 +63,7 @@ import { RenderReview, ReviewView } from './ui/ReviewView';
 import { TileArt } from './ui/TileArt';
 import { HowToPlay } from './HowToPlay';
 import { CrashView } from './ui/CrashView';
+import { GameBoard, GameTable } from './ui/GameTable';
 
 export interface GameLauncherProps extends UseLauncherOptions {
   /** Called when the player taps Close (on the result or error screen). */
@@ -141,6 +143,8 @@ function Launcher(props: GameLauncherProps & CrashGuard) {
   const tracker = useMemo(createPlaybackTracker, []);
   const hold = useFinishHold(state.phase, state.runtime, tracker, useMotion().reduced);
   const view = hold ? 'playing' : launcher.view;
+  // Rich graphics: the screen around a game takes the colour of its ground.
+  const ground = useGroundColor(view === 'playing' || view === 'review' ? plugin?.rules.gameId : undefined);
 
   // Pause when the app goes to the background (games that allow pausing).
   useEffect(() => {
@@ -191,7 +195,11 @@ function Launcher(props: GameLauncherProps & CrashGuard) {
       }
       break;
     case 'playing':
-      body = state.runtime && plugin ? <PlayingView runtime={state.runtime} plugin={plugin} launcher={launcher} renderHeader={props.renderHeader} hideChrome={props.hideChrome} /> : null;
+      body = state.runtime && plugin ? (
+        <GameTable gameId={plugin.rules.gameId}>
+          <PlayingView runtime={state.runtime} plugin={plugin} launcher={launcher} renderHeader={props.renderHeader} hideChrome={props.hideChrome} />
+        </GameTable>
+      ) : null;
       break;
     case 'review':
       body =
@@ -252,7 +260,7 @@ function Launcher(props: GameLauncherProps & CrashGuard) {
 
   return (
     <ScrollView
-      style={[{ flex: 1, backgroundColor: c.background }, directionStyle(labels.direction), props.style]}
+      style={[{ flex: 1, backgroundColor: ground ?? c.background }, directionStyle(labels.direction), props.style]}
       contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl * 2, gap: theme.spacing.lg }}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={view !== 'playing' || plugin?.input !== 'drag'}
@@ -487,28 +495,29 @@ function LauncherReview({
   const boardStyle = useSlotStyle<StyleProp<ViewStyle>>('gameBoard');
   const snap = useRuntimeSnapshot(runtime);
   const { state, review } = launcher;
-  const View_ = plugin.View;
   const board = (
     <View style={boardStyle}>
-      <BoardDirection><View_ state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>
+      <GameBoard plugin={plugin} state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended />
     </View>
   );
   const status =
     state.phase === 'submitting' ? (state.attempt > 1 ? labels.retrying : labels.submitting) : state.phase === 'error' ? (state.error?.message ?? null) : null;
   return (
-    <ReviewView
-      board={board}
-      score={state.result?.score ?? snap.score}
-      elapsedMs={snap.elapsedMs}
-      reason={review.reason ?? 'completed'}
-      game={{ gameId: plugin.rules.gameId, state: snap.state }}
-      stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
-      status={status}
-      statusTone={state.phase === 'error' ? 'danger' : 'muted'}
-      verifying={review.verifying}
-      onContinue={review.continue}
-      render={render}
-    />
+    <GameTable gameId={plugin.rules.gameId}>
+      <ReviewView
+        board={board}
+        score={state.result?.score ?? snap.score}
+        elapsedMs={snap.elapsedMs}
+        reason={review.reason ?? 'completed'}
+        game={{ gameId: plugin.rules.gameId, state: snap.state }}
+        stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
+        status={status}
+        statusTone={state.phase === 'error' ? 'danger' : 'muted'}
+        verifying={review.verifying}
+        onContinue={review.continue}
+        render={render}
+      />
+    </GameTable>
   );
 }
 
@@ -533,7 +542,6 @@ function PlayingView({
   const dispatch = useRuntimeDispatch(runtime);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const c = theme.colors;
-  const View_ = plugin.View;
   const canPause = plugin.rules.limits.allowPause;
   const accent = gameAccent(theme, plugin.rules.gameId);
 
@@ -566,15 +574,14 @@ function PlayingView({
       {header}
 
       <View style={boardStyle}>
-        <BoardDirection><View_
+        <GameBoard
+          plugin={plugin}
           state={snap.state}
           dispatch={dispatch}
           elapsedMs={snap.elapsedMs}
           paused={snap.paused}
           ended={snap.ended}
-          theme={theme}
-          labels={labels}
-        /></BoardDirection>
+        />
         {(snap.paused || confirmQuit) && (
           <View
             style={{

@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, ayoBoardFrames, ayoStoreStatus, usePlayback } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoEvents, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, useGraphics, ayoBoardFrames, ayoStoreStatus, usePlayback } from '@sagegames/react-headless';
 import { Bump, FloatUp, gradientStyle, Pop, shadowStyle, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
 const AYO_ID = 'game_ayo_001';
@@ -101,6 +101,8 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 
 export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const motion = useMotion();
+  const graphics = useGraphics(AYO_ID);
+
   // Your sowing and the computer's reply, played back seed by seed.
   const pb = usePlayback(real, ayoBoardFrames, motion.reduced);
   const state = pb.state;
@@ -140,6 +142,8 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
         : labels.computerPlayed
       : labels.yourTurn);
 
+  const disabled = paused || ended || board.locked || pb.busy;
+
   const renderRow = (rowIdx: 0 | 1) => {
     const pits = AYO_ROWS[rowIdx];
     return (
@@ -160,7 +164,7 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
               playable={mine && board.playable.has(p)}
               lastBy={lastBy}
               focused={false}
-              disabled={paused || ended || board.locked || pb.busy}
+              disabled={disabled}
               onSow={board.sow}
             />
           );
@@ -182,7 +186,12 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     </Text>
   ) : null;
 
-  const boardEl = (
+  const boardEl = graphics ? (
+    <View onLayout={room.onBoardLayout}>
+      <graphics.art.Board state={state} model={board} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={room.height} wide={room.wide} disabled={disabled} />
+      <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={compact ? { bottom: 40 } : { top: '10%', right: pit }} />
+    </View>
+  ) : (
     <View
       testID="ayo-board"
       onLayout={room.onBoardLayout}

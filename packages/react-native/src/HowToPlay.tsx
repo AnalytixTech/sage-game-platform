@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { fmt, guideFor, GamePlugin, useLocalGame, useRuntimeDispatch, useSage } from '@sagegames/react-headless';
-import { BoardDirection, directionStyle, Body, Button, Chip, Heading, Surface, typeStyle } from './ui/primitives';
+import { directionStyle, Body, Button, Chip, Heading, Surface, typeStyle } from './ui/primitives';
+import { GameBoard, GameTable } from './ui/GameTable';
 
 /**
  * How to play: short steps above a practice board the player can try moves on. The practice game
@@ -16,7 +17,6 @@ export function HowToPlay({ plugin, config, onDone }: { plugin: GamePlugin; conf
   const { runtime, snapshot } = useLocalGame(plugin.rules, `guide|${plugin.rules.gameId}`, practiceConfig);
   const dispatch = useRuntimeDispatch(runtime);
   if (!guide) return null;
-  const GameView = plugin.View;
   const last = step === guide.steps.length - 1;
   const current = guide.steps[step];
   return (
@@ -49,7 +49,9 @@ export function HowToPlay({ plugin, config, onDone }: { plugin: GamePlugin; conf
       </Surface>
       <View style={{ gap: theme.spacing.sm }}>
         <Chip label={labels.guidePracticeBoard} tone="neutral" />
-        <BoardDirection><GameView state={snapshot.state} dispatch={dispatch} elapsedMs={snapshot.elapsedMs} paused={snapshot.paused} ended={snapshot.ended} theme={theme} labels={labels} /></BoardDirection>
+        <GameTable gameId={plugin.rules.gameId}>
+          <GameBoard plugin={plugin} state={snapshot.state} dispatch={dispatch} elapsedMs={snapshot.elapsedMs} paused={snapshot.paused} ended={snapshot.ended} />
+        </GameTable>
       </View>
     </View>
   );

@@ -3,8 +3,9 @@ import { Pressable, ScrollView, StyleProp, Text, View, ViewStyle } from 'react-n
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
 import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, playerName, SageLabels, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
-import { BoardDirection, directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
+import { directionStyle, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, typeStyle } from './ui/primitives';
 import { CrashView } from './ui/CrashView';
+import { GameBoard, GameTable } from './ui/GameTable';
 
 export interface TurnGameProps {
   /** Your seat (POST /v2/matches/:id/tokens on your backend)… */
@@ -235,8 +236,11 @@ function Board({ runtime, plugin, labels, over }: { runtime: RemoteRuntime; plug
   const { theme } = useSage();
   const snap = useRuntimeSnapshot(runtime);
   const dispatch = useRuntimeDispatch(runtime);
-  const GameView = plugin.View;
-  return <BoardDirection><GameView state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} theme={theme} labels={labels} /></BoardDirection>;
+  return (
+    <GameTable gameId={plugin.rules.gameId}>
+      <GameBoard plugin={plugin} state={snap.state} dispatch={dispatch} elapsedMs={snap.elapsedMs} paused={false} ended={over} labels={labels} />
+    </GameTable>
+  );
 }
 
 function Reactions({ reactions }: { reactions: { emoji: string; at: number; name: string | null }[] }) {
