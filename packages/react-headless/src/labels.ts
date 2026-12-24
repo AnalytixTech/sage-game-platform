@@ -1,10 +1,11 @@
 /**
  * Every user-facing string, so hosts can translate or reword them. A label can hold values in
  * braces, {n}, and plural forms for counts, {n, plural, one {# seed} other {# seeds}}, with the
- * forms of the labels' `locale` (Intl.PluralRules: zero, one, two, few, many, other). Fill them
+ * forms of the labels' `locale` (zero, one, two, few, many, other; see plural.ts). Fill them
  * with fmt(labels, labels.key, { n: 3 }).
  */
 import type { GameGuide } from './guides';
+import { pluralForm } from './plural';
 
 export const defaultLabels = {
   /** The language of these labels (BCP 47), for plural forms and number formats. */
@@ -328,21 +329,6 @@ export const defaultLabels = {
 };
 
 export type SageLabels = typeof defaultLabels;
-
-const pluralRules = new Map<string, Intl.PluralRules>();
-
-function pluralForm(locale: string, n: number): string {
-  let rules = pluralRules.get(locale);
-  if (!rules) {
-    try {
-      rules = new Intl.PluralRules(locale);
-    } catch {
-      rules = new Intl.PluralRules('en');
-    }
-    pluralRules.set(locale, rules);
-  }
-  return rules.select(n);
-}
 
 /**
  * Fill a label's values. `{name}` takes the value; `{n, plural, one {# seed} other {# seeds}}`
