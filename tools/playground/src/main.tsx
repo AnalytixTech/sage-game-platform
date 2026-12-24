@@ -9,6 +9,8 @@
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
  *   &motion=off                                 reduced motion
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
+ *   &auto=1                                     launcher and battle: window.autoplay[seat]() plays that seat's next move
+ *   ?view=battle&close=<1|own>                  Play a friend with onClose (own: the host draws its own button); &watch=1 adds a watcher
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
  *   ?view=launcher&board=<casual|hidden|practice|fails|ties|outside> the leaderboard on the result screen, by kind (see mockBoard)
@@ -52,7 +54,7 @@ import {
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
 import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
-import { statesDuringPlay } from '../../../test/support/autoplay';
+import { nextMove, statesDuringPlay } from '../../../test/support/autoplay';
 
 const params = new URLSearchParams(window.location.search);
 const brand = params.get('brand');
@@ -117,8 +119,40 @@ const maybeBroken = (games: GamePlugin[]): GamePlugin[] =>
           return <g.View {...props} />;
         },
       }));
-const launcherGames = maybeBroken(allGames);
-const webLauncherGames = maybeBroken(Web.allGames);
+
+(window as unknown as { gameIds: string[] }).gameIds = allGames.map((g) => g.rules.gameId);
+(window as unknown as { friendGames: string[] }).friendGames = allGames.filter((g) => g.rules.versus).map((g) => g.rules.gameId);
+
+/** ?auto=1: window.autoplay[seat]() plays the next move there, through the screen's own dispatch. */
+const autoplayers: Record<number, () => boolean> = {};
+(window as unknown as { autoplay: typeof autoplayers }).autoplay = autoplayers;
+const SeatContext = React.createContext(0);
+const autoplayed = (games: GamePlugin[]): GamePlugin[] =>
+  params.get('auto') !== '1'
+    ? games
+    : games.map((g) => {
+        const View: GamePlugin['View'] = (props) => {
+          const seat = React.useContext(SeatContext);
+          const n = React.useRef(0);
+          autoplayers[seat] = () => {
+            // Hangman between friends starts with a word to guess.
+            const setting = (props.state as { versus?: { phase: string } }).versus?.phase === 'set';
+            let move: readonly [string, unknown?] | null;
+            try {
+              move = setting ? ['SET_WORD', { word: 'mango' }] : nextMove(g.rules, props.state, n.current++, props.elapsedMs);
+            } catch {
+              // Trying a card out needs the hands this seat can't see (Naija Whot): go to market.
+              move = ['DRAW', {}];
+            }
+            if (move) (props.dispatch as (type: string, payload?: unknown) => void)(move[0], move[1]);
+            return !!move;
+          };
+          return <g.View {...props} />;
+        };
+        return { ...g, View };
+      });
+const launcherGames = autoplayed(maybeBroken(allGames));
+const webLauncherGames = autoplayed(maybeBroken(Web.allGames));
 /** The host app's own header, which has to outlive a crashed game. */
 function HostHeader() {
   const [taps, setTaps] = useState(0);
@@ -211,6 +245,7 @@ function mockFetch(gameId: string): typeof fetch {
         rejectCode: null,
         ...ranking,
         completedAt: new Date().toISOString(),
+        progress: { streak: 1, bestStreak: 4, xp: 130, xpGained: 30, level: 2, levelUp: false, xpToNextLevel: 70, personalBest: true, achievements: [{ id: 'first_game', gameId, name: 'First game', description: 'Finish a game' }] },
       };
       return json(result);
     }
@@ -295,13 +330,14 @@ function WebApp() {
  * Add &sdk=web for the web launcher, &game=<gameId>, &players=<n>, &kind=turns for Play a friend.
  */
 function BattleApp() {
-  const [battle, setBattle] = useState<{ seats: { matchId: string; playerToken: string }[]; names: string[] } | null>(null);
+  const [battle, setBattle] = useState<{ seats: { matchId: string; playerToken: string }[]; names: string[]; watchToken?: string } | null>(null);
+  const [closed, setClosed] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     fetch('http://127.0.0.1:4100/dev/battle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2), kind: params.get('kind') ?? undefined }),
+      body: JSON.stringify({ gameId: params.get('game') ?? 'game_memory_001', players: Number(params.get('players') ?? 2), kind: params.get('kind') ?? undefined, watch: params.get('watch') === '1' }),
     })
       .then((r) => r.json())
       .then(setBattle)
@@ -313,19 +349,31 @@ function BattleApp() {
   const turns = params.get('kind') === 'turns';
   return (
     <div style={{ display: 'flex', gap: 2, background: '#333', minHeight: '100vh' }}>
-      {battle.seats.map((seat, i) => (
-        <div key={seat.playerToken} data-testid={`player-${i}`} style={{ flex: 1, minWidth: 0, height: '100vh', display: 'flex', flexDirection: 'column' }}>
-          {web ? (
-            <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              {turns ? <Web.TurnGame seat={seat} onCrash={onCrash} /> : <Web.MatchLauncher seat={seat} onCrash={onCrash} style={{ minHeight: '100vh' }} />}
-            </Web.SageGameProvider>
-          ) : (
-            <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
-              {turns ? <TurnGame seat={seat} onCrash={onCrash} /> : <MatchLauncher seat={seat} onCrash={onCrash} />}
-            </SageGameProvider>
-          )}
-        </div>
-      ))}
+      {[...battle.seats, ...(battle.watchToken ? [null] : [])].map((seat, i) => {
+        // The last column, with no seat, is somebody watching.
+        const who = {
+          ...(seat ? { seat } : { watchToken: battle.watchToken }),
+          onCrash,
+          ...(params.get('close') ? { onClose: () => setClosed((c) => [...c, i]), closeButton: params.get('close') !== 'own' } : {}),
+        };
+        return (
+          <div key={seat?.playerToken ?? 'watcher'} data-testid={`player-${i}`} style={{ flex: 1, minWidth: 0, height: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <SeatContext.Provider value={i}>
+              {closed.includes(i) ? (
+                <button data-testid={`reopen-${i}`} onClick={() => setClosed((c) => c.filter((x) => x !== i))}>Open the game again</button>
+              ) : web ? (
+                <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+                  {turns ? <Web.TurnGame {...who} /> : <Web.MatchLauncher seat={seat!} onCrash={onCrash} style={{ minHeight: '100vh' }} />}
+                </Web.SageGameProvider>
+              ) : (
+                <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+                  {turns ? <TurnGame {...who} /> : <MatchLauncher seat={seat!} onCrash={onCrash} />}
+                </SageGameProvider>
+              )}
+            </SeatContext.Provider>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -14,7 +14,7 @@
     "start": "node services/api/dist/server.js",
     "test:flow": "node tools/e2e/full-flow.mjs",
     "playground": "vite --config tools/playground/vite.config.ts",
-    "test:ui": "node tools/playground/play.mjs .ui-shots/native && node tools/playground/play.mjs .ui-shots/web sdk=web && node tools/playground/robust.mjs .ui-shots/robust && node tools/playground/robust.mjs .ui-shots/robust-web sdk=web",
+    "test:ui": "node tools/playground/games.mjs && node tools/playground/games.mjs sdk=web && node tools/playground/play.mjs .ui-shots/native && node tools/playground/play.mjs .ui-shots/web sdk=web && node tools/playground/robust.mjs .ui-shots/robust && node tools/playground/robust.mjs .ui-shots/robust-web sdk=web",
     "battle-server": "node tools/playground/battle-server.mjs",
     "test:battle": "node tools/playground/battle.mjs .ui-shots/battle && node tools/playground/battle.mjs .ui-shots/battle-web sdk=web",
     "typecheck:examples": "tsc -p tools/playground/tsconfig.examples.json",
