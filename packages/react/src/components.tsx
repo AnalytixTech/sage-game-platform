@@ -593,6 +593,7 @@ function PlayingView({
         />
         {(snap.paused || confirmQuit) && (
           <div
+            data-testid="sage-cover"
             style={{
               position: 'absolute',
               inset: -theme.spacing.sm,

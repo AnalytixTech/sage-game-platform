@@ -5,13 +5,21 @@ import { BoardDirection } from './primitives';
 
 type BoardProps = Omit<GameViewProps<unknown>, 'theme' | 'labels'> & { plugin: GamePlugin; labels?: GameViewProps<unknown>['labels'] };
 
-/** A game's own view, in the theme and direction of the screen it is on. */
+/**
+ * A game's own view, in the theme and direction of the screen it is on.
+ *
+ * On a phone, the z-indexes of pieces reach past a plain View, and Android's elevation past its
+ * siblings, so pieces could cover a popup over the board and take its taps. With a zIndex of its
+ * own the board keeps both to itself.
+ */
 export function GameBoard({ plugin, labels, ...view }: BoardProps) {
   const sage = useSage();
   const Game = plugin.View;
   return (
     <BoardDirection>
-      <Game {...view} theme={sage.theme} labels={labels ?? sage.labels} />
+      <View collapsable={false} style={{ zIndex: 0, alignSelf: 'stretch' }}>
+        <Game {...view} theme={sage.theme} labels={labels ?? sage.labels} />
+      </View>
     </BoardDirection>
   );
 }

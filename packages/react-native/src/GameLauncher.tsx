@@ -573,7 +573,7 @@ function PlayingView({
     <View style={{ gap: theme.spacing.lg }}>
       {header}
 
-      <View style={boardStyle}>
+      <View style={[{ zIndex: 0 }, boardStyle]}>
         <GameBoard
           plugin={plugin}
           state={snap.state}
@@ -584,8 +584,10 @@ function PlayingView({
         />
         {(snap.paused || confirmQuit) && (
           <View
+            testID="sage-cover"
             style={{
               position: 'absolute',
+              zIndex: 1,
               top: -theme.spacing.sm,
               left: -theme.spacing.sm,
               right: -theme.spacing.sm,
