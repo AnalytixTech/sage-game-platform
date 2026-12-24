@@ -92,7 +92,7 @@ export async function createTurnMatch(
   ctx: AppContext,
   host: HostAuth,
   input: CreateTurnMatchInput,
-  extra: { rematchOf?: string; tournamentId?: string } = {},
+  extra: { rematchOf?: string; requestedBy?: string; tournamentId?: string } = {},
   q: Db = ctx.db
 ): Promise<TurnMatchRow> {
   if (input.players.length !== 2) throw new HttpError(400, 'Play a friend needs exactly two players', 'two_players_needed');
@@ -144,7 +144,7 @@ export async function createTurnMatch(
     // joined_at keeps the seat order (seat 1 a millisecond after seat 0).
     for (const [i, player] of input.players.entries()) await addSeat(t, match, player, expiresAt, now, new Date(now.getTime() + i));
     const event = { ...match, kind: 'turns' as const, rematch_of: extra.rematchOf ?? null, tournament_id: extra.tournamentId ?? null };
-    if (extra.rematchOf) await matchCreated(t, event, { turnTimeoutSec }, now);
+    if (extra.rematchOf) await matchCreated(t, event, { requestedBy: extra.requestedBy ?? null, turnTimeoutSec }, now);
     await matchTurn(t, event, { seat: versusInit(rules, match.seed, match.resolved_config).turn, seq: 0, deadline }, now);
   };
   // Rematches and tournament games repeat names stored earlier, which may be out of date by now.
@@ -531,7 +531,7 @@ export async function rematchTurn(ctx: AppContext, session: SessionRow, matchId:
         turnTimeoutSec: t.match.turn_timeout_sec ?? undefined,
         allowSpectators: !!t.match.allow_spectators,
       },
-      { rematchOf: matchId },
+      { rematchOf: matchId, requestedBy: session.external_user_id },
       q
     );
     return { rematchId: made.id, created: true };

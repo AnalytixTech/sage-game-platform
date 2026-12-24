@@ -45,8 +45,11 @@ async function matchData(q: Db, match: EventMatch) {
   };
 }
 
-/** A rematch was made by one of the players, so the host has not seen this match before. */
-export async function matchCreated(q: Db, match: EventMatch, extra: { turnTimeoutSec: number | null }, now: Date): Promise<void> {
+/**
+ * A rematch was made, so the host has not seen this match before. `requestedBy` is the player who
+ * asked for it, or null when a tournament plays a drawn knockout game again.
+ */
+export async function matchCreated(q: Db, match: EventMatch, extra: { requestedBy: string | null; turnTimeoutSec: number | null }, now: Date): Promise<void> {
   if (match.is_test) return;
   const { players, ...data } = await matchData(q, match);
   const seats = players.map(({ status: _status, ...p }, seat) => ({ ...p, seat }));

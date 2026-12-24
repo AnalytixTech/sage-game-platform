@@ -323,6 +323,8 @@ export interface MatchCreatedData {
   contextId: string | null;
   tournamentId: string | null;
   rematchOf: string | null;
+  /** externalUserId of the player who asked for the rematch; null when a drawn knockout game is played again, as nobody asked (2.7.1). */
+  requestedBy: string | null;
   /** In seat order: the first moves first. */
   players: (WebhookPlayer & { seat: number })[];
   turnTimeoutSec: number | null;

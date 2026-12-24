@@ -13,8 +13,10 @@ All public packages share one version. Platform (server) releases are listed wit
 - **Leaving a Play a friend game:** when you pass `onClose`, `TurnGame` now shows Close throughout the game, for players and watchers. Before, it only showed once the game was over. Closing doesn't resign, and the player can come back. If your screen has its own close button, pass `closeButton={false}`.
 - **The resign question** now offers "Keep playing" instead of a second "Close" (new label `keepPlaying`; `turnSaved` is the new line beside Close).
 - **Waiting for the other player:** the line under the board no longer says "Your turn" while you wait. All 27 two-player games now say whose move it is, for watchers too.
+- **Web: ending or pausing Mahjong Solitaire.** The tiles covered the "End game?" and pause messages, so their buttons couldn't be clicked. The message now always sits on top, in every game.
+- **Who asked for a rematch:** the `match.created` webhook now has `requestedBy`, the `externalUserId` of the player who asked, so you can write "Ada wants a rematch". It's `null` when a drawn knockout game is played again, because nobody asked. This one is on the server, so it works with any SDK version.
 
-No server changes: nothing to migrate, and saved games and webhooks are untouched.
+Nothing to migrate. Saved games carry on, and webhook receivers keep working as they are.
 
 ## 2.7.0
 

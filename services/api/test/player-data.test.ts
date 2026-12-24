@@ -159,9 +159,9 @@ describe('player data', () => {
   });
 
   it('only replaces fields that hold a player id', () => {
-    const data = { gameId: 'x', status: 'x', players: ['x', { externalUserId: 'x', displayName: 'X' }, 'y'], result: { vs: 'x', outcome: 'x' }, winner: 'x' };
+    const data = { gameId: 'x', status: 'x', players: ['x', { externalUserId: 'x', displayName: 'X' }, 'y'], result: { vs: 'x', outcome: 'x' }, winner: 'x', requestedBy: 'x' };
     expect(withoutPlayer(data, 'x', 'gone')).toEqual({
-      gameId: 'x', status: 'x', players: ['gone', { externalUserId: 'gone', displayName: null }, 'y'], result: { vs: 'gone', outcome: 'x' }, winner: 'gone',
+      gameId: 'x', status: 'x', players: ['gone', { externalUserId: 'gone', displayName: null }, 'y'], result: { vs: 'gone', outcome: 'x' }, winner: 'gone', requestedBy: 'gone',
     });
   });
 });
