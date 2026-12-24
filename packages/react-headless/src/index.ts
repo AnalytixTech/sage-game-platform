@@ -8,6 +8,8 @@ export * from './feedback';
 export * from './events';
 export * from './motion';
 export * from './slots';
+export * from './graphics';
+export * from './graphicsBoards';
 export * from './review';
 export * from './outcome';
 export * from './labels';
