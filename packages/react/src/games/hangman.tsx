@@ -14,9 +14,11 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Chip, Confetti, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -71,7 +73,8 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
   const { events, seq } = useGameEvents(state, hangmanEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, HANGMAN_GAME_ID);
+  const skin = useSkin(HANGMAN_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, HANGMAN_GAME_ID);
   const [solving, setSolving] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -107,6 +110,7 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
   const lanternSize = Math.round(Math.max(90, Math.min(160, width * 0.3)));
   const keySize = Math.max(26, Math.min(46, Math.floor((width - 9 * 5) / 10)));
 
+  const lanternW = Math.max(16, Math.min(46, Math.floor((width - 8 * (state.maxMisses - 1)) / Math.max(1, state.maxMisses))));
   const submitDraft = () => {
     const word = draft.trim().toLowerCase();
     if (solving) {
@@ -140,7 +144,7 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
             style={{
               width: tile,
               height: Math.round(tile * 1.2),
-              borderBottom: `3px solid ${ch ? accent : c.border}`,
+              borderBottom: `3px solid ${skin ? skin.color('line') : ch ? accent : c.border}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -192,8 +196,10 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
                   opacity: guessing || used ? 1 : 0.6,
                   cursor: guessing && !used ? 'pointer' : 'default',
                   ...font(theme, 'bold'),
+                  ...(skin ? { ...bare, color: used && !hit ? c.textMuted : skin.color(hit ? 'hitPrint' : 'print') } : null),
                 }}
               >
+                {skin?.behind('key', keySize, Math.round(keySize * 1.15), { state: !used ? '' : hit ? 'hit' : 'miss' })}
                 {letter}
               </button>
             );
@@ -280,7 +286,17 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
     <div ref={room.board} data-testid="hangman" style={stack(theme.spacing.md, { alignItems: 'center', position: 'relative', width: '100%', maxWidth: BOARD_MAX })}>
       <Confetti fire={solved && state.over ? seq : null} />
       <Shake trigger={bad ? seq : null}>
-        <Lantern lit={left} max={state.maxMisses} size={lanternSize} theme={theme} accent={accent} label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} />
+        {skin ? (
+          <div role="img" aria-label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} style={row(8, { justifyContent: 'center' })}>
+            {Array.from({ length: state.maxMisses }, (_, i) => (
+              <Pop key={i} trigger={i < left}>
+                {skin.draw('lantern', lanternW, lanternW * 1.8, { lit: i < left })}
+              </Pop>
+            ))}
+          </div>
+        ) : (
+          <Lantern lit={left} max={state.maxMisses} size={lanternSize} theme={theme} accent={accent} label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} />
+        )}
       </Shake>
       {category ? <Chip label={fmt(labels, text.category, { name: category })} color={accent} /> : null}
       {state.answer && !setting ? word : null}

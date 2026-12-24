@@ -14,8 +14,10 @@ import {
   unscrambleTilesFor,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, font, Pop, ProgressBar, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const BOARD_MAX = 520;
 
@@ -27,7 +29,8 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(real, unscrambleEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, UNSCRAMBLE_GAME_ID);
+  const skin = useSkin(UNSCRAMBLE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, UNSCRAMBLE_GAME_ID);
   const [picked, setPicked] = useState<number[]>([]);
   // Tile order on screen only; shuffling it is not part of the game.
   const [order, setOrder] = useState<number[]>([]);
@@ -74,14 +77,17 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
   const n = Math.max(4, jumble.length);
   const tile = Math.max(32, Math.min(58, Math.floor((width - 6 * (n - 1)) / n)));
 
+  /** The tile that each place's letter came from, so it keeps its colour. */
+  const from = (i: number) => locked[i] ?? picked[i - locked.length] ?? i;
   const slot = (ch: string, i: number, look: 'empty' | 'typed' | 'given' | 'solved' | 'missed') => {
     const bg = look === 'solved' ? alpha(c.success, 0.3) : look === 'missed' ? alpha(c.warning, 0.3) : look === 'given' ? alpha(accent, 0.35) : look === 'typed' ? alpha(accent, 0.14) : 'transparent';
     return (
       <View
         key={i}
-        style={{ width: tile, height: tile, borderRadius: theme.radii.sm, borderWidth: 2, borderStyle: look === 'empty' ? 'dashed' : 'solid', borderColor: look === 'empty' ? c.border : accent, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: tile, height: tile, borderRadius: theme.radii.sm, borderWidth: 2, borderStyle: look === 'empty' ? 'dashed' : 'solid', borderColor: look === 'empty' ? c.border : accent, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', ...(skin ? bare : null) }}
       >
-        <Text style={[font(theme, 'bold'), { fontSize: Math.round(tile * 0.5), color: c.text }]}>{ch.toUpperCase()}</Text>
+        {skin?.behind('slot', tile, tile, { look })}
+        {skin ? (ch ? skin.behind('magnet', tile, tile, { letter: ch.toUpperCase(), i: from(i) }) : null) : <Text style={[font(theme, 'bold'), { fontSize: Math.round(tile * 0.5), color: c.text }]}>{ch.toUpperCase()}</Text>}
       </View>
     );
   };
@@ -114,9 +120,9 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
             accessibilityState={{ disabled: !live || isUsed }}
             disabled={!live || isUsed}
             onPress={() => pick(i)}
-            style={{ width: tile, height: tile, borderRadius: theme.radii.sm, borderWidth: 1, borderColor: c.border, backgroundColor: isUsed ? 'transparent' : c.surfaceRaised, opacity: isUsed ? 0.35 : 1, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: tile, height: tile, borderRadius: theme.radii.sm, borderWidth: 1, borderColor: c.border, backgroundColor: isUsed ? 'transparent' : c.surfaceRaised, opacity: isUsed && !skin ? 0.35 : 1, alignItems: 'center', justifyContent: 'center', ...(skin ? bare : null) }}
           >
-            <Text style={[font(theme, 'bold'), { fontSize: Math.round(tile * 0.5), color: isUsed ? c.textMuted : c.text }]}>{paused ? '' : ch.toUpperCase()}</Text>
+            {skin ? skin.behind('magnet', tile, tile, { letter: paused ? '' : ch.toUpperCase(), i, used: isUsed }) : <Text style={[font(theme, 'bold'), { fontSize: Math.round(tile * 0.5), color: isUsed ? c.textMuted : c.text }]}>{paused ? '' : ch.toUpperCase()}</Text>}
           </Pressable>
         );
       })}

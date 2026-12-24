@@ -139,6 +139,62 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `backPattern` | The pattern on the backs. |
 | `disc` | The disc under the piles. |
 
+## Crossword
+
+**`crossword`**: the morning paper.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#f1e9d3` |
+| `ink` | Text on the ground. | `#22201b` |
+| `column` | The columns printed on the paper. | `#8d8265` |
+| `ring` | The coffee ring. | `#7a4a26` |
+| `square` | The empty squares. | `#fffdf5` |
+| `block` | The black squares and lines. | `#1c1a16` |
+| `word` | The word you are in. | `#fde9a6` |
+| `chosen` | The square you are in. | `#ffcf4d` |
+| `pen` | The letters you write. | `#2c3f70` |
+| `number` | The clue numbers. | `#5a5445` |
+| `key` | The keys. | `#eae0c6` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#8f2f22` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The printed columns and the coffee ring. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `ring` | The coffee ring. |
+
+## Cryptogram
+
+**`cryptogram`**: a spy's desk at night.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#263128` |
+| `ink` | Text on the ground. | `#f3ecd4` |
+| `lamp` | The light of the lamp. | `#ffe9a8` |
+| `paper` | The message. | `#e6d5a8` |
+| `print` | The letters you find. | `#1f1a10` |
+| `code` | The letters of the code. | `#76591f` |
+| `solved` | Letters that are given. | `#a3241c` |
+| `stamp` | The stamp. | `#b3261e` |
+| `chosen` | The letter you are on. | `#ffc93a` |
+| `key` | The faces of the keys. | `#ddd2b2` |
+| `keyRim` | The rims of the keys. | `#9b9b92` |
+| `keyPrint` | The letters on the keys. | `#23211a` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffc93a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The desk and the light of the lamp. |
+| `gloss` | Highlights where the light catches. |
+| `stamp` | The stamp. |
+| `lamp` | The light of the lamp. |
+| `grain` | The texture of the materials. |
+
 ## Dara
 
 **`dara`**: a sand tray on indigo cloth, sticks against stones.
@@ -372,6 +428,66 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `stars` | The dots that mark points on the board. |
 | `shell` | The lines in the white stones. |
 
+## Guess Five
+
+**`guessFive`**: a station's departure board.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#2b333d` |
+| `ink` | Text on the ground. | `#f4f6f8` |
+| `frame` | The metal frame. *board* | `#5f6973` |
+| `board` | Behind the flaps. | `#0c0e11` |
+| `flap` | The flaps and keys. | `#31363e` |
+| `print` | The letters. | `#ffffff` |
+| `right` | The right letter in the right place. | `#17733f` |
+| `near` | The right letter in the wrong place. | `#f0b41e` |
+| `nearPrint` | Letters in the wrong place. | `#241a00` |
+| `wrong` | Letters that are not in the word. | `#171a1f` |
+| `wrongPrint` | Their print. | `#a7b0ba` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffd23f` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The poles the board hangs from. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `frame` | The metal frame. |
+| `split` | The line across each flap. |
+
+## Hangman
+
+**`hangman`**: lanterns by the river.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#16224d` |
+| `ink` | Text on the ground. | `#fff6df` |
+| `star` | The stars. | `#ffffff` |
+| `dusk` | The last light behind the hills. | `#d9705a` |
+| `hills` | The hills. | `#101634` |
+| `river` | The river. | `#1f2d5c` |
+| `lantern` | The lanterns still lit. | `#ffc24d` |
+| `out` | The lanterns that are out. | `#414964` |
+| `wood` | The ends of the lanterns. | `#2c1710` |
+| `tassel` | The tassels. | `#d1502f` |
+| `line` | The lines under the word. | `#ffe3b0` |
+| `key` | The keys. | `#2a386e` |
+| `keyHit` | Keys for letters in the word. | `#ff9d3a` |
+| `keyMiss` | Keys for letters not in the word. | `#111838` |
+| `print` | The letters on the keys. | `#ffffff` |
+| `hitPrint` | The letters on the keys that were right. | `#2b1300` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffb84a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The river, the hills and the sky. |
+| `gloss` | Highlights where the light catches. |
+| `glow` | The glow of the lanterns. |
+| `stars` | The stars. |
+
 ## Hearts
 
 **`hearts`**: rose velvet and gold.
@@ -415,6 +531,29 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
 | `sides` | The coloured sides to join. |
 | `glaze` | The lit edge on each tile. |
+
+## Letter Hive
+
+**`letterHive`**: honeycomb in the sun.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#ffce5c` |
+| `ink` | Text on the ground. | `#3d1f00` |
+| `comb` | The comb on the ground. | `#c97a10` |
+| `drip` | The honey running down. | `#ee9410` |
+| `wax` | The cells. | `#f8bf47` |
+| `print` | The letters. | `#4a2600` |
+| `honey` | The middle cell. *accent* | `#b25500` |
+| `honeyPrint` | The middle letter. | `#fff8dc` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#7a3f08` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The comb and the honey. |
+| `gloss` | Highlights where the light catches. |
+| `drips` | The honey running down. |
 
 ## Ludo
 
@@ -836,6 +975,142 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `grain` | The texture of the materials. |
 | `gloss` | Highlights where the light catches. |
 | `holes` | The hollows at each point. |
+
+## Unscramble
+
+**`unscramble`**: magnets on the fridge.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#dbe8e6` |
+| `ink` | Text on the ground. | `#1f3a38` |
+| `steel` | The handles and the seam of the door. | `#8fa5a3` |
+| `magnet1` | The first colour of magnet. | `#d92f2a` |
+| `magnet2` | The second colour of magnet. | `#e08a00` |
+| `magnet3` | The third colour of magnet. | `#178246` |
+| `magnet4` | The fourth colour of magnet. | `#1869c9` |
+| `magnet5` | The fifth colour of magnet. | `#7434cf` |
+| `magnet6` | The sixth colour of magnet. | `#d9318c` |
+| `given` | The places of letters from a hint. | `#1869c9` |
+| `solved` | The places when you solve it. | `#1d9450` |
+| `missed` | The places when you miss it. | `#d97a00` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#1869c9` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The shine and handles of the door. |
+| `gloss` | Highlights where the light catches. |
+| `handle` | The handles. |
+
+## Word Grid
+
+**`wordGrid`**: maple tiles on a woven board.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#4a2539` |
+| `ink` | Text on the ground. | `#fff0e2` |
+| `frame` | The frame round the board. | `#7d4662` |
+| `square` | The empty squares. | `#e6ddc8` |
+| `tripleWord` | Triple word squares. | `#e2574c` |
+| `doubleWord` | Double word squares. | `#f29ab0` |
+| `tripleLetter` | Triple letter squares. | `#3f9ec9` |
+| `doubleLetter` | Double letter squares. | `#9ad0e8` |
+| `squarePrint` | The print on the squares. | `#3a2430` |
+| `tile` | The tiles. *board* | `#e8bd7c` |
+| `print` | The letters. | `#3b1f0a` |
+| `yours` | The edge of tiles you just played. | `#ffd95a` |
+| `theirs` | The edge of tiles the computer just played. | `#ff8a5c` |
+| `rack` | The rack. | `#6d3a1c` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffd95a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The pattern on the ground. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `frame` | The frame. |
+| `weave` | The weave of the board. |
+
+## Word Ladder
+
+**`wordLadder`**: a rope ladder into the clouds.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#7cc0ee` |
+| `ink` | Text on the ground. | `#0d2c4a` |
+| `cloud` | The clouds. | `#ffffff` |
+| `dawn` | The warm light low in the sky. | `#ffe2c0` |
+| `rope` | The ropes. | `#d8b06c` |
+| `rung` | The rungs. *board* | `#b0763c` |
+| `tile` | The letter tiles. | `#fff3da` |
+| `changed` | The letter that changed. | `#ffd24a` |
+| `target` | The word to reach. | `#ffb185` |
+| `print` | The letters. | `#4a2a0c` |
+| `placed` | The mark under letters already in place. | `#1d8f4e` |
+| `key` | The keys. | `#eaf5fd` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#c2333a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The clouds. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `rope` | The ropes. |
+
+## Word Rush
+
+**`wordRush`**: letter cubes in a neon tray.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#150836` |
+| `ink` | Text on the ground. | `#ffffff` |
+| `grid` | The lines on the ground. | `#6a3df0` |
+| `tray` | The tray. | `#1a0b40` |
+| `neon` | The light round the tray. *accent* | `#ff3fb8` |
+| `cube` | The cubes. | `#dcd7f4` |
+| `print` | The letters. | `#1d0f45` |
+| `picked` | The cubes in your word. | `#ffc93a` |
+| `pickedPrint` | The letters in your word. | `#2b1600` |
+| `trail` | The line joining your word. | `#2ff3ff` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ff5cc4` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The lines on the ground. |
+| `gloss` | Highlights where the light catches. |
+| `glow` | The glow of the tray. |
+
+## Word Search
+
+**`wordSearch`**: a page from a field guide, and highlighters.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#436340` |
+| `ink` | Text on the ground. | `#fffbe8` |
+| `fern` | The ferns round the page. | `#c9dfb4` |
+| `paper` | The page. | `#f3e8cb` |
+| `print` | The letters. | `#2c3a26` |
+| `marker1` | The first highlighter. | `#ffd84a` |
+| `marker2` | The second highlighter. | `#ff9ec0` |
+| `marker3` | The third highlighter. | `#9fdc7a` |
+| `marker4` | The fourth highlighter. | `#8fd0f5` |
+| `marker5` | The fifth highlighter. | `#ffa36b` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ff8a3d` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The ferns. |
+| `grain` | The texture of the paper. |
+| `sheet` | The second sheet under the page. |
 
 ## Xiangqi
 

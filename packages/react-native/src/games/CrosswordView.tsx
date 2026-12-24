@@ -19,8 +19,10 @@ import {
   useGameEvents,
   usePlayback,
   gameOutcome,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, IconButton, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -35,6 +37,7 @@ function shadesOf(theme: SageTheme) {
 function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLetter: (l: string) => void; onBack: () => void; disabled: boolean; width: number; theme: SageTheme; labels: SageLabels }) {
   const c = theme.colors;
   const text = crosswordText(labels);
+  const skin = useSkin(CROSSWORD_GAME_ID);
   const key = Math.max(24, Math.min(40, Math.floor((width - 9 * 4) / 10)));
   const keyStyle = (w: number) => ({
     width: w,
@@ -46,6 +49,7 @@ function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLe
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     opacity: disabled ? 0.6 : 1,
+    ...(skin ? bare : null),
   });
   return (
     <View style={{ gap: 5, alignItems: 'center' }}>
@@ -62,11 +66,13 @@ function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLe
               onPress={() => onLetter(letter)}
               style={keyStyle(key)}
             >
+              {skin?.behind('key', key, Math.round(key * 1.2))}
               <Text style={[{ fontSize: Math.round(key * 0.42), color: c.text }, font(theme, 'bold')]}>{letter.toUpperCase()}</Text>
             </Pressable>
           ))}
           {r === KEY_ROWS.length - 1 ? (
             <Pressable accessibilityRole="button" accessibilityLabel={text.erase} disabled={disabled} onPress={onBack} style={keyStyle(Math.round(key * 1.5))}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2))}
               <Text style={[{ fontSize: Math.round(key * 0.45), color: c.text }, font(theme, 'bold')]}>⌫</Text>
             </Pressable>
           ) : null}
@@ -85,7 +91,8 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
   const { events, seq } = useGameEvents(state, crosswordEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, CROSSWORD_GAME_ID);
+  const skin = useSkin(CROSSWORD_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, CROSSWORD_GAME_ID);
   const shades = shadesOf(theme);
   const active = !paused && !ended && !state.over && !pb.busy;
   const cursor = useCrosswordCursor(state, dispatch, active);
@@ -114,6 +121,7 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
     </View>
   );
 
+  const blocks = skin ? state.black.flatMap((b, i) => (b ? [i] : [])).join(' ') : '';
   const clueBar = (
     <View
       style={{
@@ -140,16 +148,17 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
   );
 
   const grid = (
-    <View onLayout={room.onBoardLayout} testID="crossword" accessibilityLabel={fmt(labels, text.a11yGrid, { size: n })} style={{ padding: 2, borderRadius: theme.radii.md, backgroundColor: shades.black, alignSelf: 'center' }}>
+    <View onLayout={room.onBoardLayout} testID="crossword" accessibilityLabel={fmt(labels, text.a11yGrid, { size: n })} style={{ padding: 2, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : shades.black, alignSelf: 'center' }}>
+      {skin?.behind('grid', cellPx * n + n + 3, cellPx * n + n + 3, { n, blocks })}
       <Confetti fire={solved && gameOutcome(CROSSWORD_GAME_ID, state) === 'win' ? seq : null} />
       {Array.from({ length: n }, (_, r) => (
         <View key={r} style={{ flexDirection: 'row', gap: 1, marginTop: r ? 1 : 0 }}>
           {Array.from({ length: n }, (_, col) => {
             const i = r * n + col;
-            if (state.black[i]) return <View key={i} accessible accessibilityLabel={crosswordCellName(state, i, labels)} style={{ width: cellPx, height: cellPx, backgroundColor: shades.black }} />;
+            if (state.black[i]) return <View key={i} accessible accessibilityLabel={crosswordCellName(state, i, labels)} style={{ width: cellPx, height: cellPx, backgroundColor: skin ? 'transparent' : shades.black }} />;
             const selected = i === cursor.cell;
             const wrong = state.wrong[i] && !!state.entries[i];
-            const bg = selected ? c.cellSelected : cursor.word.has(i) ? alpha(accent, 0.22) : shades.white;
+            const bg = skin ? (selected ? skin.color('chosen') : cursor.word.has(i) ? skin.color('word') : 'transparent') : selected ? c.cellSelected : cursor.word.has(i) ? alpha(accent, 0.22) : shades.white;
             return (
               <Shake key={i} trigger={shaken.has(i) ? seq : null}>
                 <Pressable
@@ -161,14 +170,14 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
                   style={{ width: cellPx, height: cellPx, backgroundColor: bg, borderWidth: selected ? 2 : 0, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}
                 >
                   {state.numbers[i] ? (
-                    <Text style={[{ position: 'absolute', top: 1, left: 3, fontSize: Math.max(8, Math.round(cellPx * 0.24)), color: c.textMuted }, font(theme, 'medium')]}>{state.numbers[i]}</Text>
+                    <Text style={[{ position: 'absolute', top: 1, left: 3, fontSize: Math.max(8, Math.round(cellPx * 0.24)), color: skin ? skin.color('number') : c.textMuted }, font(theme, 'medium')]}>{state.numbers[i]}</Text>
                   ) : null}
                   {state.revealed[i] ? (
                     <View style={{ position: 'absolute', top: 0, right: 0, width: 0, height: 0, borderTopWidth: Math.round(cellPx * 0.2), borderLeftWidth: Math.round(cellPx * 0.2), borderTopColor: c.warning, borderLeftColor: 'transparent' }} />
                   ) : null}
                   {state.entries[i] && !paused ? (
                     <Pop trigger={popped.has(i) ? seq : null}>
-                      <Text style={[{ fontSize: Math.max(12, Math.round(cellPx * 0.56)), color: wrong ? c.danger : state.revealed[i] ? c.textMuted : c.text }, font(theme, 'bold')]}>{state.entries[i].toUpperCase()}</Text>
+                      <Text style={[{ fontSize: Math.max(12, Math.round(cellPx * 0.56)), color: wrong ? c.danger : state.revealed[i] ? c.textMuted : skin ? skin.color('pen') : c.text }, font(theme, 'bold')]}>{state.entries[i].toUpperCase()}</Text>
                     </Pop>
                   ) : null}
                   {wrong ? <View style={{ position: 'absolute', left: '12%', right: '12%', top: '50%', height: 2, backgroundColor: c.danger, transform: [{ rotate: '-35deg' }] }} /> : null}

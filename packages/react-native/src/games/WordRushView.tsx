@@ -1,8 +1,9 @@
 import React, { useMemo, useRef } from 'react';
 import { GestureResponderEvent, PanResponder, ScrollView, Text, View } from 'react-native';
 import type { WordRushState } from '@sagegames/game-word-rush';
-import { alpha, findEvent, formatClock, gameAccent, GameViewProps, SageLabels, useGameEvents, useWordRush, wordRushEvents } from '@sagegames/react-headless';
+import { alpha, findEvent, formatClock, gameAccent, GameViewProps, SageLabels, useGameEvents, useWordRush, wordRushEvents, useSkin } from '@sagegames/react-headless';
 import { Button, FadeSlide, FloatUp, font, gradientStyle, Icon, Pop, ProgressBar, Pulse, shadowStyle, Shake, SIDE_PANEL, squareFit, Stat, useBoardFit } from '../ui/primitives';
+import { bare } from '../skin';
 
 const REJECTION_LABEL = (labels: SageLabels): Record<string, string> => ({
   not_adjacent: labels.notAdjacent,
@@ -15,9 +16,11 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   const rush = useWordRush(state, elapsedMs, dispatch);
   const { events, seq } = useGameEvents(state, wordRushEvents);
   const room = useBoardFit(520, theme.spacing.lg, { sidePanel: true });
-  const boardWidth = squareFit(room);
+  const skin = useSkin('game_word_001');
+  const tray = skin ? 14 : 0;
+  const boardWidth = squareFit(room) - tray * 2;
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_word_001');
+  const accent = skin ? theme.colors.primary : gameAccent(theme, 'game_word_001');
   const gap = 8;
   const tile = (boardWidth - gap * (state.size - 1)) / state.size;
   const pitch = tile + gap;
@@ -127,7 +130,7 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
     </Shake>
   );
 
-  const board = (
+  const grid = (
     <View
       onLayout={room.onBoardLayout}
       {...responder.panHandlers}
@@ -153,11 +156,12 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
                   alignItems: 'center',
                   justifyContent: 'center',
                 },
-                inPath ? gradientStyle(theme.gradients.primary) : { backgroundColor: c.surfaceRaised },
-                shadowStyle(theme, inPath ? 'md' : 'sm'),
+                skin ? { ...bare, borderBottomWidth: 0 } : inPath ? gradientStyle(theme.gradients.primary) : { backgroundColor: c.surfaceRaised },
+                skin ? null : shadowStyle(theme, inPath ? 'md' : 'sm'),
               ]}
             >
-              <Text style={[{ color: inPath ? c.onPrimary : c.text, fontSize: tile * (face.length > 1 ? 0.34 : 0.44) }, font(theme, 'bold')]}>{paused ? '' : face === 'QU' ? 'Qu' : face}</Text>
+              {skin?.behind('cube', tile, tile, { on: inPath })}
+              <Text style={[{ color: skin ? skin.color(inPath ? 'pickedPrint' : 'print') : inPath ? c.onPrimary : c.text, fontSize: tile * (face.length > 1 ? 0.34 : 0.44) }, font(theme, 'bold')]}>{paused ? '' : face === 'QU' ? 'Qu' : face}</Text>
               {isLast && <View style={{ position: 'absolute', top: -3, left: -3, right: -3, bottom: -3, borderRadius: theme.radii.md + 3, borderWidth: 2, borderColor: c.primaryAlt }} />}
             </View>
           </Pop>
@@ -180,7 +184,7 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
               width: length,
               height: lineWidth,
               borderRadius: lineWidth / 2,
-              backgroundColor: alpha(c.onPrimary, 0.55),
+              backgroundColor: alpha(skin ? skin.color('trail') : c.onPrimary, 0.55),
               transform: [{ rotate: `${angle}deg` }],
             }}
           />
@@ -194,6 +198,15 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
       <Button variant="ghost" icon="erase" label={labels.clear} onPress={rush.clear} disabled={!rush.path.length} style={{ flex: 1 }} />
       <Button label={labels.submitWord} icon="check" onPress={rush.submit} disabled={!rush.canSubmit || paused || ended} style={{ flex: 2 }} />
     </View>
+  );
+
+  const board = skin ? (
+    <View style={{ padding: tray }}>
+      {skin.behind('tray', boardWidth + tray * 2, boardWidth + tray * 2)}
+      {grid}
+    </View>
+  ) : (
+    grid
   );
 
   const foundList = state.found.length > 0 && (

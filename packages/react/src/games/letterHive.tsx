@@ -15,6 +15,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -59,7 +60,8 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(real, letterHiveEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, LETTER_HIVE_GAME_ID);
+  const skin = useSkin(LETTER_HIVE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, LETTER_HIVE_GAME_ID);
   const [draft, setDraft] = useState('');
   const [order, setOrder] = useState(() => real.outer.map((_, i) => i));
   const [seenMoves, setSeenMoves] = useState(real.moves);
@@ -130,7 +132,7 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
         const letter = cellLetters[i] ?? '';
         const centre = i === 0;
         const gap = 1.06;
-        return (
+        const cellEl = (
           <button
             key={i}
             type="button"
@@ -141,15 +143,15 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
             onClick={() => type(letter)}
             style={{
               position: 'absolute',
-              left: boxW / 2 + p.x * cell * gap - cell / 2,
-              top: boxH / 2 + p.y * cell * gap - hexH / 2,
+              left: skin ? 0 : boxW / 2 + p.x * cell * gap - cell / 2,
+              top: skin ? 0 : boxH / 2 + p.y * cell * gap - hexH / 2,
               width: cell,
               height: hexH,
               clipPath: HEX,
               border: 'none',
               padding: 0,
-              background: centre ? accent : alpha(accent, 0.2),
-              color: centre ? '#ffffff' : c.text,
+              background: skin ? 'none' : centre ? accent : alpha(accent, 0.2),
+              color: skin ? skin.color(centre ? 'honeyPrint' : 'print') : centre ? '#ffffff' : c.text,
               fontSize: Math.round(cell * 0.42),
               textTransform: 'uppercase',
               cursor: live ? 'pointer' : 'default',
@@ -158,6 +160,13 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
           >
             {paused ? '' : letter}
           </button>
+        );
+        if (!skin) return cellEl;
+        return (
+          <div key={i} style={{ position: 'absolute', left: boxW / 2 + p.x * cell * gap - cell / 2, top: boxH / 2 + p.y * cell * gap - hexH / 2, width: cell, height: hexH, isolation: 'isolate' }}>
+            {skin.behind('cell', cell, hexH, { middle: centre })}
+            {cellEl}
+          </div>
         );
       })}
       <FloatUp trigger={scored ? seq : null} text={scored && scored.kind === 'scored' ? `+${scored.points}` : ''} color={c.success} style={{ top: '10%', left: '45%' }} />

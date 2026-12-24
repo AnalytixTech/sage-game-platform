@@ -6,6 +6,7 @@ import { dara, fanorona, morabaraba, nineMensMorris, tsoro, tsoroYematatu } from
 import { backgammon, fiveDice, ludo, propertyTrade, snakesLadders } from './designs/race';
 import { chess, chineseCheckers, codeBreaker, fleetHunt, pegSolitaire, xiangqi } from './designs/strategy';
 import { dominoes, mahjongSolitaire, numberTiles } from './designs/tiles';
+import { crossword, cryptogram, guessFive, hangman, letterHive, unscramble, wordGrid, wordLadder, wordRush, wordSearch } from './designs/words';
 import type { PartsDesign } from './parts';
 
 export const partsDesigns = [
@@ -15,4 +16,5 @@ export const partsDesigns = [
   backgammon, ludo, snakesLadders, fiveDice, propertyTrade,
   chess, xiangqi, chineseCheckers, fleetHunt, codeBreaker, pegSolitaire,
   dominoes, numberTiles, mahjongSolitaire,
+  wordSearch, wordRush, crossword, cryptogram, guessFive, hangman, letterHive, unscramble, wordGrid, wordLadder,
 ] as unknown as PartsDesign<keyof GameLookNames>[];

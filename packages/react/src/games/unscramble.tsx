@@ -13,9 +13,11 @@ import {
   unscrambleTilesFor,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, font, Pop, ProgressBar, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 520;
 
@@ -28,7 +30,8 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(real, unscrambleEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, UNSCRAMBLE_GAME_ID);
+  const skin = useSkin(UNSCRAMBLE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, UNSCRAMBLE_GAME_ID);
   const [picked, setPicked] = useState<number[]>([]);
   // Tile order on screen only; shuffling it is not part of the game.
   const [order, setOrder] = useState<number[]>([]);
@@ -99,6 +102,8 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
   const tile = Math.max(34, Math.min(60, Math.floor((width - 6 * (n - 1)) / n)));
   const align = room.wide ? 'left' : 'center';
 
+  /** The tile that each place's letter came from, so it keeps its colour. */
+  const from = (i: number) => locked[i] ?? picked[i - locked.length] ?? i;
   const slot = (ch: string, i: number, look: 'empty' | 'typed' | 'given' | 'solved' | 'missed') => {
     const bg = look === 'solved' ? alpha(c.success, 0.3) : look === 'missed' ? alpha(c.warning, 0.3) : look === 'given' ? alpha(accent, 0.35) : look === 'typed' ? alpha(accent, 0.14) : 'transparent';
     return (
@@ -118,9 +123,11 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
           fontSize: Math.round(tile * 0.5),
           textTransform: 'uppercase',
           ...font(theme, 'bold'),
+          ...(skin ? bare : null),
         }}
       >
-        {ch}
+        {skin?.behind('slot', tile, tile, { look })}
+        {skin ? (ch ? skin.behind('magnet', tile, tile, { letter: ch.toUpperCase(), i: from(i) }) : null) : ch}
       </div>
     );
   };
@@ -166,9 +173,10 @@ export function UnscrambleView({ state: real, dispatch, theme, labels, paused, e
               textTransform: 'uppercase',
               cursor: live && !isUsed ? 'pointer' : 'default',
               ...font(theme, 'bold'),
+              ...(skin ? { ...bare, opacity: 1 } : null),
             }}
           >
-            {paused ? '' : ch}
+            {skin ? skin.behind('magnet', tile, tile, { letter: paused ? '' : ch.toUpperCase(), i, used: isUsed }) : paused ? '' : ch}
           </button>
         );
       })}

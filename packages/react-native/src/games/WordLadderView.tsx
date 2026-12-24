@@ -18,8 +18,10 @@ import {
   wordLadderStatus,
   wordLadderText,
   wordLadderVisible,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const BOARD_MAX = 480;
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -28,6 +30,7 @@ type TileTone = 'plain' | 'changed' | 'placed' | 'target' | 'draft' | 'empty';
 
 function Tile({ ch, tone, size, theme, accent, pop }: { ch: string; tone: TileTone; size: number; theme: SageTheme; accent: string; pop?: unknown }) {
   const c = theme.colors;
+  const skin = useSkin(WORD_LADDER_GAME_ID);
   const bg = tone === 'changed' ? alpha(accent, 0.35) : tone === 'target' ? alpha(accent, 0.18) : tone === 'empty' ? 'transparent' : c.surfaceAlt;
   return (
     <View
@@ -43,11 +46,13 @@ function Tile({ ch, tone, size, theme, accent, pop }: { ch: string; tone: TileTo
         borderBottomColor: tone === 'placed' ? c.success : undefined,
         alignItems: 'center',
         justifyContent: 'center',
+        ...(skin ? { ...bare, borderBottomWidth: 0 } : null),
       }}
     >
+      {skin?.behind('tile', size, size, { tone })}
       {ch ? (
         <Pop trigger={pop ?? null}>
-          <Text style={[{ fontSize: Math.round(size * 0.5), color: c.text }, font(theme, 'bold')]}>{ch.toUpperCase()}</Text>
+          <Text style={[{ fontSize: Math.round(size * 0.5), color: skin ? skin.color('print') : c.text }, font(theme, 'bold')]}>{ch.toUpperCase()}</Text>
         </Pop>
       ) : null}
     </View>
@@ -63,7 +68,8 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(state, wordLadderEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, WORD_LADDER_GAME_ID);
+  const skin = useSkin(WORD_LADDER_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, WORD_LADDER_GAME_ID);
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<{ text: string; n: number } | null>(null);
   const active = !paused && !ended && !state.over && !pb.busy;
@@ -105,8 +111,10 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
   const align = room.wide ? ('flex-start' as const) : ('center' as const);
   const { rungs, hidden } = wordLadderVisible(state);
 
+  const rowW = tile * longest + 6 * (longest - 1) + 36;
   const rungRow = (key: React.Key, children: React.ReactNode, label: string, testID?: string) => (
-    <View key={key} accessible accessibilityLabel={label} testID={testID} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 10 }}>
+    <View key={key} accessible accessibilityLabel={label} testID={testID} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 10, ...(skin ? { width: rowW } : null) }}>
+      {skin?.behind('rung', rowW, tile + 8, { ghost: String(key).startsWith('gap') })}
       {children}
     </View>
   );
@@ -121,8 +129,18 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
   const ladder = (
     <View onLayout={room.onBoardLayout} accessibilityLabel={wordLadderSpoken(state, labels)} testID="word-ladder" style={{ gap: 2, alignSelf: 'center', paddingVertical: 6 }}>
       <Confetti fire={solved ? seq : null} />
-      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 2, width: 4, borderRadius: 2, backgroundColor: alpha(accent, 0.45) }} />
-      <View style={{ position: 'absolute', top: 0, bottom: 0, right: 2, width: 4, borderRadius: 2, backgroundColor: alpha(accent, 0.45) }} />
+      {skin ? (
+        (['left', 'right'] as const).map((edge) => (
+          <View key={edge} style={{ position: 'absolute', top: -8, bottom: -8, [edge]: 3, width: 14, overflow: 'hidden' }}>
+            {skin.draw('rope', 14, 900)}
+          </View>
+        ))
+      ) : (
+        <>
+          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 2, width: 4, borderRadius: 2, backgroundColor: alpha(accent, 0.45) }} />
+          <View style={{ position: 'absolute', top: 0, bottom: 0, right: 2, width: 4, borderRadius: 2, backgroundColor: alpha(accent, 0.45) }} />
+        </>
+      )}
       {rungs.map(([index, word], k) => (
         <React.Fragment key={index}>
           {k === 1 && hidden ? <Text style={[typeStyle(theme, theme.typography.caption), { textAlign: 'center', color: c.textMuted }]}>⋮ {fmt(labels, text.more, { n: hidden })}</Text> : null}
@@ -179,13 +197,15 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     opacity: active ? 1 : 0.6,
+    ...(skin ? bare : null),
   });
   const keyboard = (
     <View style={{ gap: 5, alignItems: 'center' }}>
       {KEY_ROWS.map((keys, r) => (
         <View key={keys} style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }}>
           {r === KEY_ROWS.length - 1 ? (
-            <Pressable testID="word-ladder-go" accessibilityRole="button" accessibilityLabel={text.go} disabled={!active || !draft} onPress={submit} style={[keyStyle(Math.round(key * 1.5)), { backgroundColor: accent }]}>
+            <Pressable testID="word-ladder-go" accessibilityRole="button" accessibilityLabel={text.go} disabled={!active || !draft} onPress={submit} style={[keyStyle(Math.round(key * 1.5)), skin ? null : { backgroundColor: accent }]}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2), { go: true })}
               <Text style={[{ fontSize: Math.round(key * 0.32), color: c.onPrimary }, font(theme, 'bold')]}>{text.go}</Text>
             </Pressable>
           ) : null}
@@ -199,11 +219,13 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
               onPress={() => typeLetter(letter)}
               style={keyStyle(key)}
             >
+              {skin?.behind('key', key, Math.round(key * 1.2))}
               <Text style={[{ fontSize: Math.round(key * 0.42), color: c.text }, font(theme, 'bold')]}>{letter.toUpperCase()}</Text>
             </Pressable>
           ))}
           {r === KEY_ROWS.length - 1 ? (
             <Pressable accessibilityRole="button" accessibilityLabel={text.erase} disabled={!active} onPress={erase} style={keyStyle(Math.round(key * 1.5))}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2))}
               <Text style={[{ fontSize: Math.round(key * 0.45), color: c.text }, font(theme, 'bold')]}>⌫</Text>
             </Pressable>
           ) : null}

@@ -11,7 +11,7 @@ const cards: Scene = [...['AS', '8H', '10D', 'QC', 'KH'].map((c): Scene[number] 
 const slots: Scene = [['slot', 60, 84, { on: false }], ['slot', 60, 84, { on: true }]];
 
 /** Colours that a game's view uses itself, for text and panels, so no drawing shows them. */
-export const VIEW_COLORS: Record<string, string[]> = { fiveDice: ['paper', 'print', 'held'], propertyTrade: ['print'] };
+export const VIEW_COLORS: Record<string, string[]> = { fiveDice: ['paper', 'print', 'held'], propertyTrade: ['print'], wordSearch: ['print', 'marker1', 'marker2', 'marker3', 'marker4', 'marker5'], wordRush: ['print', 'pickedPrint', 'trail'], crossword: ['word', 'chosen', 'pen', 'number'], cryptogram: ['paper', 'print', 'code', 'solved', 'chosen', 'keyPrint'], guessFive: ['print', 'nearPrint', 'wrongPrint'], hangman: ['print', 'hitPrint', 'line'], letterHive: ['print', 'honeyPrint'], wordGrid: ['squarePrint', 'print'], wordLadder: ['print'] };
 
 export const PART_SCENES: Record<string, Scene> = {
   tsoroYematatu: [board, ...pieces],
@@ -48,4 +48,14 @@ export const PART_SCENES: Record<string, Scene> = {
   solitaire: [...cards, ...slots],
   spiderSolitaire: [...cards, ...slots],
   freecell: [...cards, ...slots],
+  wordSearch: [['page', 350, 350]],
+  wordRush: [['tray', 350, 350], ['cube', 70, 70, { on: false }], ['cube', 70, 70, { on: true }]],
+  crossword: [['grid', 350, 350, { n: 9, blocks: '4 13 40 67 76' }], ['key', 32, 38]],
+  cryptogram: [['stamp', 46, 46], ['key', 32, 38], ['key', 48, 38]],
+  guessFive: [['board', 330, 390], ...['', 'place', 'elsewhere', 'absent'].flatMap((mark): Scene => [['flap', 56, 56, { mark, now: !mark }], ['key', 32, 38, { mark }]])],
+  hangman: [['lantern', 44, 79, { lit: true }], ['lantern', 44, 79, { lit: false }], ...['', 'hit', 'miss'].map((state): Scene[number] => ['key', 32, 38, { state }])],
+  letterHive: [['cell', 90, 104, { middle: true }], ['cell', 90, 104, { middle: false }]],
+  unscramble: [...[0, 1, 2, 3, 4, 5].map((i): Scene[number] => ['magnet', 56, 56, { letter: 'ABCMEF'[i], i, used: i === 5 }]), ...['empty', 'typed', 'given', 'solved', 'missed'].map((look): Scene[number] => ['slot', 56, 56, { look }])],
+  wordGrid: [['board', 340, 340, { n: 15, w3: '0 7 14', w2: '16 28', l3: '20 24', l2: '3 11' }], ...['', 'you', 'cpu', 'chosen', 'swap'].map((edge): Scene[number] => ['tile', 44, 44, { edge }]), ['rack', 340, 18]],
+  wordLadder: [['rope', 14, 300], ['rung', 260, 52], ['rung', 260, 52, { ghost: true }], ...['plain', 'changed', 'placed', 'target', 'draft', 'empty'].map((tone): Scene[number] => ['tile', 44, 44, { tone }]), ['key', 32, 38], ['key', 48, 38, { go: true }]],
 };

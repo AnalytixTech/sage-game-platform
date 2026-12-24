@@ -46,4 +46,14 @@ export interface GameLookNames {
   dominoes: { colors: 'ground' | 'ink' | 'table' | 'tile' | 'pip' | 'pin' | 'back' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'pin' };
   numberTiles: { colors: 'ground' | 'ink' | 'weave' | 'tile' | 'sun' | 'sea' | 'leaf' | 'plum' | 'star' | 'rack' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' };
   mahjongSolitaire: { colors: 'ground' | 'ink' | 'bamboo' | 'tile' | 'back' | 'pebbles' | 'pebbles2' | 'reeds' | 'stars' | 'arrows' | 'gem1' | 'gem2' | 'gem3' | 'blossom1' | 'blossom2' | 'blossom3' | 'blossom4' | 'moon' | 'gold' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' };
+  wordSearch: { colors: 'ground' | 'ink' | 'fern' | 'paper' | 'print' | 'marker1' | 'marker2' | 'marker3' | 'marker4' | 'marker5' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'sheet' };
+  wordRush: { colors: 'ground' | 'ink' | 'grid' | 'tray' | 'neon' | 'cube' | 'print' | 'picked' | 'pickedPrint' | 'trail' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'glow' };
+  crossword: { colors: 'ground' | 'ink' | 'column' | 'ring' | 'square' | 'block' | 'word' | 'chosen' | 'pen' | 'number' | 'key' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'ring' };
+  cryptogram: { colors: 'ground' | 'ink' | 'lamp' | 'paper' | 'print' | 'code' | 'solved' | 'stamp' | 'chosen' | 'key' | 'keyRim' | 'keyPrint' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'stamp' | 'lamp' | 'grain' };
+  guessFive: { colors: 'ground' | 'ink' | 'frame' | 'board' | 'flap' | 'print' | 'right' | 'near' | 'nearPrint' | 'wrong' | 'wrongPrint' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'frame' | 'split' };
+  hangman: { colors: 'ground' | 'ink' | 'star' | 'dusk' | 'hills' | 'river' | 'lantern' | 'out' | 'wood' | 'tassel' | 'line' | 'key' | 'keyHit' | 'keyMiss' | 'print' | 'hitPrint' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'glow' | 'stars' };
+  letterHive: { colors: 'ground' | 'ink' | 'comb' | 'drip' | 'wax' | 'print' | 'honey' | 'honeyPrint' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'drips' };
+  unscramble: { colors: 'ground' | 'ink' | 'steel' | 'magnet1' | 'magnet2' | 'magnet3' | 'magnet4' | 'magnet5' | 'magnet6' | 'given' | 'solved' | 'missed' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'handle' };
+  wordGrid: { colors: 'ground' | 'ink' | 'frame' | 'square' | 'tripleWord' | 'doubleWord' | 'tripleLetter' | 'doubleLetter' | 'squarePrint' | 'tile' | 'print' | 'yours' | 'theirs' | 'rack' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'frame' | 'weave' };
+  wordLadder: { colors: 'ground' | 'ink' | 'cloud' | 'dawn' | 'rope' | 'rung' | 'tile' | 'changed' | 'target' | 'print' | 'placed' | 'key' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'rope' };
 }

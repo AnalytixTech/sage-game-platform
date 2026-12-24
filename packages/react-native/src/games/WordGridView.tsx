@@ -17,12 +17,16 @@ import {
   wordGridPremiumName,
   wordGridStatus,
   wordGridText,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, font, Pop, Shake, SIDE_PANEL, squareFit, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const WORD_GRID_ID = 'game_word_grid_001';
 const BOARD_MAX = 600;
 const N = WORD_GRID_SIZE;
+/** The premium squares of each kind, for a skin's board. */
+const PREMIUMS = Object.fromEntries((['W3', 'W2', 'L3', 'L2'] as const).map((kind) => [kind.toLowerCase(), WORD_GRID_PREMIUMS.flatMap((p, i) => (p === kind ? [i] : [])).join(' ')]));
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
 function RackTile({ letter, size, theme, accent, mark, label, onPress, disabled }: {
@@ -37,6 +41,7 @@ function RackTile({ letter, size, theme, accent, mark, label, onPress, disabled 
 }) {
   const c = theme.colors;
   const value = letter === WORD_GRID_WILD ? 0 : wordGridValue(letter);
+  const skin = useSkin(WORD_GRID_ID);
   const ring = mark === 'selected' ? accent : mark === 'swap' ? c.danger : c.border;
   return (
     <Pressable
@@ -55,10 +60,12 @@ function RackTile({ letter, size, theme, accent, mark, label, onPress, disabled 
         alignItems: 'center',
         justifyContent: 'center',
         transform: mark === 'selected' ? [{ translateY: -Math.round(size * 0.12) }] : undefined,
+        ...(skin ? bare : null),
       }}
     >
-      <Text style={[font(theme, 'bold'), { fontSize: size * 0.5, color: c.text }]}>{letter === WORD_GRID_WILD ? '' : letter.toUpperCase()}</Text>
-      {value > 0 ? <Text style={{ position: 'absolute', right: size * 0.08, bottom: size * 0.02, fontSize: size * 0.24, color: c.textMuted }}>{value}</Text> : null}
+      {skin?.behind('tile', size, size, { edge: mark === 'selected' ? 'chosen' : mark === 'swap' ? 'swap' : '' })}
+      <Text style={[font(theme, 'bold'), { fontSize: size * 0.5, color: skin ? skin.color('print') : c.text }]}>{letter === WORD_GRID_WILD ? '' : letter.toUpperCase()}</Text>
+      {value > 0 ? <Text style={{ position: 'absolute', right: size * 0.08, bottom: size * 0.02, fontSize: size * 0.24, color: skin ? skin.color('print') : c.textMuted }}>{value}</Text> : null}
     </Pressable>
   );
 }
@@ -70,7 +77,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   const state = pb.state;
   const text = wordGridText(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, WORD_GRID_ID);
+  const skin = useSkin(WORD_GRID_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, WORD_GRID_ID);
   const off = !!paused || !!ended || state.over || pb.busy;
   const rack = state.racks[0];
   const rackKey = `${real.plies}|${real.racks[0].join('')}`;
@@ -93,7 +101,7 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
 
   const { events, seq } = useGameEvents(real, wordGridEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
-  const side = squareFit(room);
+  const side = squareFit(room) - (skin ? 16 : 0);
   const cellSize = (side - (N - 1)) / N;
 
   const pendingAt = new Map(pending.map((p) => [p.cell, p]));
@@ -180,7 +188,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
     </View>
   );
   const rackEl = (
-    <View accessibilityLabel={text.rackLabel} testID="word-grid-rack" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: align, minHeight: tileSize + 8, paddingTop: 6 }}>
+    <View accessibilityLabel={text.rackLabel} testID="word-grid-rack" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: align, minHeight: tileSize + 8, paddingTop: 6, paddingBottom: skin ? 6 : 0 }}>
+      {skin ? <View style={{ position: 'absolute', bottom: -4, left: room.wide ? 0 : '50%', marginLeft: room.wide ? 0 : -tileSize * 3.8 }}>{skin.draw('rack', tileSize * 7.6, 18)}</View> : null}
       {order
         .filter((i) => i < rack.length && !used.has(i))
         .map((i) => {
@@ -236,8 +245,9 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   );
 
   const board = (
-    <View onLayout={room.onBoardLayout} style={{ width: side, height: side }}>
-      <View testID="word-grid" style={{ width: side, height: side, flexDirection: 'row', flexWrap: 'wrap', gap: 1, backgroundColor: c.border, borderRadius: theme.radii.md, overflow: 'hidden' }}>
+    <View onLayout={room.onBoardLayout} style={{ width: side, height: side, margin: skin ? 8 : 0 }}>
+      {skin?.behind('board', side, side, { n: N, ...PREMIUMS })}
+      <View testID="word-grid" style={{ width: side, height: side, flexDirection: 'row', flexWrap: 'wrap', gap: 1, backgroundColor: skin ? 'transparent' : c.border, borderRadius: theme.radii.md, overflow: skin ? 'visible' : 'hidden' }}>
         {state.board.map((ch, cell) => {
           const p = pendingAt.get(cell);
           const letter = p ? (rack[p.index] === WORD_GRID_WILD ? p.letter ?? '' : rack[p.index]) : ch;
@@ -259,12 +269,13 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
               accessibilityLabel={label}
               disabled={off || (!!ch && !p)}
               onPress={() => onCell(cell)}
-              style={{ width: cellSize, height: cellSize, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: p ? 2 : 0, borderColor: accent }}
+              style={{ width: cellSize, height: cellSize, backgroundColor: skin ? 'transparent' : bg, alignItems: 'center', justifyContent: 'center', borderWidth: p && !skin ? 2 : 0, borderColor: accent }}
             >
-              <Text style={[font(theme, letter ? 'bold' : 'medium'), { fontSize: letter ? cellSize * 0.55 : cellSize * 0.3, color: letter ? c.text : c.textMuted }]}>
+              {skin && letter ? skin.behind('tile', cellSize, cellSize, { edge: p ? 'chosen' : lastBy ?? '' }) : null}
+              <Text style={[font(theme, letter ? 'bold' : 'medium'), { fontSize: letter ? cellSize * 0.55 : cellSize * 0.3, color: skin ? skin.color(letter ? 'print' : 'squarePrint') : letter ? c.text : c.textMuted }]}>
                 {letter ? letter.toUpperCase() : cell === WORD_GRID_CENTRE ? '★' : premium ? text[`${premium}short` as const] : ''}
               </Text>
-              {letter && !wild ? <Text style={{ position: 'absolute', right: 1, bottom: 0, fontSize: cellSize * 0.24, color: c.textMuted }}>{wordGridValue(letter)}</Text> : null}
+              {letter && !wild ? <Text style={{ position: 'absolute', right: 1, bottom: 0, fontSize: cellSize * 0.24, color: skin ? skin.color('print') : c.textMuted }}>{wordGridValue(letter)}</Text> : null}
             </Pressable>
           );
         })}

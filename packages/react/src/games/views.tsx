@@ -30,8 +30,10 @@ import {
   wordSearchEvents,
   fmt,
   SageLabels,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Body, Button, Chip, FadeSlide, FloatUp, font, gradientCss, Icon, Pop, ProgressBar, Pulse, row, shadowCss, Shake, stack, Stat, Surface, typeStyle, useMotion } from '../ui';
+import { bare } from '../skin';
 
 /** Largest board side on big screens (tablets, desktops); boards also shrink to fit the height. */
 const BOARD_MAX = 640;
@@ -851,7 +853,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const { events, seq } = useGameEvents(state, wordSearchEvents);
   const c = theme.colors;
   const n = state.size;
-  const palette = c.foundPalette.length ? c.foundPalette : ['#fde68a'];
+  const skin = useSkin('game_word_search_001');
+  const palette = skin ? ['marker1', 'marker2', 'marker3', 'marker4', 'marker5'].map((name) => skin.color(name)) : c.foundPalette.length ? c.foundPalette : ['#fde68a'];
   // Once the game is over the grid still takes taps, for definitions only (readOnly above).
   const disabled = paused;
   const found = findEvent(events, 'wordFound');
@@ -958,7 +961,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
     return (
       <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'flex-start', justifyContent: 'center' })}>
         <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
-          <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+          <div ref={room.board} style={{ padding: skin ? 7 : 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md'), position: 'relative', ...(skin ? bare : null) }}>
+            {skin && side ? skin.behind('page', side, side) : null}
             <div
               data-testid="word-search-grid"
               aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
@@ -985,7 +989,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
                 >
                   {state.words.map((w, i) =>
-                    w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                    w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], skin ? 0.65 : 0.92), undefined, found?.word === i) : null
                   )}
                   {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
                 </svg>
@@ -1002,6 +1006,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                       cursor={i === cursorIndex}
                       fontPx={Math.max(11, Math.round(cellPx * 0.5))}
                       theme={theme}
+                      ink={skin?.color('print')}
                     />
                   );
                 })
@@ -1022,7 +1027,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
     <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center' })}>
       <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
       <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
-        <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+        <div ref={room.board} style={{ padding: skin ? 7 : 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md'), position: 'relative', ...(skin ? bare : null) }}>
+            {skin && side ? skin.behind('page', side, side) : null}
           <div
             data-testid="word-search-grid"
             aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
@@ -1049,7 +1055,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
               >
                 {state.words.map((w, i) =>
-                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], skin ? 0.65 : 0.92), undefined, found?.word === i) : null
                 )}
                 {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
               </svg>
@@ -1066,6 +1072,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                     cursor={i === cursorIndex}
                     fontPx={Math.max(11, Math.round(cellPx * 0.5))}
                     theme={theme}
+                    ink={skin?.color('print')}
                   />
                 );
               })
@@ -1087,6 +1094,7 @@ const LetterCell = React.memo(function LetterCell({
   cursor,
   fontPx,
   theme,
+  ink,
 }: {
   letter: string;
   inFound: boolean;
@@ -1094,6 +1102,8 @@ const LetterCell = React.memo(function LetterCell({
   cursor: boolean;
   fontPx: number;
   theme: GameViewProps['theme'];
+  /** The colour of the letters, when a skin sets it. */
+  ink?: string;
 }) {
   const c = theme.colors;
   return (
@@ -1104,7 +1114,7 @@ const LetterCell = React.memo(function LetterCell({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: inFound && !selecting ? '#1f2937' : c.text,
+        color: ink ?? (inFound && !selecting ? '#1f2937' : c.text),
         fontSize: fontPx,
         borderRadius: 6,
         boxShadow: cursor ? `inset 0 0 0 2px ${c.focus}` : undefined,
@@ -1122,7 +1132,8 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   const rush = useWordRush(state, elapsedMs, dispatch);
   const { events, seq } = useGameEvents(state, wordRushEvents);
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_word_001');
+  const skin = useSkin('game_word_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_word_001');
   const n = state.size;
   const GAP = 8;
   const drag = useRef<{ start: number | null; dragging: boolean }>({ start: null, dragging: false });
@@ -1208,7 +1219,8 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   );
 
   const boardEl = (
-    <div ref={room.board} style={{ width: side || '100%', maxWidth: WORD_RUSH_MAX, flex: 'none' }}>
+    <div ref={room.board} style={{ width: side || '100%', maxWidth: WORD_RUSH_MAX, flex: 'none', ...(skin ? { ...bare, padding: 14, boxSizing: 'border-box' } : null) }}>
+      {skin && side ? skin.behind('tray', side, side) : null}
       <div
         ref={gridRef}
         data-testid="word-rush-grid"
@@ -1263,8 +1275,10 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
                   cursor: 'pointer',
                   transition: 'background 120ms, transform 120ms',
                   ...font(theme, 'bold'),
+                  ...(skin ? { ...bare, borderBottom: 'none', color: skin.color(inPath ? 'pickedPrint' : 'print') } : null),
                 }}
               >
+                {skin && tile ? skin.behind('cube', tile, tile, { on: inPath }) : null}
                 {paused ? '' : face === 'QU' ? 'Qu' : face}
               </div>
             </Pop>
@@ -1275,7 +1289,7 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
             <polyline
               points={rush.path.map((i) => `${centre(i).x},${centre(i).y}`).join(' ')}
               fill="none"
-              stroke={alpha(c.onPrimary, 0.55)}
+              stroke={alpha(skin ? skin.color('trail') : c.onPrimary, 0.55)}
               strokeWidth={Math.max(6, tile * 0.16)}
               strokeLinecap="round"
               strokeLinejoin="round"

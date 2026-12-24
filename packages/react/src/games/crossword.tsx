@@ -17,9 +17,11 @@ import {
   useGameEvents,
   usePlayback,
   gameOutcome,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, IconButton, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 const SIDE = 280;
@@ -36,6 +38,7 @@ export function crosswordColors(theme: SageTheme) {
 function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLetter: (l: string) => void; onBack: () => void; disabled: boolean; width: number; theme: SageTheme; labels: GameViewProps['labels'] }) {
   const c = theme.colors;
   const text = crosswordText(labels);
+  const skin = useSkin(CROSSWORD_GAME_ID);
   const key = Math.max(24, Math.min(42, Math.floor((width - 9 * 4) / 10)));
   const style = (w: number): React.CSSProperties => ({
     width: w,
@@ -50,6 +53,7 @@ function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLe
     opacity: disabled ? 0.6 : 1,
     cursor: disabled ? 'default' : 'pointer',
     ...font(theme, 'bold'),
+    ...(skin ? bare : null),
   });
   return (
     <div style={stack(5, { alignItems: 'center' })} role="group" aria-label={text.keys}>
@@ -66,11 +70,13 @@ function LetterKeys({ onLetter, onBack, disabled, width, theme, labels }: { onLe
               onClick={() => onLetter(letter)}
               style={style(key)}
             >
+              {skin?.behind('key', key, Math.round(key * 1.2))}
               {letter}
             </button>
           ))}
           {r === KEY_ROWS.length - 1 ? (
             <button type="button" className="sg-press" aria-label={text.erase} disabled={disabled} onClick={onBack} style={style(Math.round(key * 1.5))}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2))}
               ⌫
             </button>
           ) : null}
@@ -89,7 +95,8 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
   const { events, seq } = useGameEvents(state, crosswordEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, CROSSWORD_GAME_ID);
+  const skin = useSkin(CROSSWORD_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, CROSSWORD_GAME_ID);
   const shades = crosswordColors(theme);
   const active = !paused && !ended && !state.over && !pb.busy;
   const cursor = useCrosswordCursor(state, dispatch, active);
@@ -145,6 +152,7 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
     </div>
   );
 
+  const blocks = skin ? state.black.flatMap((b, i) => (b ? [i] : [])).join(' ') : '';
   const clueBar = (
     <div
       style={row(theme.spacing.xs, {
@@ -174,15 +182,16 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
   );
 
   const grid = (
-    <div ref={room.board} style={{ width: boardSide, maxWidth: '100%', flex: 'none', padding: 2, borderRadius: theme.radii.md, background: shades.black, position: 'relative' }}>
+    <div ref={room.board} style={{ width: boardSide, maxWidth: '100%', flex: 'none', padding: 2, borderRadius: theme.radii.md, background: skin ? 'none' : shades.black, position: 'relative', isolation: 'isolate' }}>
+      {skin?.behind('grid', boardSide, boardSide, { n, blocks })}
       <Confetti fire={solved && gameOutcome(CROSSWORD_GAME_ID, state) === 'win' ? seq : null} />
-      <div role="grid" aria-label={fmt(labels, text.a11yGrid, { size: n })} data-testid="crossword" style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 1, background: shades.black }}>
+      <div role="grid" aria-label={fmt(labels, text.a11yGrid, { size: n })} data-testid="crossword" style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 1, background: skin ? 'none' : shades.black }}>
         {Array.from({ length: n * n }, (_, i) => {
-          if (state.black[i]) return <div key={i} role="gridcell" aria-label={crosswordCellName(state, i, labels)} style={{ aspectRatio: '1', background: shades.black }} />;
+          if (state.black[i]) return <div key={i} role="gridcell" aria-label={crosswordCellName(state, i, labels)} style={{ aspectRatio: '1', background: skin ? 'none' : shades.black }} />;
           const selected = i === cursor.cell;
           const inWord = cursor.word.has(i);
           const wrong = state.wrong[i] && !!state.entries[i];
-          const bg = selected ? c.cellSelected : inWord ? alpha(accent, 0.22) : shades.white;
+          const bg = skin ? (selected ? skin.color('chosen') : inWord ? skin.color('word') : 'transparent') : selected ? c.cellSelected : inWord ? alpha(accent, 0.22) : shades.white;
           return (
             <Shake key={i} trigger={shaken.has(i) ? seq : null} style={{ position: 'relative' }}>
               <div
@@ -208,14 +217,14 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
                   <span key={seq} aria-hidden style={{ position: 'absolute', inset: 0, background: alpha(c.success, 0.5), opacity: 0, animation: 'sg-flash 640ms ease-out both', pointerEvents: 'none' }} />
                 ) : null}
                 {state.numbers[i] ? (
-                  <span aria-hidden style={{ position: 'absolute', top: 1, left: 3, fontSize: Math.max(8, Math.round(cellPx * 0.24)), color: c.textMuted, lineHeight: 1, ...font(theme, 'medium') }}>
+                  <span aria-hidden style={{ position: 'absolute', top: 1, left: 3, fontSize: Math.max(8, Math.round(cellPx * 0.24)), color: skin ? skin.color('number') : c.textMuted, lineHeight: 1, ...font(theme, 'medium') }}>
                     {state.numbers[i]}
                   </span>
                 ) : null}
                 {state.revealed[i] ? <span aria-hidden style={{ position: 'absolute', top: 0, right: 0, width: 0, height: 0, borderTop: `${Math.round(cellPx * 0.2)}px solid ${c.warning}`, borderLeft: `${Math.round(cellPx * 0.2)}px solid transparent` }} /> : null}
                 {state.entries[i] && !paused ? (
                   <Pop trigger={popped.has(i) ? seq : null} inline>
-                    <span aria-hidden style={{ fontSize: Math.max(12, Math.round(cellPx * 0.56)), color: wrong ? c.danger : state.revealed[i] ? c.textMuted : c.text, textTransform: 'uppercase', ...font(theme, 'bold') }}>
+                    <span aria-hidden style={{ fontSize: Math.max(12, Math.round(cellPx * 0.56)), color: wrong ? c.danger : state.revealed[i] ? c.textMuted : skin ? skin.color('pen') : c.text, textTransform: 'uppercase', ...font(theme, 'bold') }}>
                       {state.entries[i]}
                     </span>
                   </Pop>

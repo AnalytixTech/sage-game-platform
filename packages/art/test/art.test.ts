@@ -12,7 +12,7 @@ import { PART_SCENES } from '../../../test/support/partScenes';
 import { drawRich } from '../../../test/support/richBoards';
 
 /** Finishes a design has nothing for. */
-const NO_FINISH: Record<string, string[]> = { hex: ['corners'], chineseCheckers: ['corners'], pegSolitaire: ['corners'] };
+const NO_FINISH: Record<string, string[]> = { hex: ['corners'], chineseCheckers: ['corners'], pegSolitaire: ['corners'], cryptogram: ['corners'] };
 
 const games = Object.values(richArt.games);
 const draw = (gameId: string, config?: GraphicsConfig, room?: Record<string, unknown>) => drawRich(richArt, gameId, config, room);
