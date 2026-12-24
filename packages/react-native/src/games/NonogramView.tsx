@@ -18,8 +18,11 @@ import {
   nonogramWords,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 type Tool = typeof FILL | typeof CROSS;
 
@@ -43,7 +46,8 @@ function Flash({ trigger, delay, color }: { trigger: number | null; delay: numbe
 export function NonogramView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<NonogramState>) {
   const t = nonogramWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, NONOGRAM_GAME_ID);
+  const skin = useSkin(NONOGRAM_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, NONOGRAM_GAME_ID);
   const room = useBoardFit(560, theme.spacing.lg, { sidePanel: true });
   const { events, seq } = useGameEvents(state, nonogramEvents, 'move');
   const [tool, setTool] = useState<Tool>(FILL);
@@ -70,7 +74,7 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
   });
   const solved = findEvent(events, 'solved');
 
-  const clueText = (done: boolean) => [{ fontSize: Math.max(9, Math.round(cellSize * 0.46)), color: done ? alpha(c.textMuted, 0.6) : c.text, fontVariant: ['tabular-nums' as const] }, font(theme, 'bold')];
+  const clueText = (done: boolean) => [{ fontSize: Math.max(9, Math.round(cellSize * 0.46)), color: skin ? alpha(skin.color('clue'), done ? 0.45 : 1) : done ? alpha(c.textMuted, 0.6) : c.text, fontVariant: ['tabular-nums' as const] }, font(theme, 'bold')];
 
   const stats = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' }}>
@@ -94,7 +98,8 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
 
   const board = (
     <Shake trigger={findEvent(events, 'mistake') ? seq : null}>
-      <View onLayout={room.onBoardLayout} testID="nonogram" accessibilityLabel={fmt(labels, t.board, { rows: state.rows, cols: state.cols })} style={[{ padding: 4, borderRadius: theme.radii.md, backgroundColor: c.surface }, shadowStyle(theme, 'md')]}>
+      <View onLayout={room.onBoardLayout} testID="nonogram" accessibilityLabel={fmt(labels, t.board, { rows: state.rows, cols: state.cols })} style={[{ padding: 4, borderRadius: theme.radii.md, backgroundColor: c.surface }, skin ? bare : shadowStyle(theme, 'md')]}>
+        {skin?.behind('board', rowClueW + cellSize * state.cols + 8, colClueH + cellSize * state.rows + 8, { cols: state.cols, rows: state.rows, left: rowClueW + 4, top: colClueH + 4, size: cellSize })}
         <View style={{ flexDirection: 'row' }}>
           <View style={{ width: rowClueW, height: colClueH }} />
           {state.colClues.map((clue, col) => (
@@ -124,6 +129,7 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
                   index={i}
                   theme={theme}
                   ink={ink}
+                  skin={skin}
                   cellSize={cellSize}
                   mark={state.marks[i]}
                   wrong={state.wrong[i]}
@@ -172,6 +178,7 @@ const NonoCell = React.memo(function NonoCell({
   index,
   theme,
   ink,
+  skin,
   cellSize,
   mark,
   wrong,
@@ -188,6 +195,7 @@ const NonoCell = React.memo(function NonoCell({
   index: number;
   theme: SageTheme;
   ink: string;
+  skin: Skin | null;
   cellSize: number;
   mark: NonogramMark;
   wrong: boolean;
@@ -216,11 +224,11 @@ const NonoCell = React.memo(function NonoCell({
         style={{
           width: cellSize,
           height: cellSize,
-          backgroundColor: c.surface,
-          borderTopWidth: 0.5,
-          borderLeftWidth: 0.5,
-          borderRightWidth: edgeRight ? 2 : 0.5,
-          borderBottomWidth: edgeBottom ? 2 : 0.5,
+          backgroundColor: skin ? 'transparent' : c.surface,
+          borderTopWidth: skin ? 0 : 0.5,
+          borderLeftWidth: skin ? 0 : 0.5,
+          borderRightWidth: skin ? 0 : edgeRight ? 2 : 0.5,
+          borderBottomWidth: skin ? 0 : edgeBottom ? 2 : 0.5,
           borderTopColor: line,
           borderLeftColor: line,
           borderRightColor: edgeRight ? guide : line,
@@ -229,10 +237,12 @@ const NonoCell = React.memo(function NonoCell({
           justifyContent: 'center',
         }}
       >
-        {paused ? null : mark === FILL ? (
+        {paused ? null : mark === FILL && skin ? (
+          skin.behind('stitch', cellSize, cellSize, { wrong })
+        ) : mark === FILL ? (
           <View style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderRadius: Math.max(1, Math.round(cellSize * 0.12)), backgroundColor: wrong ? c.danger : ink }} />
         ) : mark === CROSS ? (
-          <View style={{ width: Math.max(3, Math.round(cellSize * 0.2)), height: Math.max(3, Math.round(cellSize * 0.2)), borderRadius: cellSize, backgroundColor: wrong ? c.danger : alpha(c.text, 0.45) }} />
+          <View style={{ width: Math.max(3, Math.round(cellSize * 0.2)), height: Math.max(3, Math.round(cellSize * 0.2)), borderRadius: cellSize, backgroundColor: wrong ? c.danger : alpha(skin?.color('clue') ?? c.text, 0.45) }} />
         ) : null}
         <Flash trigger={flash} delay={flashDelay} color={alpha(c.success, 0.45)} />
       </Pressable>

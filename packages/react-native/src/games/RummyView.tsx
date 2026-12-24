@@ -20,9 +20,10 @@ import {
   useGameEvents,
   usePlayback,
   useRummy,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
-import { CARD_ASPECT, PlayingCard } from './Cards';
+import { CARD_ASPECT, PlayingCard, CardSkin } from './Cards';
 import { CardHand, Seat } from './CrazyEights/Table';
 
 const ID = 'game_rummy_001';
@@ -37,7 +38,8 @@ export function RummyView({ state: real, dispatch, theme, labels, paused, ended 
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const t = rummyWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
   const caption = typeStyle(theme, theme.typography.caption);
 
   const inner = room.width - theme.spacing.md * 2;
@@ -206,29 +208,31 @@ export function RummyView({ state: real, dispatch, theme, labels, paused, ended 
   );
 
   const tableEl = (
-    <View
-      testID="rummy-table"
-      onLayout={room.onBoardLayout}
-      style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.88), alignItems: 'center' }, shadowStyle(theme, 'md')]}
-    >
-      <Seat
-        testID="rummy-seat"
-        name={rummySeatName(1, labels)}
-        count={state.hands[1].length}
-        countLabel={fmt(labels, labels.a11yCardCount, { n: state.hands[1].length })}
-        active={otherActive}
-        warn={state.hands[1].length <= 2}
-        theme={theme}
-        accent={accent}
-      />
-      {meldsEl}
-      {piles}
-      {hand}
-      {buttons}
-      <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
-      <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '30%', left: '45%' }} />
-      <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
-    </View>
+    <CardSkin.Provider value={skin}>
+      <View
+        testID="rummy-table"
+        onLayout={room.onBoardLayout}
+        style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.88), alignItems: 'center' }, skin ? null : shadowStyle(theme, 'md')]}
+      >
+        <Seat
+          testID="rummy-seat"
+          name={rummySeatName(1, labels)}
+          count={state.hands[1].length}
+          countLabel={fmt(labels, labels.a11yCardCount, { n: state.hands[1].length })}
+          active={otherActive}
+          warn={state.hands[1].length <= 2}
+          theme={theme}
+          accent={accent}
+        />
+        {meldsEl}
+        {piles}
+        {hand}
+        {buttons}
+        <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
+        <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '30%', left: '45%' }} />
+        <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
+      </View>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {

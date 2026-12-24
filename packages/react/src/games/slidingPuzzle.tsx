@@ -17,9 +17,11 @@ import {
   slidingSliceBox,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Confetti, Pop, row, shadowCss, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 
@@ -30,7 +32,8 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
   const words = slidingPuzzleWords(labels);
   const { events, seq } = useGameEvents(real, slidingPuzzleEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
-  const accent = gameAccent(theme, SLIDING_PUZZLE_GAME_ID);
+  const skin = useSkin(SLIDING_PUZZLE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, SLIDING_PUZZLE_GAME_ID);
   const c = theme.colors;
   const n = state.size;
   const off = !!paused || !!ended || real.completed;
@@ -98,9 +101,11 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
         border: `1px solid ${alpha(accent, 0.35)}`,
         boxShadow: shadowCss(theme, 'md'),
         userSelect: 'none',
-        overflow: 'hidden',
+        overflow: skin ? undefined : 'hidden',
+        ...(skin ? bare : null),
       }}
     >
+      {skin?.behind('frame', side, side)}
       {state.tiles.map((tile, i) => {
         if (tile === 0) return null;
         const p = pos(i);
@@ -128,12 +133,15 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
               boxShadow: shadowCss(theme, 'sm'),
               overflow: 'hidden',
               cursor: off ? 'default' : 'pointer',
+              ...(skin ? { ...bare, position: 'absolute', borderRadius: 3, color: skin.color('print'), overflow: picture ? 'hidden' : undefined } : null),
               transition: slideMs ? `left ${slideMs}ms ease-out, top ${slideMs}ms ease-out` : undefined,
             }}
           >
+            {!picture && skin?.behind('tile', cell, cell, { home })}
             {picture ? (
               <>
                 <svg viewBox={slidingSliceBox(tile, n)} width="100%" height="100%" preserveAspectRatio="none" aria-hidden style={{ display: 'block' }} dangerouslySetInnerHTML={{ __html: picture.svg }} />
+                {skin && <span aria-hidden style={{ position: 'absolute', left: 0, top: 0 }}>{skin.draw('edge', cell, cell)}</span>}
                 {!real.completed && (
                   <span
                     aria-hidden

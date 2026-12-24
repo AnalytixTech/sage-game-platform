@@ -68,6 +68,7 @@ export function NineMensMorrisView({ state: real, dispatch, theme, labels, pause
     <PointBoard
       labels={labels}
       testID="nmm"
+      gameId={NMM_ID}
       onLayout={room.onBoardLayout}
       layout={NMM_LAYOUT}
       lines={NMM_LINES}

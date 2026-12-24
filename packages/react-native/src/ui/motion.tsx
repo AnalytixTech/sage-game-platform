@@ -245,6 +245,7 @@ function ConfettiPiece({ piece, fall }: { piece: { x: number; drift: number; spi
  *
  * `slide` moves the piece in from another square instead: (dx, dy) is where it starts, in points
  * from where it ends, and each new `key` plays the slide once (a move played back step by step).
+ * `drop` lets it fall there and bounce, instead of being carried.
  */
 export function Land({
   present,
@@ -258,7 +259,7 @@ export function Land({
   present: boolean | string | number;
   from?: 'above' | 'below' | 'none';
   delay?: number;
-  slide?: { dx: number; dy: number; key: number } | null;
+  slide?: { dx: number; dy: number; key: number; drop?: boolean } | null;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -268,6 +269,10 @@ export function Land({
   const was = useRef(present);
   const slid = useRef<number | null>(null);
   const slideKey = slide?.key ?? null;
+  /** Rich graphics: how far through being carried over the board. */
+  const lift = useRef(new Animated.Value(1)).current;
+  const high = useRef(0);
+  if (slide) high.current = Math.min(46, 8 + Math.hypot(slide.dx, slide.dy) * 0.12);
   useEffect(() => {
     const arrived = typeof present === 'boolean' ? present && !was.current : present !== was.current;
     was.current = present;
@@ -276,6 +281,14 @@ export function Land({
       if (motion.reduced) return;
       t.setValue(1);
       move.setValue({ x: slide.dx, y: slide.dy });
+      if (motion.lively && slide.drop) {
+        Animated.timing(move, { toValue: { x: 0, y: 0 }, duration: motion.ms('slow') * 1.3, easing: Easing.bounce, useNativeDriver: true }).start();
+        return;
+      }
+      if (motion.lively) {
+        lift.setValue(0);
+        Animated.timing(lift, { toValue: 1, duration: motion.ms('slow'), easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
+      }
       Animated.timing(move, { toValue: { x: 0, y: 0 }, duration: motion.ms('slow'), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       return;
     }
@@ -287,7 +300,10 @@ export function Land({
     ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [present, slideKey]);
-  const dy = from === 'above' ? -14 : from === 'below' ? 14 : 0;
+  const lively = !!motion.lively;
+  const dy = lively ? -20 : from === 'above' ? -14 : from === 'below' ? 14 : 0;
+  const carried = lift.interpolate({ inputRange: [0, 0.5, 0.86, 1], outputRange: [0, -high.current, 0, 0] });
+  const size = t.interpolate({ inputRange: [0, 1], outputRange: [lively ? 1.45 : 0.55, 1] });
   return (
     <Animated.View
       style={[
@@ -296,8 +312,8 @@ export function Land({
           opacity: t.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
           transform: [
             { translateX: move.x },
-            { translateY: Animated.add(move.y, t.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] })) },
-            { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) },
+            { translateY: Animated.add(Animated.add(move.y, carried), t.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] })) },
+            { scale: lively ? Animated.multiply(size, lift.interpolate({ inputRange: [0, 0.5, 0.86, 1], outputRange: [1, 1.2, 0.95, 1] })) : size },
           ],
         },
       ]}

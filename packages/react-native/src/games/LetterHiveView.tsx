@@ -15,8 +15,10 @@ import {
   letterHiveText,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, font, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const BOARD_MAX = 420;
 
@@ -28,7 +30,8 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(real, letterHiveEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, LETTER_HIVE_GAME_ID);
+  const skin = useSkin(LETTER_HIVE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, LETTER_HIVE_GAME_ID);
   const [draft, setDraft] = useState('');
   const [order, setOrder] = useState(() => real.outer.map((_, i) => i));
   const [seenMoves, setSeenMoves] = useState(real.moves);
@@ -70,7 +73,7 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
   // Round cells stand in for hexagons; neighbours sit a cell apart in the same honeycomb pattern.
   const cell = Math.max(54, Math.min(92, Math.floor(width / 3.3), Math.floor((room.height - 40) / 3.6)));
   const boxW = cell * 3.2;
-  const boxH = cell * 2.9;
+  const boxH = cell * (skin ? 3.05 : 2.9);
   const cellLetters = [state.centre, ...order.map((i) => state.outer[i])];
 
   const hive = (
@@ -97,9 +100,13 @@ export function LetterHiveView({ state: real, dispatch, theme, labels, paused, e
               backgroundColor: centre ? accent : alpha(accent, 0.2),
               alignItems: 'center',
               justifyContent: 'center',
+              ...(skin
+                ? { ...bare, left: boxW / 2 + p.x * cell * 1.06 - cell / 2, top: boxH / 2 + p.y * cell * 1.06 - (cell * 1.1547) / 2, width: cell, height: cell * 1.1547 }
+                : null),
             }}
           >
-            <Text style={[font(theme, 'bold'), { fontSize: Math.round(cell * 0.4), color: centre ? '#ffffff' : c.text }]}>{paused ? '' : letter.toUpperCase()}</Text>
+            {skin?.behind('cell', cell, cell * 1.1547, { middle: centre })}
+            <Text style={[font(theme, 'bold'), { fontSize: Math.round(cell * 0.4), color: skin ? skin.color(centre ? 'honeyPrint' : 'print') : centre ? '#ffffff' : c.text }]}>{paused ? '' : letter.toUpperCase()}</Text>
           </Pressable>
         );
       })}

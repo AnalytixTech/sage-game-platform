@@ -19,9 +19,10 @@ import {
   useCrazyEights,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useLand, useMotion } from '../ui';
-import { PlayingCard } from './cards';
+import { PlayingCard, CardSkin } from './cards';
 import { CardHand, Seat, SuitMark, SuitPicker } from './crazyEights/table';
 import { useBoardRoom, useGameKeys } from './views';
 
@@ -38,7 +39,8 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const t = crazyEightsWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
 
   useGameKeys((e) => table.onKey(e.key), !paused && !ended);
 
@@ -84,7 +86,8 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
   );
 
   const centre = (
-    <div style={row(theme.spacing.lg, { justifyContent: 'center', alignItems: 'center' })}>
+    <div style={row(theme.spacing.lg, { justifyContent: 'center', alignItems: 'center', position: 'relative', isolation: 'isolate' })}>
+      {skin ? <div style={{ position: 'absolute', zIndex: -1, left: `calc(50% - ${pileW * 1.45}px)`, top: `calc(50% - ${pileW * 1.45}px)` }}>{skin.draw('disc', pileW * 2.9, pileW * 2.9)}</div> : null}
       <div style={stack(6, { alignItems: 'center' })}>
         <PlayingCard
           card={null}
@@ -193,29 +196,30 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
   );
 
   const tableEl = (
-    <div
-      ref={room.board}
-      data-testid="crazy-eights-table"
-      style={stack(theme.spacing.md, {
-        position: 'relative',
-        width: room.wide ? width : '100%',
-        maxWidth: TABLE_MAX,
-        boxSizing: 'border-box',
-        padding: theme.spacing.md,
-        borderRadius: theme.radii.lg,
-        background: mix(accent, c.surface, 0.88),
-        boxShadow: shadowCss(theme, 'md'),
-        alignItems: 'center',
-      })}
-    >
-      {opponents}
-      {centre}
-      {picker}
-      {passButton}
-      {hand}
-      <FloatUp trigger={picked ? seq : null} text={picked ? `+${picked.cards}` : ''} color={c.warning} style={{ bottom: '18%', right: '12%' }} />
-      <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
-    </div>
+    <CardSkin.Provider value={skin}>
+      <div
+        ref={room.board}
+        data-testid="crazy-eights-table"
+        style={stack(theme.spacing.md, {
+          position: 'relative',
+          width: room.wide ? width : '100%',
+          maxWidth: TABLE_MAX,
+          boxSizing: 'border-box',
+          padding: theme.spacing.md,
+          borderRadius: theme.radii.lg,
+          ...(skin ? null : { background: mix(accent, c.surface, 0.88), boxShadow: shadowCss(theme, 'md') }),
+          alignItems: 'center',
+        })}
+      >
+        {opponents}
+        {centre}
+        {picker}
+        {passButton}
+        {hand}
+        <FloatUp trigger={picked ? seq : null} text={picked ? `+${picked.cards}` : ''} color={c.warning} style={{ bottom: '18%', right: '12%' }} />
+        <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
+      </div>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {

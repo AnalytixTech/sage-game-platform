@@ -29,6 +29,8 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, typeStyle, useMotion } from '../ui';
 import { Die } from './dice';
@@ -37,6 +39,8 @@ import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 const PROPERTY_TRADE_ID = 'game_property_trade_001';
 const BOARD_MAX = 660;
 const N = 10;
+/** The rich design's names for the players' colours. */
+const PLAYER_SHADES = ['yours', 'player2', 'player3', 'player4'];
 const HOUSE = '#14532d';
 const TOWER = '#7f1d1d';
 
@@ -62,6 +66,9 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, foc
   const band = Math.max(5, Math.round(size * 0.2));
   const owner = state.owner[i];
   const h = state.houses[i];
+  const skin = useSkin(PROPERTY_TRADE_ID);
+  const print = skin ? skin.color('print') : c.text;
+  const ownerColour = owner < 0 ? '' : skin ? skin.color(PLAYER_SHADES[owner]) : PT_TOKEN_COLOURS[owner];
   const colour = sp.group !== undefined ? PT_GROUPS[sp.group].color : null;
   const bandStyle: CSSProperties =
     side === 'top'
@@ -90,29 +97,33 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, foc
         height: size,
         padding: 0,
         boxSizing: 'border-box',
-        border: `1px solid ${alpha(c.text, 0.18)}`,
-        background: state.mortgaged[i] ? `repeating-linear-gradient(135deg, ${c.surfaceAlt}, ${c.surfaceAlt} 4px, ${c.surface} 4px, ${c.surface} 8px)` : corner ? c.surfaceAlt : c.surface,
-        color: c.text,
+        isolation: 'isolate',
+        border: skin ? 'none' : `1px solid ${alpha(c.text, 0.18)}`,
+        background: skin ? 'none' : state.mortgaged[i] ? `repeating-linear-gradient(135deg, ${c.surfaceAlt}, ${c.surfaceAlt} 4px, ${c.surface} 4px, ${c.surface} 8px)` : corner ? c.surfaceAlt : c.surface,
+        color: print,
         cursor: 'pointer',
-        overflow: 'hidden',
+        overflow: skin ? 'visible' : 'hidden',
         outline: selected || focus ? `3px solid ${c.focus}` : 'none',
         outlineOffset: -3,
         zIndex: selected ? 2 : undefined,
         touchAction: 'manipulation',
       }}
     >
+      {skin?.behind('space', size, size, { corner: side === 'corner', side, group: sp.group, closed: !!state.mortgaged[i] })}
       <Pop trigger={bump} style={{ position: 'absolute', inset: 0 }}>
         {colour ? (
-          <span aria-hidden style={{ position: 'absolute', background: colour, display: 'flex', flexDirection: vertical ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 2, ...bandStyle }}>
-            {h === 5 ? (
+          <span aria-hidden style={{ position: 'absolute', background: skin ? 'none' : colour, display: 'flex', flexDirection: vertical ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 2, ...bandStyle }}>
+            {h === 5 && skin ? (
+              skin.draw('house', band * 1.1, band * 1.1, { tower: true })
+            ) : h === 5 ? (
               <span style={{ width: vertical ? band * 0.6 : band * 1.6, height: vertical ? band * 1.6 : band * 0.6, background: TOWER, border: '1px solid #ffffff', borderRadius: 2 }} />
             ) : (
-              Array.from({ length: h }, (_, k) => <span key={k} style={{ width: band * 0.45, height: band * 0.45, background: HOUSE, border: '1px solid #ffffff', borderRadius: 1 }} />)
+              Array.from({ length: h }, (_, k) => skin ? <span key={k} style={{ display: 'flex' }}>{skin.draw('house', band * 0.6, band * 0.6)}</span> : <span key={k} style={{ width: band * 0.45, height: band * 0.45, background: HOUSE, border: '1px solid #ffffff', borderRadius: 1 }} />)
             )}
           </span>
         ) : null}
         {owner >= 0 ? (
-          <span aria-hidden style={{ position: 'absolute', left: side === 'right' ? band : 0, top: side === 'bottom' ? band : 0, width: 0, height: 0, borderStyle: 'solid', borderWidth: `${flag}px ${flag}px 0 0`, borderColor: `${PT_TOKEN_COLOURS[owner]} transparent transparent transparent` }} />
+          <span aria-hidden style={{ position: 'absolute', left: side === 'right' ? band : 0, top: side === 'bottom' ? band : 0, width: 0, height: 0, borderStyle: 'solid', borderWidth: `${flag}px ${flag}px 0 0`, borderColor: `${ownerColour} transparent transparent transparent` }} />
         ) : null}
         <span
           aria-hidden
@@ -134,7 +145,7 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, foc
         >
           {PT_MARKS[sp.kind] ? <span style={{ fontSize: Math.round(size * (showName ? 0.26 : 0.4)), opacity: 0.8 }}>{PT_MARKS[sp.kind]}</span> : null}
           {showName ? <span style={{ fontSize: Math.max(8, Math.round(size * 0.13)), fontWeight: 600, overflow: 'hidden', maxHeight: '2.3em', wordBreak: 'break-word' }}>{sp.name}</span> : null}
-          {showName && sp.price !== undefined && owner < 0 ? <span style={{ fontSize: Math.max(8, Math.round(size * 0.12)), color: c.textMuted }}>{sp.price}</span> : null}
+          {showName && sp.price !== undefined && owner < 0 ? <span style={{ fontSize: Math.max(8, Math.round(size * 0.12)), color: skin ? print : c.textMuted }}>{sp.price}</span> : null}
         </span>
       </Pop>
     </button>
@@ -142,7 +153,7 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, foc
 });
 
 /** The dice, the card just drawn, the round and the latest news, in the middle of the ring. */
-function Middle({ state, size, theme, labels, accent }: { state: PropertyTradeState; size: number; theme: SageTheme; labels: SageLabels; accent: string }) {
+function Middle({ state, size, theme, labels, accent, skin, colourOf }: { state: PropertyTradeState; size: number; theme: SageTheme; labels: SageLabels; accent: string; skin: Skin | null; colourOf: (p: number) => string }) {
   const c = theme.colors;
   const w = propertyTradeWords(labels);
   const card = ptLastCard(state);
@@ -156,6 +167,7 @@ function Middle({ state, size, theme, labels, accent }: { state: PropertyTradeSt
         {[0, 1].map((k) => (
           <Die
             key={k}
+            skin={skin}
             value={state.dice ? state.dice[k] : null}
             size={die}
             theme={theme}
@@ -194,7 +206,7 @@ function Middle({ state, size, theme, labels, accent }: { state: PropertyTradeSt
         <div aria-hidden style={{ ...stack(2), width: '100%', maxWidth: size * 0.66 }}>
           {feed.map((f) => (
             <div key={f.n} style={{ ...typeStyle(theme, theme.typography.caption), color: f.by === 0 ? c.text : c.textMuted, display: 'flex', gap: 6, alignItems: 'baseline' }}>
-              <span style={{ width: 7, height: 7, borderRadius: 4, flex: 'none', background: PT_TOKEN_COLOURS[f.by] }} />
+              <span style={{ width: 7, height: 7, borderRadius: 4, flex: 'none', background: colourOf(f.by) }} />
               <span>{f.text}</span>
             </div>
           ))}
@@ -215,7 +227,9 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
   const { events, seq } = useGameEvents(state, propertyTradeEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, PROPERTY_TRADE_ID);
+  const skin = useSkin(PROPERTY_TRADE_ID);
+  const accent = skin ? c.primary : gameAccent(theme, PROPERTY_TRADE_ID);
+  const colourOf = (p: number) => (skin ? skin.color(PLAYER_SHADES[p]) : PT_TOKEN_COLOURS[p]);
   const [picked, setPicked] = useState<number | null>(null);
   const [cursor, setCursor] = useState(0);
   const [offerAmount, setOfferAmount] = useState(0);
@@ -266,7 +280,7 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
   // Tokens, fanned out when several share a space.
   const tokens: React.ReactNode[] = [];
   const crowd = new Map<number, number>();
-  const t = Math.max(10, Math.round(cell * 0.3));
+  const t = Math.max(10, Math.round(cell * (skin ? 0.36 : 0.3)));
   state.players.forEach((p, q) => {
     if (p.out) return;
     const k = crowd.get(p.pos) ?? 0;
@@ -286,16 +300,19 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
           width: t,
           height: t,
           borderRadius: '50%',
-          background: PT_TOKEN_COLOURS[q],
-          border: '2px solid #ffffff',
+          isolation: 'isolate',
+          background: skin ? 'none' : PT_TOKEN_COLOURS[q],
+          border: skin ? 'none' : '2px solid #ffffff',
           boxSizing: 'border-box',
-          boxShadow: `0 1px 3px ${alpha('#000000', 0.4)}`,
+          boxShadow: skin ? 'none' : `0 1px 3px ${alpha('#000000', 0.4)}`,
           transition: motion.reduced ? undefined : 'left 100ms linear, top 100ms linear',
           pointerEvents: 'none',
           zIndex: 3,
           opacity: p.jail > 0 ? 0.75 : 1,
         }}
-      />
+      >
+        {skin?.behind('pawn', t, t, { who: q })}
+      </span>
     );
   });
 
@@ -305,11 +322,12 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
   };
 
   const board = (
-    <div ref={room.board} data-testid="pt-board" role="group" aria-label={w.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, background: mix(accent, c.surface, 0.88), boxShadow: `inset 0 0 0 1px ${alpha(c.text, 0.15)}` }}>
+    <div ref={room.board} data-testid="pt-board" role="group" aria-label={w.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, isolation: 'isolate', ...(skin ? null : { background: mix(accent, c.surface, 0.88), boxShadow: `inset 0 0 0 1px ${alpha(c.text, 0.15)}` }) }}>
+      {skin?.behind('board', side, side)}
       {PT_BOARD.map((_, i) => (
         <Space key={i} i={i} state={state} size={cell} theme={theme} labels={labels} selected={picked === i} focus={!off && cursor === i && picked !== i} bump={bumps.get(i) ?? null} onPick={pick} />
       ))}
-      <Middle state={state} size={side} theme={theme} labels={labels} accent={accent} />
+      <Middle state={state} size={side} theme={theme} labels={labels} accent={accent} skin={skin} colourOf={colourOf} />
       {tokens}
     </div>
   );
@@ -329,12 +347,12 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
               position: 'relative',
               padding: '6px 10px',
               borderRadius: theme.radii.md,
-              background: active ? alpha(PT_TOKEN_COLOURS[q], 0.14) : c.surfaceAlt,
-              border: `1px solid ${active ? PT_TOKEN_COLOURS[q] : 'transparent'}`,
+              background: active ? alpha(colourOf(q), 0.14) : c.surfaceAlt,
+              border: `1px solid ${active ? colourOf(q) : 'transparent'}`,
               opacity: p.out ? 0.5 : 1,
             }}
           >
-            <span aria-hidden style={{ width: 12, height: 12, borderRadius: 6, background: PT_TOKEN_COLOURS[q], flex: 'none' }} />
+            <span aria-hidden style={{ width: 12, height: 12, borderRadius: 6, background: colourOf(q), flex: 'none' }} />
             <div style={stack(0, { flex: 1, minWidth: 0 })}>
               <span style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
                 {ptPlayerName(state, q, labels)}

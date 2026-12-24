@@ -24,6 +24,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Land, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { Die } from './Dice';
@@ -84,7 +85,8 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(state, backgammonEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, BACKGAMMON_ID);
+  const skin = useSkin(BACKGAMMON_ID);
+  const accent = skin ? c.primary : gameAccent(theme, BACKGAMMON_ID);
   const doRoll = useCallback(() => dispatch('ROLL', {}), [dispatch]);
   const doUndo = useCallback(() => dispatch('UNDO', {}), [dispatch]);
   const tap = useCallback(
@@ -126,7 +128,8 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
       const slide = slideFor(at, side, k, n);
       checkers.push(
         <Land key={`${key}-${k}`} present slide={slide} style={{ position: 'absolute', left: x * unit - size / 2, top: y * unit - h / 2, width: size, height: h, zIndex: slide ? 3 : 1 }}>
-          <View style={{ width: size, height: h, borderRadius: tray ? 2 : size / 2, backgroundColor: col.fill, borderWidth: Math.max(1, Math.round(size * 0.08)), borderColor: col.edge, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: size, height: h, borderRadius: tray ? 2 : size / 2, backgroundColor: skin ? 'transparent' : col.fill, borderWidth: skin ? 0 : Math.max(1, Math.round(size * 0.08)), borderColor: col.edge, alignItems: 'center', justifyContent: 'center' }}>
+            {skin?.behind('piece', size, h, { mine: side === 0, side: tray })}
             {k === n - 1 && n > 5 && !tray ? <Text style={{ color: side === 0 ? '#3b3f4a' : '#f5efe2', fontSize: Math.round(size * 0.42), fontWeight: '700' }}>{n}</Text> : null}
           </View>
         </Land>
@@ -183,8 +186,8 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   );
 
   const board = (
-    <View testID="backgammon" onLayout={room.onBoardLayout} accessibilityLabel={text.board} style={{ width, height, borderRadius: theme.radii.md, overflow: 'hidden', backgroundColor: c.surface }}>
-      <BoardArt theme={theme} accent={accent} unit={unit} />
+    <View testID="backgammon" onLayout={room.onBoardLayout} accessibilityLabel={text.board} style={{ width, height, borderRadius: theme.radii.md, overflow: skin ? 'visible' : 'hidden', backgroundColor: skin ? 'transparent' : c.surface }}>
+      {skin ? skin.behind('board', width, height) : <BoardArt theme={theme} accent={accent} unit={unit} />}
       {checkers}
       {pads}
       <FloatUp trigger={hit ? seq : null} text={hit ? '×' : ''} color={c.success} style={{ top: '45%', left: '45%' }} />
@@ -194,9 +197,9 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   const diceEl = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, alignItems: 'center', justifyContent: align }}>
       {dice.length ? (
-        dice.map((d, i) => <Die key={i} value={d.value} used={d.used} size={dice.length > 2 ? 34 : 42} theme={theme} rollKey={state.rolls} accent={state.turn === 0 ? accent : c.textMuted} label={`${state.turn === 0 ? labels.you : labels.computer}: ${d.value}`} testID={`backgammon-die-${i}`} />)
+        dice.map((d, i) => <Die key={i} skin={skin} value={d.value} used={d.used} size={dice.length > 2 ? 34 : 42} theme={theme} rollKey={state.rolls} accent={state.turn === 0 ? accent : c.textMuted} label={`${state.turn === 0 ? labels.you : labels.computer}: ${d.value}`} testID={`backgammon-die-${i}`} />)
       ) : (
-        <Die value={null} size={42} theme={theme} label={text.roll} testID="backgammon-die-0" />
+        <Die skin={skin} value={null} size={42} theme={theme} label={text.roll} testID="backgammon-die-0" />
       )}
       <Button label={text.roll} onPress={doRoll} disabled={!canRoll} testID="backgammon-roll" />
       <Button label={text.undo} onPress={doUndo} disabled={!canUndo} variant="secondary" compact testID="backgammon-undo" />

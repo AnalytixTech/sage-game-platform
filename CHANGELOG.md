@@ -2,6 +2,16 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## 2.8.0
+
+Rich graphics, for apps that want them. Nothing changes until you turn them on.
+
+- **A design of its own for each of the 57 games.** A carved iroko board for Ayo, blue and white porcelain for Sudoku, a brass-framed picture for Sliding Puzzle, a night river of lanterns for Hangman. Set `graphics={{ level: 'rich', art: richArt }}` on `SageGameProvider`, with `richArt` from the new `@sagegames/art` package. It works on the web and in React Native.
+- **New animation to go with them.** In Ayo the seeds are sown from a hand that moves round the board, and captured seeds fly to the store. In Draughts pieces lift as they jump, and taken ones drop into trays. In Whot cards are dealt, drawn and slapped on the pile. In other games pieces are picked up and set down instead of slid, dice tumble and bounce, and cards are thrown on the table. Choose `animation: 'full'`, `'calm'` or `'off'`.
+- **Everything can be changed**, for all games or one at a time: the accent, the board's material, every colour and its lit and shaded sides, how strong the shading, grain, shine, shadows and corners are, and which parts show. See [Rich graphics](docs/DESIGN_GUIDE.md#11-rich-graphics), and [every colour and part by game](docs/GRAPHICS_REFERENCE.md).
+- **`level: 'auto'`** goes back to the classic look on a device that can't draw the rich one smoothly.
+- React Native apps need `react-native-svg` for rich graphics. Without it they stay classic.
+
 ## 2.7.2
 
 Clearer words at the end of a game, and confetti only for a win. Nothing to migrate.

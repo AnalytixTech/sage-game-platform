@@ -20,6 +20,7 @@ import {
   xiangqiPointLabel,
   xiangqiStatus,
   xiangqiText,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Land, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -29,6 +30,8 @@ const BOARD_MAX = 560;
 
 /** A round xiangqi piece with its character. */
 export function XiangqiPiece({ piece, size }: { piece: number; size: number }) {
+  const skin = useSkin(XIANGQI_ID);
+  if (skin) return skin.draw('piece', size, size, { face: xiangqiPieceFace(piece), red: piece > 0 });
   const ink = piece > 0 ? XIANGQI_INK.red : XIANGQI_INK.black;
   return (
     <View style={{ width: size, height: size, borderRadius: size, backgroundColor: XIANGQI_INK.face, borderWidth: Math.max(1, size * 0.05), borderColor: XIANGQI_INK.rim, alignItems: 'center', justifyContent: 'center' }}>
@@ -109,6 +112,7 @@ export function XiangqiView({ state: real, dispatch, theme, labels, paused, ende
   useGameEvents(state, xiangqiEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const accent = gameAccent(theme, XIANGQI_ID);
+  const skin = useSkin(XIANGQI_ID);
   const width = fitWidth(room, 10 / 9);
   const cell = width / 9;
   const height = cell * 10;
@@ -133,10 +137,11 @@ export function XiangqiView({ state: real, dispatch, theme, labels, paused, ende
   };
 
   const board = (
-    <View testID="xiangqi-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height, borderRadius: theme.radii.md, backgroundColor: mix(accent, '#ecd3a0', 0.8) }}>
-      {Array.from({ length: 10 }, (_, r) => hLine(r))}
-      {Array.from({ length: 9 }, (_, c) => (c === 0 || c === 8 ? [vLine(c, 0, 9)] : [vLine(c, 0, 4), vLine(c, 5, 9)]))}
-      {[0, 7].flatMap((top) => [diagonal(top, 45), diagonal(top, -45)])}
+    <View testID="xiangqi-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : mix(accent, '#ecd3a0', 0.8) }}>
+      {skin?.behind('board', width, height)}
+      {Array.from({ length: skin ? 0 : 10 }, (_, r) => hLine(r))}
+      {Array.from({ length: skin ? 0 : 9 }, (_, c) => (c === 0 || c === 8 ? [vLine(c, 0, 9)] : [vLine(c, 0, 4), vLine(c, 5, 9)]))}
+      {(skin ? [] : [0, 7]).flatMap((top) => [diagonal(top, 45), diagonal(top, -45)])}
       {state.board.map((piece, p) => {
         const { x, y } = pos(p);
         const slide = last && last.to === p && piece ? { dx: pos(last.from).x - x, dy: pos(last.from).y - y, key: state.plies } : null;

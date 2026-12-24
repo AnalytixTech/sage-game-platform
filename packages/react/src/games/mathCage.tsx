@@ -22,9 +22,12 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 const SIDE = 260;
@@ -34,7 +37,8 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   const motion = useMotion();
   const c = theme.colors;
   const n = state.size;
-  const accent = gameAccent(theme, MATH_CAGE_GAME_ID);
+  const skin = useSkin(MATH_CAGE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, MATH_CAGE_GAME_ID);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const { events, seq } = useGameEvents(state, mathCageEvents, 'move');
   const [selected, setSelected] = useState(0);
@@ -89,8 +93,13 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   const solved = findEvent(events, 'solved');
 
   const side = room.width ? Math.max(0, Math.min(room.width, Math.max(BOARD_MIN, room.height))) : 0;
-  const cellPx = side ? (side - 8) / n : BOARD_MAX / n;
+  const frame = skin ? 12 : 4;
+  const cellPx = side ? (side - frame * 2) / n : BOARD_MAX / n;
   const colors = mathCageColors(state);
+  const cells = state.cageOf.map((k, i) => {
+    const w = mathCageWalls(state, i);
+    return `${(colors[k] % 4) + 1}${+w.top}${+w.right}${+w.bottom}${+w.left}`;
+  }).join(' ');
   const remaining = mathCageRemaining(state);
   const wall = mix(c.text, accent, 0.35);
   const wide = room.wide;
@@ -118,6 +127,7 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   );
 
   const controlsWidth = wide ? SIDE : side || BOARD_MAX;
+  const padWidth = (controlsWidth - 8 * ((wide ? 3 : n) - 1)) / (wide ? 3 : n);
   const controls = (
     <>
       <div style={{ width: '100%', maxWidth: controlsWidth, display: 'grid', gridTemplateColumns: `repeat(${wide ? 3 : n}, 1fr)`, gap: 8 }}>
@@ -146,10 +156,12 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
                 lineHeight: 1.05,
                 opacity: left === 0 ? 0.4 : 1,
                 ...font(theme, 'bold'),
+                ...(skin ? { ...bare, color: alpha(skin.color('padPrint'), notesMode ? 0.6 : 1) } : null),
               }}
             >
+              {skin?.behind('pad', padWidth, 54)}
               <span style={{ fontSize: 22 }}>{digit}</span>
-              <span style={{ fontSize: 10, color: c.textMuted, ...font(theme, 'medium') }}>{left === 0 ? '✓' : left}</span>
+              <span style={{ fontSize: 10, color: skin ? undefined : c.textMuted, ...font(theme, 'medium') }}>{left === 0 ? '✓' : left}</span>
             </button>
           );
         })}
@@ -174,8 +186,9 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   const board = (
     <div
       ref={room.board}
-      style={{ position: 'relative', width: side || '100%', maxWidth: BOARD_MAX, flex: 'none', padding: 4, borderRadius: theme.radii.md, background: wall, boxShadow: shadowCss(theme, 'md') }}
+      style={{ position: 'relative', width: side || '100%', maxWidth: BOARD_MAX, flex: 'none', padding: frame, borderRadius: theme.radii.md, background: wall, boxShadow: shadowCss(theme, 'md'), ...(skin ? bare : null) }}
     >
+      {skin?.behind('board', side || BOARD_MAX, side || BOARD_MAX, { n, pad: frame, cells })}
       <div
         ref={gridRef}
         role="grid"
@@ -202,7 +215,8 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
               wrong={state.wrong[i]}
               selected={selected === i && !off}
               peer={!off && (r === selR || col === selC)}
-              tint={mathCageTint(theme, accent, colors[k])}
+              tint={skin ? skin.color(`cage${(colors[k] % 4) + 1}`) : mathCageTint(theme, accent, colors[k])}
+              skin={skin}
               wall={wall}
               walls={`${+w.top}${+w.right}${+w.bottom}${+w.left}`}
               tag={mathCageAnchor(cage) === i ? mathCageLabel(cage) : ''}
@@ -256,6 +270,7 @@ const CageCell = React.memo(function CageCell({
   selected,
   peer,
   tint,
+  skin,
   wall,
   walls,
   tag,
@@ -278,6 +293,7 @@ const CageCell = React.memo(function CageCell({
   selected: boolean;
   peer: boolean;
   tint: string;
+  skin: Skin | null;
   wall: string;
   /** Cage walls as four 0/1 flags: top, right, bottom, left. */
   walls: string;
@@ -292,9 +308,9 @@ const CageCell = React.memo(function CageCell({
 }) {
   const c = theme.colors;
   const [top, right, bottom, left] = walls.split('').map((b) => b === '1');
-  const edge = (thick: boolean) => (thick ? `2px solid ${wall}` : `1px solid ${alpha(c.border, 0.55)}`);
+  const edge = (thick: boolean) => (skin ? 'none' : thick ? `2px solid ${wall}` : `1px solid ${alpha(c.border, 0.55)}`);
   const base = mix(c.surface, tint, 0.16);
-  const bg = wrong ? c.cellConflict : selected ? mix(c.surface, tint, 0.42) : peer ? mix(base, c.text, 0.05) : base;
+  const bg = skin ? (wrong ? alpha(c.danger, 0.4) : alpha(selected ? skin.color('chosen') : '#ffffff', selected ? 0.24 : peer ? 0.07 : 0)) : wrong ? c.cellConflict : selected ? mix(c.surface, tint, 0.42) : peer ? mix(base, c.text, 0.05) : base;
   const notes = notesKey ? notesKey.split(',').map(Number) : [];
   const noteColumns = Math.ceil(Math.sqrt(n));
   return (
@@ -313,7 +329,7 @@ const CageCell = React.memo(function CageCell({
           borderRight: edge(right),
           borderBottom: edge(bottom),
           borderLeft: edge(left),
-          boxShadow: selected ? `inset 0 0 0 2px ${c.focus}` : undefined,
+          boxShadow: selected ? `inset 0 0 0 2px ${skin?.color('chosen') ?? c.focus}` : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -326,12 +342,12 @@ const CageCell = React.memo(function CageCell({
             aria-hidden
             style={{
               position: 'absolute',
-              top: 2,
-              left: 2,
+              top: skin ? '9%' : 2,
+              left: skin ? '7%' : 2,
               padding: '0 4px',
               borderRadius: 6,
-              background: alpha(tint, 0.85),
-              color: '#ffffff',
+              background: skin ? undefined : alpha(tint, 0.85),
+              color: skin ? tint : '#ffffff',
               fontSize: Math.max(9, Math.round(cellPx * 0.19)),
               lineHeight: 1.35,
               ...font(theme, 'bold'),
@@ -349,7 +365,7 @@ const CageCell = React.memo(function CageCell({
         )}
         {paused ? null : value ? (
           <Pop trigger={pop} inline>
-            <span style={{ fontSize: Math.max(13, Math.round(cellPx * 0.48)), color: wrong ? c.danger : c.text, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{value}</span>
+            <span style={{ fontSize: Math.max(13, Math.round(cellPx * 0.48)), color: skin ? skin.color('print') : wrong ? c.danger : c.text, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{value}</span>
           </Pop>
         ) : notes.length ? (
           <div
@@ -359,7 +375,7 @@ const CageCell = React.memo(function CageCell({
               width: '70%',
               marginTop: cellPx * 0.2,
               fontSize: Math.max(7, Math.round(cellPx / (noteColumns * 2.6))),
-              color: c.textMuted,
+              color: skin ? alpha(skin.color('print'), 0.8) : c.textMuted,
               textAlign: 'center',
               lineHeight: 1.1,
             }}

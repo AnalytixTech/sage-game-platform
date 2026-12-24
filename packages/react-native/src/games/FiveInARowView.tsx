@@ -18,6 +18,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -45,6 +46,7 @@ interface PointProps {
 const Point = memo(function Point({ point, value, x, y, size, theme, label, open, glow, last, danger, disabled, onTap }: PointProps) {
   const c = theme.colors;
   const stone = Math.round(size * 0.9);
+  const skin = useSkin(FIAR_ID);
   return (
     <Pressable
       testID={`fiar-pt-${point}`}
@@ -58,7 +60,8 @@ const Point = memo(function Point({ point, value, x, y, size, theme, label, open
       {value !== 0 ? (
         <Land present={value !== 0} from={value > 0 ? 'below' : 'above'}>
           <Pulse active={glow}>
-            <View style={{ width: stone, height: stone, borderRadius: stone, backgroundColor: value > 0 ? '#1d2026' : '#eceef1', borderWidth: 1, borderColor: alpha('#000000', 0.3), alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: stone, height: stone, borderRadius: stone, backgroundColor: skin ? 'transparent' : value > 0 ? '#1d2026' : '#eceef1', borderWidth: skin ? 0 : 1, borderColor: alpha('#000000', 0.3), alignItems: 'center', justifyContent: 'center' }}>
+              {skin?.behind('piece', stone, stone, { mine: value > 0, seed: point % 3 })}
               {last || glow ? <View style={{ width: Math.max(4, stone * 0.28), height: Math.max(4, stone * 0.28), borderRadius: stone, backgroundColor: glow ? c.warning : value > 0 ? '#ffffff' : '#1d2026' }} /> : null}
             </View>
           </Pulse>
@@ -80,6 +83,7 @@ export function FiveInARowView({ state: real, dispatch, theme, labels, paused, e
   useGameEvents(state, fiveInARowEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const accent = gameAccent(theme, FIAR_ID);
+  const skin = useSkin(FIAR_ID);
   const width = fitWidth(room);
   const cell = width / FIAR_SIZE;
   const at = (i: number) => cell / 2 + i * cell;
@@ -94,14 +98,15 @@ export function FiveInARowView({ state: real, dispatch, theme, labels, paused, e
   const span = at(FIAR_SIZE - 1) - at(0);
 
   const board = (
-    <View testID="five-in-a-row-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.md, backgroundColor: mix(accent, '#e9c98f', 0.72) }}>
-      {Array.from({ length: FIAR_SIZE }, (_, i) => (
+    <View testID="five-in-a-row-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : mix(accent, '#e9c98f', 0.72) }}>
+      {skin?.behind('board', width, width, { n: FIAR_SIZE })}
+      {Array.from({ length: skin ? 0 : FIAR_SIZE }, (_, i) => (
         <React.Fragment key={i}>
           <View style={{ position: 'absolute', left: at(0), top: at(i) - 0.5, width: span, height: 1, backgroundColor: ink }} />
           <View style={{ position: 'absolute', top: at(0), left: at(i) - 0.5, height: span, width: 1, backgroundColor: ink }} />
         </React.Fragment>
       ))}
-      {STARS.map((p) => {
+      {(skin ? [] : STARS).map((p) => {
         const r = Math.max(2, cell * 0.1);
         return <View key={`s${p}`} style={{ position: 'absolute', left: at(p % FIAR_SIZE) - r, top: at(Math.floor(p / FIAR_SIZE)) - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: ink }} />;
       })}

@@ -17,6 +17,7 @@
 | `labels` | `Partial<SageLabels>` | Rewording and translations. |
 | `feedback` | `FeedbackAdapter` | Haptics and sounds, e.g. `expoHapticsFeedback(Haptics)`. |
 | `reduceMotion` | `boolean` | Force motion off (`true`) or on (`false`) for everyone. Without it, each player's own choice applies, then the OS setting. |
+| `graphics` | `GraphicsConfig` | How games are drawn: `{ level: 'rich', art: richArt }`, with `richArt` from `@sagegames/art`. Without it they keep the classic look. Every colour, finish and part can be changed. See [Rich graphics](DESIGN_GUIDE.md#11-rich-graphics) and the names for [each game](GRAPHICS_REFERENCE.md). |
 | `playerKey` | `string` | Who is playing on this device (your user id), so each player's animations choice is kept apart in `pendingStore`. |
 | `lazyGames` | `Record<string, () => Promise<GamePlugin>>` | Games whose code loads when a player opens them, e.g. `{ game_draughts_001: () => import('@sagegames/react/plugins/draughts').then((m) => m.default) }`. |
 | `components` | `Partial<SlotComponents>` | Replace `Button`, `IntroCard`, `ResultHero`, `LeaderboardRow`, `Countdown`, `WordDefinition`. |

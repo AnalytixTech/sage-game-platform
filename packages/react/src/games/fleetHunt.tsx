@@ -24,6 +24,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -34,6 +35,8 @@ const SIDE = 240;
 
 /** A shot mark: a small dot for a miss, a burst for a hit, a cross over a sunk ship. */
 export function FleetMarkGlyph({ mark, size, theme }: { mark: FleetMark; size: number; theme: SageTheme }) {
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
+  if (skin) return mark === 0 ? null : skin.draw(mark === 1 ? 'miss' : 'hit', size * 0.9, size * 0.9, { sunk: mark === 3 });
   const c = theme.colors;
   if (mark === 1)
     return (
@@ -88,8 +91,9 @@ interface CellProps {
 const SeaCell = memo(function SeaCell({ cell, size, theme, sea, label, mark, hull, ghost, aimed, cursor, recent, open, shipColor, onTap, onHover }: CellProps) {
   const c = theme.colors;
   const pad = Math.max(1, Math.round(size * 0.06));
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
   const bg =
-    hull === 2 ? mix(shipColor, '#1b1f27', 0.55) : hull === 1 ? shipColor : ghost === 1 ? alpha(c.success, 0.55) : ghost === 2 ? alpha(c.danger, 0.45) : mark === 0 ? sea : mix(sea, '#ffffff', 0.12);
+    skin && !ghost ? 'transparent' : hull === 2 ? mix(shipColor, '#1b1f27', 0.55) : hull === 1 ? shipColor : ghost === 1 ? alpha(c.success, 0.55) : ghost === 2 ? alpha(c.danger, 0.45) : mark === 0 ? sea : mix(sea, '#ffffff', 0.12);
   return (
     <button
       type="button"
@@ -134,7 +138,9 @@ const SeaCell = memo(function SeaCell({ cell, size, theme, sea, label, mark, hul
               height: size * 0.8,
             }}
           >
-            {aimed && mark === 0 ? (
+            {aimed && mark === 0 && skin ? (
+              skin.draw('aim', size * 0.7)
+            ) : aimed && mark === 0 ? (
               <svg aria-hidden width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="8" stroke={c.warning} strokeWidth={2.6} fill="none" />
                 <path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke={c.warning} strokeWidth={2.6} strokeLinecap="round" />
@@ -180,6 +186,7 @@ function Sea({ testId, name, width, theme, labels, accent, marks, ships, own, gh
   const gutter = width - 4 - cell * FLEET_SIZE;
   const sea = mix(accent, '#0e3a5c', 0.78);
   const shipAt = useMemo(() => fleetHuntShipAt(ships), [ships]);
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
   const ghostSet = useMemo(() => new Set(ghost?.cells ?? []), [ghost]);
   const shipColor = mix(accent, '#c9ced6', 0.55);
   const small = Math.max(9, Math.round(cell * 0.34));
@@ -189,6 +196,7 @@ function Sea({ testId, name, width, theme, labels, accent, marks, ships, own, gh
         style={{
           display: 'flex',
           paddingLeft: gutter,
+          paddingBottom: skin ? 7 : 0,
           ...typeStyle(theme, theme.typography.caption),
           fontSize: small,
           color: c.textMuted,
@@ -206,6 +214,8 @@ function Sea({ testId, name, width, theme, labels, accent, marks, ships, own, gh
           aria-hidden
           style={{
             width: gutter,
+            boxSizing: 'border-box',
+            paddingRight: skin ? 7 : 0,
             display: 'flex',
             flexDirection: 'column',
             fontSize: small,
@@ -237,9 +247,23 @@ function Sea({ testId, name, width, theme, labels, accent, marks, ships, own, gh
             gridAutoRows: `${cell}px`,
             padding: 2,
             borderRadius: theme.radii.md,
-            background: mix(sea, '#000000', 0.25),
+            background: skin ? 'none' : mix(sea, '#000000', 0.25),
+            position: 'relative',
+            isolation: 'isolate',
           }}
         >
+          {skin?.behind('board', cell * FLEET_SIZE + 4)}
+          {skin
+            ? ships.map((at, i) => {
+                if (!at.length) return null;
+                const down = at.length > 1 && at[1] - at[0] === FLEET_SIZE;
+                return (
+                  <span key={`s${i}`} aria-hidden style={{ position: 'absolute', zIndex: -1, left: 2 + (at[0] % FLEET_SIZE) * cell, top: 2 + Math.floor(at[0] / FLEET_SIZE) * cell }}>
+                    {skin.draw('ship', down ? cell : cell * at.length, down ? cell * at.length : cell, { down, sunk: at.every((q) => marks[q] === 3) })}
+                  </span>
+                );
+              })
+            : null}
           {Array.from({ length: FLEET_CELLS }, (_, p) => {
             const ship = shipAt[p];
             const hull: 0 | 1 | 2 = ship < 0 ? 0 : marks[p] === 3 || ships[ship].every((q) => marks[q] === 3) ? 2 : 1;

@@ -19,6 +19,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -38,13 +39,15 @@ interface CellProps {
 
 const Cell = memo(function Cell({ value, size, hole, glow, fall }: CellProps) {
   const disc = Math.round(size * 0.82);
+  const skin = useSkin(DROP_ID);
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: disc, height: disc, borderRadius: disc, backgroundColor: hole, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: disc, height: disc, borderRadius: disc, backgroundColor: skin ? 'transparent' : hole, alignItems: 'center', justifyContent: 'center' }}>
+        {skin?.behind('hole', disc)}
         {value !== 0 ? (
-          <Land present={value !== 0} from="above" slide={fall ? { dx: 0, dy: -fall.dy, key: fall.key } : null}>
+          <Land present={value !== 0} from="above" slide={fall ? { dx: 0, dy: -fall.dy, key: fall.key, drop: true } : null}>
             <Pulse active={glow}>
-              <View
+              {skin ? skin.draw('piece', disc, disc, { mine: value > 0 }) : <View
                 style={{
                   width: disc,
                   height: disc,
@@ -53,7 +56,7 @@ const Cell = memo(function Cell({ value, size, hole, glow, fall }: CellProps) {
                   borderWidth: Math.max(2, disc * 0.09),
                   borderColor: alpha('#000000', value > 0 ? 0.14 : 0.3),
                 }}
-              />
+              />}
             </Pulse>
           </Land>
         ) : null}
@@ -132,6 +135,7 @@ export function DropFourView({ state: real, dispatch, theme, labels, paused, end
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, DROP_ID);
+  const skin = useSkin(DROP_ID);
   const width = fitWidth(room, DROP_ROWS / DROP_COLS);
   const pad = Math.max(4, Math.round(width * 0.02));
   const size = Math.floor((width - pad * 2) / DROP_COLS);
@@ -145,7 +149,8 @@ export function DropFourView({ state: real, dispatch, theme, labels, paused, end
   const hole = mix(c.surface, frame, 0.25);
 
   const board = (
-    <View testID="drop-four-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ flexDirection: 'row', padding: pad, borderRadius: theme.radii.lg, backgroundColor: frame }}>
+    <View testID="drop-four-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ flexDirection: 'row', padding: pad, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : frame }}>
+      {skin?.behind('board', size * DROP_COLS + pad * 2, (size - 4) * DROP_ROWS + 4 + pad * 2)}
       {Array.from({ length: DROP_COLS }, (_, col) => {
         const discs = state.board
           .map((v, cell) => ({ v, cell }))

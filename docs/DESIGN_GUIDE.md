@@ -6,7 +6,8 @@ SageGames ships with a polished game look (the **arcade** theme). You can:
 - change any **token** (colours, gradients, shadows, radii, type, motion);
 - restyle or replace individual **parts** (buttons, the intro card, the result hero…);
 - write **your own game views** on top of the same game logic;
-- add **haptics and sounds**.
+- add **haptics and sounds**;
+- switch to **[rich graphics](#11-rich-graphics)**: carved boards, turned pieces and real cards, in your colours.
 
 Everything here works the same in `@sagegames/react-native` and `@sagegames/react`. The quickest way to experiment is the portal's **Design** tab (Theme Studio), which previews every game live and gives you the code to paste.
 
@@ -229,3 +230,135 @@ Every string is in `labels` (see `defaultLabels`), for translations or tone of v
 ```tsx
 <SageGameProvider labels={{ play: 'Start', youWon: 'Champion!', getReady: 'Ready?' }} …/>
 ```
+
+## 11. Rich graphics
+
+Games are drawn in a flat style that follows your theme. Turn on **rich graphics** and they are drawn as real things instead: a carved wooden Ayo board with seeds you sow by hand, turned Draughts pieces that drop into trays, Whot cards held in a fan and slapped on the pile. The rules, moves and scores are the same.
+
+All 57 games have a design of their own, such as blue and white porcelain for Sudoku and a leather case for Backgammon. The [graphics reference](GRAPHICS_REFERENCE.md) lists the colours and parts of each one.
+
+The drawings are in a package of their own, so apps that stay classic download nothing extra:
+
+```bash
+npm install @sagegames/art
+npx expo install react-native-svg   # React Native only, if your app doesn't have it yet
+```
+
+```tsx
+import { richArt } from '@sagegames/art';
+
+<SageGameProvider games={allGames} graphics={{ level: 'rich', art: richArt }} …/>
+```
+
+| Setting | Values | |
+| --- | --- | --- |
+| `level` | `classic`, `rich`, `auto` | Default `classic`. `auto` is rich, but goes back to classic for the rest of the visit on a device that can't draw it smoothly. |
+| `art` | `richArt` | The drawings. |
+| `animation` | `full`, `calm`, `off` | Default `full`. `calm` keeps the moves but makes them shorter, with no bounce. The player's Animations switch and the device's reduce motion setting still win. |
+| `accent` | a colour | One accent for every game: highlights in Ayo, your pieces in Draughts, the print on Whot cards. The reference marks what takes it in each game. |
+| `boards` | `iroko`, `ebony`, `stone`, `night`, or your own shades | What wooden boards are made of. |
+| `shading` | 0 to 2 | Difference between lit and shaded sides. 0 is flat colour. |
+| `grain` | 0 to 2 | Wood grain, felt and paper texture. |
+| `shine` | 0 to 2 | Highlights on seeds and pieces. |
+| `shadow` | 0 to 2 | Drop shadows. |
+| `corners` | 0 to 2 | Roundness of boards and cards. 0 is square. |
+| `games` | by game | Any of the above for one game, plus every colour and part of its design. |
+
+For the strengths, 1 is as designed.
+
+### Change one game
+
+`games` takes the game's name and wins over the settings for every game. `colors` changes any colour in the design, and `show` hides or shows any part:
+
+```tsx
+<SageGameProvider
+  graphics={{
+    level: 'rich',
+    art: richArt,
+    accent: '#1d8f6d',
+    boards: 'ebony',
+    games: {
+      ayo: { board: 'night', colors: { seed: '#e0b04a' }, show: { numbers: false } },
+      draughts: { colors: { yours: { base: '#a3241c', light: '#d9503f', dark: '#5c0f0b' } }, corners: 0 },
+      whot: { level: 'classic' },
+    },
+  }}
+  …
+/>
+```
+
+A colour is one value (hex, `rgb()` or `rgba()`), or an object with `base` and, if you want to choose them, `light` (the lit edge) and `dark` (the shaded edge). Shades you leave out are worked out from `base`. The most specific setting wins: a colour by name, then the game's `accent` or `board`, then `accent` or `boards` for every game, then the design.
+
+In development, a name or colour the SDK doesn't recognise is reported in the console.
+
+The names for Ayo, Draughts and Naija Whot are below. The other 54 games are in the [graphics reference](GRAPHICS_REFERENCE.md).
+
+**`ayo`**
+
+| `colors` | |
+| --- | --- |
+| `ground` | What the board stands on. The header, stats and messages take their colours from it. |
+| `ink` | Numbers and text. |
+| `board` | The wood. |
+| `pit` | Inside the pits and stores. Follows `board`. |
+| `inlay` | The carved line down the middle. Follows `board`. |
+| `seed` | The seeds. |
+| `highlight` | Pits you can play, and buttons. Takes `accent`. |
+| `capture` | Pits being captured. Follows `highlight`. |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the board stands on your own background, with your theme's text. |
+| `grain` | Wood grain. |
+| `inlay` | The carved line. |
+| `numbers` | How many seeds are in each pit. |
+| `storeSeeds` | Seeds lying in the stores. |
+| `hand` | The seeds still to be sown, moving from pit to pit. |
+
+**`draughts`**
+
+| `colors` | |
+| --- | --- |
+| `ground` | What the board stands on. |
+| `ink` | Text. |
+| `board` | The frame. |
+| `lightSquare` | The light squares. |
+| `darkSquare` | The dark squares. |
+| `yours` | The player's pieces. Takes `accent`. |
+| `theirs` | The other player's pieces. |
+| `tray` | Where taken pieces go. Follows `board`. |
+| `crown` | The crown on a king. |
+| `highlight` | Pieces you can move, where they can go, and buttons. |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. |
+| `grain` | Wood grain. |
+| `gloss` | Light across the squares. |
+| `rings` | The turned rings on each piece. |
+| `trays` | The trays. They also go when there isn't room for them. |
+| `lastMove` | The squares of the last move. |
+
+**`whot`**
+
+| `colors` | |
+| --- | --- |
+| `ground` | The cloth. |
+| `ink` | Text. |
+| `line` | The diamond printed on the cloth. |
+| `card` | The card stock. |
+| `shape` | The shapes and numbers. Takes `accent`. |
+| `back` | The back of the cards. Follows `shape`. |
+| `backPattern` | The pattern on the back. |
+| `highlight` | The chosen card, a player on their last card, and buttons. |
+
+| `show` | |
+| --- | --- |
+| `ground` | The cloth. |
+| `grain` | The weave of the cloth (web only). |
+| `line` | The printed diamond. |
+| `cardFrame` | The thin frame inside each card. |
+| `backPattern` | The pattern on the back. |
+| `fan` | Cards held in a curved fan. Without it they lie in a straight row. |
+
+Without `react-native-svg`, a React Native app keeps the classic look and says why in the console.

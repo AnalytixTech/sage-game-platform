@@ -15,6 +15,7 @@ import {
   WordDefinitionSlotProps,
   wordSearchEvents,
   fmt,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Body, Button, font, FloatUp, Pop, shadowStyle, Shake, Stat, Surface, SIDE_PANEL, squareFit, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -97,7 +98,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const room = useBoardFit(560, theme.spacing.lg, { sidePanel: true });
   const maxWidth = squareFit(room);
   const c = theme.colors;
-  const palette = c.foundPalette.length ? c.foundPalette : ['#fde68a'];
+  const skin = useSkin('game_word_search_001');
+  const palette = skin ? ['marker1', 'marker2', 'marker3', 'marker4', 'marker5'].map((name) => skin.color(name)) : c.foundPalette.length ? c.foundPalette : ['#fde68a'];
   const BORDER = 1;
   const PAD = 6;
   // Whole-pixel cells that fit inside the border and padding, so rows never wrap early.
@@ -160,9 +162,10 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
           accessibilityLabel={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
           style={[
             { width: boardWidth, height: boardWidth, padding: PAD, backgroundColor: c.surface, borderRadius: theme.radii.lg, borderWidth: BORDER, borderColor: c.border, overflow: 'hidden' },
-            shadowStyle(theme, 'md'),
+            skin ? { backgroundColor: 'transparent', borderColor: 'transparent', overflow: 'visible' } : shadowStyle(theme, 'md'),
           ]}
         >
+          {skin?.behind('page', boardWidth - BORDER * 2, boardWidth - BORDER * 2)}
           {/* The letters: exactly size × size cells (tests locate cells from this box). */}
           <View testID="word-search-grid" style={{ width: gridWidth, height: gridWidth, flexDirection: 'row', flexWrap: 'wrap' }}>
             {!paused &&
@@ -174,7 +177,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                     to={w.cells[w.cells.length - 1]}
                     cellSize={cellSize}
                     size={state.size}
-                    color={alpha(palette[i % palette.length], 0.92)}
+                    color={alpha(palette[i % palette.length], skin ? 0.65 : 0.92)}
                     grow={found?.word === i}
                   />
                 ) : null
@@ -183,7 +186,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
             {state.grid.flatMap((row, r) =>
               row.map((letter, col) => {
                 const i = r * state.size + col;
-                return <LetterCell key={i} letter={letter} cellSize={cellSize} theme={theme} found={ws.foundCells.has(i)} selecting={ws.preview.has(i)} hidden={!!paused} />;
+                return <LetterCell key={i} letter={letter} cellSize={cellSize} theme={theme} found={ws.foundCells.has(i)} selecting={ws.preview.has(i)} hidden={!!paused} ink={skin?.color('print')} />;
               })
             )}
           </View>
@@ -281,6 +284,7 @@ const LetterCell = React.memo(function LetterCell({
   found,
   selecting,
   hidden,
+  ink,
 }: {
   letter: string;
   cellSize: number;
@@ -288,11 +292,13 @@ const LetterCell = React.memo(function LetterCell({
   found: boolean;
   selecting: boolean;
   hidden: boolean;
+  /** The colour of the letters, when a skin sets it. */
+  ink?: string;
 }) {
   const c = theme.colors;
   return (
     <View style={{ width: cellSize, height: cellSize, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[{ fontSize: cellSize * 0.48, color: found && !selecting ? '#1f2937' : c.text, opacity: found || selecting ? 1 : 0.9 }, font(theme, selecting || found ? 'bold' : 'medium')]}>
+      <Text style={[{ fontSize: cellSize * 0.48, color: ink ?? (found && !selecting ? '#1f2937' : c.text), opacity: found || selecting ? 1 : 0.9 }, font(theme, selecting || found ? 'bold' : 'medium')]}>
         {hidden ? '' : letter}
       </Text>
     </View>

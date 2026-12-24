@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { fmt, guideFor, GamePlugin, useLocalGame, useRuntimeDispatch, useSage } from '@sagegames/react-headless';
-import { BoardDirection, Body, Button, Chip, Heading, Surface, row, stack, typeStyle } from './ui';
+import { Body, Button, Chip, Heading, Surface, row, stack, typeStyle } from './ui';
+import { GameBoard, GameTable } from './table';
 
 /**
  * How to play: short steps beside a practice board the player can try moves on. The practice game
@@ -24,7 +25,6 @@ export function HowToPlay({
   const { runtime, snapshot } = useLocalGame(plugin.rules, `guide|${plugin.rules.gameId}`, practiceConfig);
   const dispatch = useRuntimeDispatch(runtime);
   if (!guide) return null;
-  const GameView = plugin.View;
   const last = step === guide.steps.length - 1;
   const current = guide.steps[step];
   return (
@@ -59,15 +59,16 @@ export function HowToPlay({
       </Surface>
       <div style={stack(theme.spacing.sm)}>
         <Chip label={labels.guidePracticeBoard} tone="neutral" />
-        <BoardDirection><GameView
-          state={snapshot.state}
-          dispatch={dispatch}
-          elapsedMs={snapshot.elapsedMs}
-          paused={snapshot.paused}
-          ended={snapshot.ended}
-          theme={theme}
-          labels={labels}
-        /></BoardDirection>
+        <GameTable gameId={plugin.rules.gameId}>
+          <GameBoard
+            plugin={plugin}
+            state={snapshot.state}
+            dispatch={dispatch}
+            elapsedMs={snapshot.elapsedMs}
+            paused={snapshot.paused}
+            ended={snapshot.ended}
+          />
+        </GameTable>
       </div>
     </div>
   );

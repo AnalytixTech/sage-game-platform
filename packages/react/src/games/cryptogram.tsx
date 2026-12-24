@@ -16,9 +16,11 @@ import {
   GameViewProps,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 640;
 const SIDE = 280;
@@ -34,7 +36,8 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(state, cryptogramEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, CRYPTOGRAM_GAME_ID);
+  const skin = useSkin(CRYPTOGRAM_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, CRYPTOGRAM_GAME_ID);
   const [picked, setPicked] = useState<number | null>(null);
   const active = !paused && !ended && !state.over && !pb.busy;
   const selected = picked !== null && !state.locked[picked] ? picked : cryptogramStep(state, null, 1);
@@ -73,11 +76,12 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
   }, active);
 
   const width = Math.min(room.width || 320, BOARD_MAX);
-  const cell = Math.max(20, Math.min(34, Math.floor(width / 13)));
+  const cell = Math.max(20, Math.min(34, Math.floor((width - (skin ? 32 : 0)) / 13)));
   const align = room.wide ? 'left' : 'center';
 
   const puzzle = (
-    <div ref={room.board} role="group" aria-label={fmt(labels, text.a11yPuzzle, { text: cryptogramReading(state) })} data-testid="cryptogram" style={row(cell * 0.6, { flexWrap: 'wrap', justifyContent: 'center', rowGap: 10, position: 'relative', width: '100%', maxWidth: BOARD_MAX })}>
+    <div ref={room.board} role="group" aria-label={fmt(labels, text.a11yPuzzle, { text: cryptogramReading(state) })} data-testid="cryptogram" style={row(cell * 0.6, { flexWrap: 'wrap', justifyContent: 'center', gap: `10px ${cell * 0.6}px`, position: 'relative', width: '100%', maxWidth: BOARD_MAX, ...(skin ? { isolation: 'isolate', boxSizing: 'border-box', padding: '22px 16px', borderRadius: 4 * skin.look.corners, background: `linear-gradient(${skin.color('paper', 'light')}, ${skin.color('paper')})`, boxShadow: `0 8px 18px ${alpha('#000000', 0.35 * Math.min(2, skin.look.shadow))}` } : null) })}>
+      {skin ? <div aria-hidden style={{ position: 'absolute', zIndex: -1, right: 10, top: 6 }}>{skin.draw('stamp', 46)}</div> : null}
       <Confetti fire={solved ? seq : null} />
       {cryptogramWords(state).map((word, w) => (
         <div key={w} style={row(2, { flexWrap: 'nowrap' })}>
@@ -85,7 +89,7 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
             const code = codeIndex(ch);
             if (code < 0)
               return (
-                <div key={k} aria-hidden style={{ width: Math.round(cell * 0.45), height: cell * 1.9, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', fontSize: Math.round(cell * 0.6), color: c.text, ...font(theme, 'bold') }}>
+                <div key={k} aria-hidden style={{ width: Math.round(cell * 0.45), height: cell * 1.9, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', fontSize: Math.round(cell * 0.6), color: skin ? skin.color('print') : c.text, ...font(theme, 'bold') }}>
                   {ch}
                 </div>
               );
@@ -105,7 +109,7 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
                   padding: 0,
                   border: 'none',
                   borderRadius: theme.radii.sm,
-                  background: isSel ? alpha(accent, 0.3) : 'transparent',
+                  background: isSel ? (skin ? alpha(skin.color('chosen'), 0.55) : alpha(accent, 0.3)) : 'transparent',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -116,12 +120,12 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
                   style={{
                     width: '100%',
                     height: cell * 1.1,
-                    borderBottom: `2px solid ${isSel ? accent : c.border}`,
+                    borderBottom: `2px solid ${skin ? skin.color(isSel ? 'print' : 'code') : isSel ? accent : c.border}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: Math.round(cell * 0.66),
-                    color: state.locked[code] ? accent : c.text,
+                    color: skin ? skin.color(state.locked[code] ? 'solved' : 'print') : state.locked[code] ? accent : c.text,
                     textTransform: 'uppercase',
                     ...font(theme, 'bold'),
                   }}
@@ -132,7 +136,7 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
                     </Pop>
                   ) : null}
                 </span>
-                <span style={{ fontSize: Math.round(cell * 0.42), color: c.textMuted, lineHeight: 1.6, ...font(theme, 'medium') }}>{ch}</span>
+                <span style={{ fontSize: Math.round(cell * 0.42), color: skin ? skin.color('code') : c.textMuted, lineHeight: 1.6, ...font(theme, 'medium') }}>{ch}</span>
               </button>
             );
           })}
@@ -202,6 +206,7 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
     opacity: active ? 1 : 0.6,
     cursor: active ? 'pointer' : 'default',
     ...font(theme, 'bold'),
+    ...(skin ? { ...bare, color: skin.color('keyPrint'), opacity: active ? (dim ? 0.55 : 1) : 0.6 } : null),
   });
   const keyboard = (
     <div style={stack(5, { alignItems: 'center' })} role="group" aria-label={text.keys}>
@@ -218,11 +223,13 @@ export function CryptogramView({ state: real, dispatch, theme, labels, paused, e
               onClick={() => set(letter)}
               style={keyStyle(key, used.has(letter))}
             >
+              {skin?.behind('key', key, Math.round(key * 1.2))}
               {letter}
             </button>
           ))}
           {r === KEY_ROWS.length - 1 ? (
             <button type="button" className="sg-press" aria-label={text.clear} disabled={!active || selected === null} onClick={clear} style={keyStyle(Math.round(key * 1.5), false)}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2))}
               ⌫
             </button>
           ) : null}

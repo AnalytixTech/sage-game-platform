@@ -15,6 +15,7 @@ import {
   GameViewProps,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { Die } from './Dice';
@@ -44,7 +45,10 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
   const { events, seq } = useGameEvents(state, fiveDiceEvents, 'move');
   const room = useBoardFit(CARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, FIVE_DICE_ID);
+  const skin = useSkin(FIVE_DICE_ID);
+  const accent = skin ? skin.color('tray') : gameAccent(theme, FIVE_DICE_ID);
+  // The card is paper in the rich design, so its words are printed on it.
+  const ink = skin ? { text: skin.color('print'), textMuted: skin.color('print', 'light') } : { text: c.text, textMuted: c.textMuted };
   const versus = state.cards.length > 1;
   const diceKeys = useDiceKeys(state);
   const lastCpu = state.log[state.log.length - 1]?.by === 1 ? state.log[state.log.length - 1].box : -1;
@@ -61,16 +65,18 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
   const body = typeStyle(theme, theme.typography.body);
 
   const dice = (
-    <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+    <View style={[{ flexDirection: 'row', gap: 8, justifyContent: 'center' }, skin ? { alignSelf: 'center', width: dieSize * 5 + 56, height: dieSize + 40, paddingVertical: 18 } : null]}>
+      {skin?.behind('tray', dieSize * 5 + 56, dieSize + 40)}
       {state.dice.map((d, i) => (
         <Die
           key={i}
+          skin={skin}
           value={d || null}
           size={dieSize}
           theme={theme}
           rollKey={diceKeys[i]}
           held={state.held[i] && d > 0}
-          accent={state.turn === 0 ? accent : c.textMuted}
+          accent={skin ? skin.color('held') : state.turn === 0 ? accent : c.textMuted}
           onPress={canHold ? () => doHold(i) : undefined}
           disabled={!canHold}
           label={d ? `${fmt(labels, text.die, { n: i + 1, value: d })}${state.held[i] ? `, ${text.held}` : ''}` : fmt(labels, text.die, { n: i + 1, value: '–' })}
@@ -85,7 +91,7 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
     </View>
   );
 
-  const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, borderBottomWidth: 1, borderBottomColor: alpha(c.text, 0.1), paddingVertical: 4, paddingHorizontal: 8 };
+  const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, borderBottomWidth: 1, borderBottomColor: alpha(ink.text, 0.1), paddingVertical: 4, paddingHorizontal: 8 };
   const numStyle = { width: 70, alignItems: 'center' as const };
   const boxRow = (box: number) => {
     const name = fiveDiceBoxName(box, labels);
@@ -93,10 +99,10 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
     const offer = options.get(box);
     return (
       <View key={box} style={rowStyle}>
-        <Text style={[body, { flex: 1, color: c.text }]}>{name}</Text>
+        <Text style={[body, { flex: 1, color: ink.text }]}>{name}</Text>
         <View style={numStyle}>
           {value !== null ? (
-            <Text accessibilityLabel={fmt(labels, text.boxFilled, { box: name, n: value })} style={[body, { color: c.text, fontWeight: '700' }]}>
+            <Text accessibilityLabel={fmt(labels, text.boxFilled, { box: name, n: value })} style={[body, { color: ink.text, fontWeight: '700' }]}>
               {value}
             </Text>
           ) : offer !== undefined ? (
@@ -107,17 +113,17 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
               onPress={() => doScore(box)}
               style={{ width: '100%', alignItems: 'center', paddingVertical: 2, borderRadius: theme.radii.sm, borderWidth: 1, borderColor: alpha(accent, offer > 0 ? 0.9 : 0.35), backgroundColor: offer > 0 ? alpha(accent, 0.16) : 'transparent' }}
             >
-              <Text style={[body, { color: offer > 0 ? c.text : c.textMuted }]}>{offer}</Text>
+              <Text style={[body, { color: offer > 0 ? ink.text : ink.textMuted }]}>{offer}</Text>
             </Pressable>
           ) : (
-            <Text accessibilityLabel={fmt(labels, text.boxOpen, { box: name })} style={[body, { color: c.textMuted }]}>
+            <Text accessibilityLabel={fmt(labels, text.boxOpen, { box: name })} style={[body, { color: ink.textMuted }]}>
               ·
             </Text>
           )}
         </View>
         {versus ? (
           <View style={[numStyle, { backgroundColor: box === lastCpu ? alpha(accent, pb.busy ? 0.3 : 0.12) : undefined, borderRadius: 4 }]}>
-            <Text style={[body, { color: c.textMuted }]}>{state.cards[1].boxes[box] ?? '·'}</Text>
+            <Text style={[body, { color: ink.textMuted }]}>{state.cards[1].boxes[box] ?? '·'}</Text>
           </View>
         ) : null}
       </View>
@@ -127,27 +133,27 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
     what === 'upper' ? `${fiveDiceUpper(card)}/63` : what === 'bonus' ? fiveDiceUpperBonus(card) : what === 'extra' ? card.extra : fiveDiceTotal(card);
   const sumRow = (label: string, what: 'upper' | 'bonus' | 'extra' | 'total') => (
     <View key={what} style={rowStyle}>
-      <Text style={[body, { flex: 1, color: c.textMuted, fontWeight: what === 'total' ? '700' : '400' }]}>{label}</Text>
+      <Text style={[body, { flex: 1, color: ink.textMuted, fontWeight: what === 'total' ? '700' : '400' }]}>{label}</Text>
       <View style={numStyle}>
-        <Text style={[body, { color: c.text, fontWeight: what === 'total' ? '700' : '400' }]}>{total(state.cards[0], what)}</Text>
+        <Text style={[body, { color: ink.text, fontWeight: what === 'total' ? '700' : '400' }]}>{total(state.cards[0], what)}</Text>
       </View>
       {versus ? (
         <View style={numStyle}>
-          <Text style={[body, { color: c.textMuted, fontWeight: what === 'total' ? '700' : '400' }]}>{total(state.cards[1], what)}</Text>
+          <Text style={[body, { color: ink.textMuted, fontWeight: what === 'total' ? '700' : '400' }]}>{total(state.cards[1], what)}</Text>
         </View>
       ) : null}
     </View>
   );
   const card = (
-    <View testID="five-dice" onLayout={room.onBoardLayout} accessibilityLabel={text.card} style={{ width: room.width, backgroundColor: c.surface, borderRadius: theme.radii.md, overflow: 'hidden' }}>
+    <View testID="five-dice" onLayout={room.onBoardLayout} accessibilityLabel={text.card} style={{ width: room.width, backgroundColor: skin ? skin.color('paper') : c.surface, borderRadius: theme.radii.md, overflow: 'hidden' }}>
       <View style={rowStyle}>
-        <Text style={[body, { flex: 1, color: c.text, fontWeight: '700' }]}>{text.card}</Text>
+        <Text style={[body, { flex: 1, color: ink.text, fontWeight: '700' }]}>{text.card}</Text>
         <View style={numStyle}>
-          <Text style={[body, { color: c.text, fontWeight: '700' }]}>{labels.you}</Text>
+          <Text style={[body, { color: ink.text, fontWeight: '700' }]}>{labels.you}</Text>
         </View>
         {versus ? (
           <View style={numStyle}>
-            <Text style={[body, { color: c.text, fontWeight: '700' }]}>{labels.computer}</Text>
+            <Text style={[body, { color: ink.text, fontWeight: '700' }]}>{labels.computer}</Text>
           </View>
         ) : null}
       </View>

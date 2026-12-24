@@ -2,9 +2,9 @@
  * A standard playing card, shared by the card games of the modern set (Solitaire, Hearts, Rummy…).
  * Cards are numbers 0 to 51 (see @sagegames/engine cards). Pass `card={null}` for a card face down.
  */
-import React, { CSSProperties } from 'react';
+import React, { createContext, CSSProperties, useContext } from 'react';
 import { cardRankName, cardSuit, isRedCard, PlayingCardId } from '@sagegames/engine';
-import { alpha, SageTheme } from '@sagegames/react-headless';
+import { alpha, SageTheme, Skin } from '@sagegames/react-headless';
 import { font } from '../ui';
 
 export const SUIT_SYMBOLS: Record<'S' | 'H' | 'D' | 'C', string> = { S: '♠', H: '♥', D: '♦', C: '♣' };
@@ -20,6 +20,9 @@ export function cardSpokenName(card: PlayingCardId): string {
   const rank = cardRankName(card);
   return `${RANK_WORDS[rank] ?? rank} of ${SUIT_WORDS[cardSuit(card)]}`;
 }
+
+/** The rich drawings of the game whose cards these are, or null. Its view provides them. */
+export const CardSkin = createContext<Skin | null>(null);
 
 export interface PlayingCardProps {
   /** The card, or null when it lies face down. */
@@ -43,6 +46,7 @@ export interface PlayingCardProps {
 
 export function PlayingCard({ card, width, theme, selected, highlight, dimmed, accent, onPress, disabled, label, testId, style }: PlayingCardProps) {
   const height = Math.round(width * CARD_ASPECT);
+  const skin = useContext(CardSkin);
   const ring = accent ?? theme.colors.primary;
   const radius = Math.max(4, Math.round(width * 0.09));
   const base: CSSProperties = {
@@ -50,16 +54,16 @@ export function PlayingCard({ card, width, theme, selected, highlight, dimmed, a
     width,
     height,
     flex: 'none',
-    borderRadius: radius,
+    borderRadius: skin ? width * 0.1 * skin.look.corners : radius,
     boxSizing: 'border-box',
     padding: 0,
-    border: `1px solid ${alpha(BLACK, 0.18)}`,
-    boxShadow: selected ? `0 0 0 3px ${ring}, 0 6px 14px ${alpha(BLACK, 0.3)}` : highlight ? `0 0 0 2px ${ring}` : `0 1px 3px ${alpha(BLACK, 0.25)}`,
+    border: skin ? 'none' : `1px solid ${alpha(BLACK, 0.18)}`,
+    boxShadow: selected ? `0 0 0 3px ${ring}, 0 6px 14px ${alpha(BLACK, 0.3)}` : highlight ? `0 0 0 2px ${ring}` : skin ? 'none' : `0 1px 3px ${alpha(BLACK, 0.25)}`,
     transform: selected ? `translateY(-${Math.round(height * 0.08)}px)` : undefined,
     transition: 'transform 140ms ease, box-shadow 140ms ease',
-    opacity: dimmed ? 0.55 : 1,
+    opacity: dimmed && !skin ? 0.55 : 1,
     cursor: onPress && !disabled ? 'pointer' : 'default',
-    overflow: 'hidden',
+    ...(skin ? { background: 'none', isolation: 'isolate' as const } : { overflow: 'hidden' as const }),
     ...style,
   };
   const name = label ?? (card === null ? 'Face-down card' : cardSpokenName(card));
@@ -69,6 +73,13 @@ export function PlayingCard({ card, width, theme, selected, highlight, dimmed, a
     'aria-label': name,
     ...(onPress ? { type: 'button' as const, onClick: onPress, disabled: !!disabled } : { role: 'img' }),
   };
+  if (skin) {
+    return (
+      <Tag {...common} style={base}>
+        {card === null ? skin.behind('back', width, height, { dim: dimmed }) : skin.behind('card', width, height, { rank: cardRankName(card), suit: cardSuit(card), dim: dimmed })}
+      </Tag>
+    );
+  }
   if (card === null) {
     const back = accent ?? theme.colors.primary;
     return (

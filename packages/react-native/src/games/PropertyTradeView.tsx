@@ -29,6 +29,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { BOARD_MIN, Button, FloatUp, Pop, Shake, SIDE_PANEL, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { Die } from './Dice';
@@ -36,6 +37,8 @@ import { Die } from './Dice';
 const PROPERTY_TRADE_ID = 'game_property_trade_001';
 const BOARD_MAX = 660;
 const N = 10;
+/** The rich design's names for the players' colours. */
+const PLAYER_SHADES = ['yours', 'player2', 'player3', 'player4'];
 const HOUSE = '#14532d';
 const TOWER = '#7f1d1d';
 
@@ -48,6 +51,9 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, bum
   const band = Math.max(5, Math.round(size * 0.2));
   const owner = state.owner[i];
   const h = state.houses[i];
+  const skin = useSkin(PROPERTY_TRADE_ID);
+  const print = skin ? skin.color('print') : c.text;
+  const ownerColour = owner < 0 ? '' : skin ? skin.color(PLAYER_SHADES[owner]) : PT_TOKEN_COLOURS[owner];
   const colour = sp.group !== undefined ? PT_GROUPS[sp.group].color : null;
   const vertical = side === 'left' || side === 'right';
   const bandStyle: ViewStyle =
@@ -66,24 +72,27 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, bum
         top: r * size,
         width: size,
         height: size,
-        borderWidth: selected ? 3 : 1,
+        borderWidth: selected ? 3 : skin ? 0 : 1,
         borderColor: selected ? c.focus : alpha(c.text, 0.18),
-        backgroundColor: state.mortgaged[i] ? c.surfaceAlt : side === 'corner' ? c.surfaceAlt : c.surface,
+        backgroundColor: skin ? 'transparent' : state.mortgaged[i] ? c.surfaceAlt : side === 'corner' ? c.surfaceAlt : c.surface,
         opacity: state.mortgaged[i] ? 0.6 : 1,
-        overflow: 'hidden',
+        overflow: skin ? 'visible' : 'hidden',
       }}
     >
+      {skin ? <View style={{ position: 'absolute', left: selected ? -3 : 0, top: selected ? -3 : 0 }}>{skin.draw('space', size, size, { corner: side === 'corner', side, group: sp.group, closed: !!state.mortgaged[i] })}</View> : null}
       <Pop trigger={bump} style={{ flex: 1 }}>
         {colour ? (
-          <View style={{ position: 'absolute', backgroundColor: colour, flexDirection: vertical ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 2, ...bandStyle }}>
-            {h === 5 ? (
+          <View style={{ position: 'absolute', backgroundColor: skin ? 'transparent' : colour, flexDirection: vertical ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 2, ...bandStyle }}>
+            {h === 5 && skin ? (
+              skin.draw('house', band * 1.1, band * 1.1, { tower: true })
+            ) : h === 5 ? (
               <View style={{ width: vertical ? band * 0.6 : band * 1.6, height: vertical ? band * 1.6 : band * 0.6, backgroundColor: TOWER, borderWidth: 1, borderColor: '#ffffff', borderRadius: 2 }} />
             ) : (
-              Array.from({ length: h }, (_, k) => <View key={k} style={{ width: band * 0.45, height: band * 0.45, backgroundColor: HOUSE, borderWidth: 1, borderColor: '#ffffff' }} />)
+              Array.from({ length: h }, (_, k) => skin ? <View key={k}>{skin.draw('house', band * 0.6, band * 0.6)}</View> : <View key={k} style={{ width: band * 0.45, height: band * 0.45, backgroundColor: HOUSE, borderWidth: 1, borderColor: '#ffffff' }} />)
             )}
           </View>
         ) : null}
-        {owner >= 0 ? <View style={{ position: 'absolute', left: side === 'right' ? band + 1 : 1, top: side === 'bottom' ? band + 1 : 1, width: Math.round(size * 0.18), height: Math.round(size * 0.18), borderRadius: size, backgroundColor: PT_TOKEN_COLOURS[owner] }} /> : null}
+        {owner >= 0 ? <View style={{ position: 'absolute', left: side === 'right' ? band + 1 : 1, top: side === 'bottom' ? band + 1 : 1, width: Math.round(size * 0.18), height: Math.round(size * 0.18), borderRadius: size, backgroundColor: ownerColour }} /> : null}
         <View
           style={{
             position: 'absolute',
@@ -96,9 +105,9 @@ const Space = memo(function Space({ i, state, size, theme, labels, selected, bum
             padding: 2,
           }}
         >
-          {PT_MARKS[sp.kind] ? <Text style={{ fontSize: Math.round(size * (showName ? 0.24 : 0.36)), color: c.text, opacity: 0.8 }}>{PT_MARKS[sp.kind]}</Text> : null}
+          {PT_MARKS[sp.kind] ? <Text style={{ fontSize: Math.round(size * (showName ? 0.24 : 0.36)), color: print, opacity: 0.8 }}>{PT_MARKS[sp.kind]}</Text> : null}
           {showName ? (
-            <Text numberOfLines={2} style={{ fontSize: Math.max(8, Math.round(size * 0.13)), fontWeight: '600', color: c.text, textAlign: 'center' }}>
+            <Text numberOfLines={2} style={{ fontSize: Math.max(8, Math.round(size * 0.13)), fontWeight: '600', color: print, textAlign: 'center' }}>
               {sp.name}
             </Text>
           ) : null}
@@ -119,7 +128,9 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
   const { events, seq } = useGameEvents(state, propertyTradeEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, PROPERTY_TRADE_ID);
+  const skin = useSkin(PROPERTY_TRADE_ID);
+  const accent = skin ? c.primary : gameAccent(theme, PROPERTY_TRADE_ID);
+  const colourOf = (p: number) => (skin ? skin.color(PLAYER_SHADES[p]) : PT_TOKEN_COLOURS[p]);
   const [picked, setPicked] = useState<number | null>(null);
   const [offerAmount, setOfferAmount] = useState(0);
   useEffect(() => {
@@ -147,7 +158,7 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
   }, [state.log]);
 
   const crowd = new Map<number, number>();
-  const t = Math.max(10, Math.round(cell * 0.3));
+  const t = Math.max(10, Math.round(cell * (skin ? 0.36 : 0.3)));
   const tokens = state.players.map((p, q) => {
     if (p.out) return null;
     const k = crowd.get(p.pos) ?? 0;
@@ -165,25 +176,28 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
           width: t,
           height: t,
           borderRadius: t / 2,
-          backgroundColor: PT_TOKEN_COLOURS[q],
-          borderWidth: 2,
+          backgroundColor: skin ? 'transparent' : PT_TOKEN_COLOURS[q],
+          borderWidth: skin ? 0 : 2,
           borderColor: '#ffffff',
           opacity: p.jail > 0 ? 0.75 : 1,
         }}
-      />
+      >
+        {skin?.behind('pawn', t, t, { who: q })}
+      </View>
     );
   });
 
   const die = Math.max(26, Math.min(52, Math.round(side * 0.11)));
   const board = (
-    <View testID="pt-board" accessibilityLabel={w.board} onLayout={room.onBoardLayout} style={{ width: side, height: side, borderRadius: theme.radii.md, backgroundColor: mix(accent, c.surface, 0.88) }}>
+    <View testID="pt-board" accessibilityLabel={w.board} onLayout={room.onBoardLayout} style={{ width: side, height: side, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.88) }}>
+      {skin?.behind('board', side, side)}
       {PT_BOARD.map((_, i) => (
         <Space key={i} i={i} state={state} size={cell} theme={theme} labels={labels} selected={picked === i} bump={bumps.get(i) ?? null} onPick={(x) => setPicked((p) => (p === x ? null : x))} />
       ))}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: cell + 6, top: cell + 6, right: cell + 6, bottom: cell + 6, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[0, 1].map((k) => (
-            <Die key={k} value={state.dice ? state.dice[k] : null} size={die} theme={theme} rollKey={lastRoll?.n} accent={accent} label={state.dice ? `${state.dice[0]}, ${state.dice[1]}` : w.roll} testID={`pt-die-${k}`} />
+            <Die key={k} skin={skin} value={state.dice ? state.dice[k] : null} size={die} theme={theme} rollKey={lastRoll?.n} accent={accent} label={state.dice ? `${state.dice[0]}, ${state.dice[1]}` : w.roll} testID={`pt-die-${k}`} />
           ))}
         </View>
         <Text style={caption}>
@@ -212,9 +226,9 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
           <View
             key={q}
             testID={`pt-player-${q}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: theme.radii.md, backgroundColor: active ? alpha(PT_TOKEN_COLOURS[q], 0.14) : c.surfaceAlt, borderWidth: 1, borderColor: active ? PT_TOKEN_COLOURS[q] : 'transparent', opacity: p.out ? 0.5 : 1 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: theme.radii.md, backgroundColor: active ? alpha(colourOf(q), 0.14) : c.surfaceAlt, borderWidth: 1, borderColor: active ? colourOf(q) : 'transparent', opacity: p.out ? 0.5 : 1 }}
           >
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: PT_TOKEN_COLOURS[q] }} />
+            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colourOf(q) }} />
             <View style={{ flex: 1 }}>
               <Text style={caption}>
                 {ptPlayerName(state, q, labels)}

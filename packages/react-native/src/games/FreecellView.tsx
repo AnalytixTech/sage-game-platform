@@ -18,9 +18,11 @@ import {
   useGameEvents,
   usePatiencePick,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, useBoardFit, useMotion } from '../ui/primitives';
 import { PatienceShell } from './Solitaire/Shell';
+import { CardSkin } from './Cards';
 import { PatienceTableView } from './Solitaire/Table';
 
 const ID = 'game_freecell_001';
@@ -33,7 +35,8 @@ export function FreecellView({ state: real, dispatch, theme, labels, paused, end
   const { events, seq } = useGameEvents(real, freecellEvents, 'card');
   const room = useBoardFit(TABLE_MAX, theme.spacing.md, { sidePanel: true });
   const text = freecellText(labels);
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
   const c = theme.colors;
   const off = !!paused || !!ended || real.over;
 
@@ -68,21 +71,23 @@ export function FreecellView({ state: real, dispatch, theme, labels, paused, end
         </>
       }
       table={
-        <PatienceTableView
-          table={table}
-          pick={pick}
-          theme={theme}
-          accent={accent}
-          width={room.width}
-          maxHeight={room.height}
-          disabled={off || pb.busy}
-          moving={arrival ? { ...arrival, key: `${real.turn}:${pb.key}` } : null}
-          hint={pb.busy ? null : freecellHintMark(real)}
-          testID="freecell"
-          onLayout={room.onBoardLayout}
-        >
-          <Confetti fire={real.won ? seq : null} colors={[accent, c.success, c.warning]} />
-        </PatienceTableView>
+        <CardSkin.Provider value={skin}>
+          <PatienceTableView
+            table={table}
+            pick={pick}
+            theme={theme}
+            accent={accent}
+            width={room.width}
+            maxHeight={room.height}
+            disabled={off || pb.busy}
+            moving={arrival ? { ...arrival, key: `${real.turn}:${pb.key}` } : null}
+            hint={pb.busy ? null : freecellHintMark(real)}
+            testID="freecell"
+            onLayout={room.onBoardLayout}
+          >
+            <Confetti fire={real.won ? seq : null} colors={[accent, c.success, c.warning]} />
+          </PatienceTableView>
+        </CardSkin.Provider>
       }
     />
   );

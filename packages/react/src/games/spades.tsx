@@ -20,9 +20,10 @@ import {
   useGameEvents,
   usePlayback,
   useSpades,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
-import { PlayingCard } from './cards';
+import { PlayingCard, CardSkin } from './cards';
 import { CardHand, Seat, SuitMark, TrickArea } from './crazyEights/table';
 import { useBoardRoom, useGameKeys } from './views';
 
@@ -39,7 +40,8 @@ export function SpadesView({ state: real, dispatch, theme, labels, paused, ended
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const t = spadesWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
 
   useGameKeys((e) => table.onKey(e.key), !paused && !ended);
 
@@ -125,7 +127,7 @@ export function SpadesView({ state: real, dispatch, theme, labels, paused, ended
                 borderRadius: theme.radii.md,
                 border: `2px solid ${on ? accent : alpha(c.text, 0.18)}`,
                 background: on ? accent : c.surface,
-                color: on ? '#ffffff' : c.text,
+                color: on ? (skin ? c.onPrimary : '#ffffff') : c.text,
                 fontWeight: 700,
                 cursor: 'pointer',
                 touchAction: 'manipulation',
@@ -221,28 +223,29 @@ export function SpadesView({ state: real, dispatch, theme, labels, paused, ended
   );
 
   const tableEl = (
-    <div
-      ref={room.board}
-      data-testid="spades-table"
-      style={stack(theme.spacing.md, {
-        position: 'relative',
-        width: room.wide ? width : '100%',
-        maxWidth: TABLE_MAX,
-        boxSizing: 'border-box',
-        padding: theme.spacing.md,
-        borderRadius: theme.radii.lg,
-        background: mix(accent, c.surface, 0.88),
-        boxShadow: shadowCss(theme, 'md'),
-        alignItems: 'center',
-      })}
-    >
-      {top}
-      {middle}
-      {bidPicker}
-      {hand}
-      <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
-      <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '40%', left: '45%' }} />
-    </div>
+    <CardSkin.Provider value={skin}>
+      <div
+        ref={room.board}
+        data-testid="spades-table"
+        style={stack(theme.spacing.md, {
+          position: 'relative',
+          width: room.wide ? width : '100%',
+          maxWidth: TABLE_MAX,
+          boxSizing: 'border-box',
+          padding: theme.spacing.md,
+          borderRadius: theme.radii.lg,
+          ...(skin ? null : { background: mix(accent, c.surface, 0.88), boxShadow: shadowCss(theme, 'md') }),
+          alignItems: 'center',
+        })}
+      >
+        {top}
+        {middle}
+        {bidPicker}
+        {hand}
+        <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
+        <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '40%', left: '45%' }} />
+      </div>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {

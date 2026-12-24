@@ -15,8 +15,10 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Chip, Confetti, font, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 const BOARD_MAX = 560;
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -85,7 +87,8 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
   const { events, seq } = useGameEvents(state, hangmanEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
-  const accent = gameAccent(theme, HANGMAN_GAME_ID);
+  const skin = useSkin(HANGMAN_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, HANGMAN_GAME_ID);
   const [solving, setSolving] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -133,12 +136,13 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
     </View>
   );
 
+  const lanternW = Math.max(16, Math.min(46, Math.floor((width - 8 * (state.maxMisses - 1)) / Math.max(1, state.maxMisses))));
   const word = (
     <View accessible accessibilityLabel={fmt(labels, text.a11yWord, { pattern: hangmanPattern(state, text) })} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap }} testID="hangman-word">
       {shown.map((ch, i) => {
         const late = state.over && state.outcome !== 'win' && !!ch && !state.guessed.includes(ch);
         return (
-          <View key={i} style={{ width: tile, height: Math.round(tile * 1.2), borderBottomWidth: 3, borderBottomColor: ch ? accent : c.border, alignItems: 'center', justifyContent: 'center' }}>
+          <View key={i} style={{ width: tile, height: Math.round(tile * 1.2), borderBottomWidth: 3, borderBottomColor: skin ? skin.color('line') : ch ? accent : c.border, alignItems: 'center', justifyContent: 'center' }}>
             {ch && !paused ? (
               <Pop trigger={ch}>
                 <Text style={[{ fontSize: Math.round(tile * 0.6), color: late ? c.danger : c.text }, font(theme, 'bold')]}>{ch.toUpperCase()}</Text>
@@ -176,9 +180,11 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: guessing || used ? 1 : 0.6,
+                  ...(skin ? bare : null),
                 }}
               >
-                <Text style={[{ fontSize: Math.round(keySize * 0.42), color: used && !hit ? c.textMuted : c.text, textDecorationLine: used && !hit ? 'line-through' : 'none' }, font(theme, 'bold')]}>
+                {skin?.behind('key', keySize, Math.round(keySize * 1.15), { state: !used ? '' : hit ? 'hit' : 'miss' })}
+                <Text style={[{ fontSize: Math.round(keySize * 0.42), color: used && !hit ? c.textMuted : skin ? skin.color(hit ? 'hitPrint' : 'print') : c.text, textDecorationLine: used && !hit ? 'line-through' : 'none' }, font(theme, 'bold')]}>
                   {letter.toUpperCase()}
                 </Text>
               </Pressable>
@@ -249,7 +255,17 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
     <View onLayout={room.onBoardLayout} testID="hangman" style={{ gap: theme.spacing.md, alignItems: 'center', width: '100%', maxWidth: BOARD_MAX }}>
       <Confetti fire={solved && state.over ? seq : null} />
       <Shake trigger={bad ? seq : null}>
-        <Lantern lit={left} max={state.maxMisses} size={lanternSize} theme={theme} accent={accent} label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} />
+        {skin ? (
+          <View accessible accessibilityRole="image" accessibilityLabel={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+            {Array.from({ length: state.maxMisses }, (_, i) => (
+              <Pop key={i} trigger={i < left}>
+                {skin.draw('lantern', lanternW, lanternW * 1.8, { lit: i < left })}
+              </Pop>
+            ))}
+          </View>
+        ) : (
+          <Lantern lit={left} max={state.maxMisses} size={lanternSize} theme={theme} accent={accent} label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} />
+        )}
       </Shake>
       {category ? <Chip label={fmt(labels, text.category, { name: category })} color={accent} style={{ alignSelf: 'center' }} /> : null}
       {state.answer && !setting ? word : null}

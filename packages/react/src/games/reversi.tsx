@@ -17,6 +17,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -27,6 +28,8 @@ const BOARD_MAX = 560;
 
 /** A disc: dark for you, light for the computer. */
 export function ReversiDisc({ side, size }: { side: 1 | -1; size: number }) {
+  const skin = useSkin(REVERSI_ID);
+  if (skin) return skin.draw('piece', size, size, { mine: side === 1 });
   return (
     <span
       aria-hidden
@@ -75,13 +78,14 @@ const Square = memo(function Square({ cell, value, size, theme, label, open, cur
   const c = theme.colors;
   const land = useLand<HTMLSpanElement>(value !== 0, { from: value > 0 ? 'below' : 'above' });
   const turn = useTurnOver<HTMLSpanElement>(value);
+  const skin = useSkin(REVERSI_ID);
   const style: CSSProperties = {
     width: size,
     height: size,
     padding: 0,
     border: 'none',
     borderRadius: 2,
-    background: last ? mix(felt, '#ffffff', 0.14) : felt,
+    background: last ? (skin ? alpha('#ffffff', 0.16) : mix(felt, '#ffffff', 0.14)) : skin ? 'transparent' : felt,
     boxShadow: cursor ? `inset 0 0 0 3px ${c.focus}` : 'none',
     display: 'grid',
     placeItems: 'center',
@@ -124,6 +128,7 @@ export function ReversiView({ state: real, dispatch, theme, labels, paused, ende
   useGameKeys((e) => pick.onKey(e.key), !paused && !ended);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const accent = gameAccent(theme, REVERSI_ID);
+  const skin = useSkin(REVERSI_ID);
   const width = boardWidth(room);
   const gap = Math.max(1, Math.round(width / 260));
   const pad = Math.max(4, Math.round(width * 0.025));
@@ -142,8 +147,9 @@ export function ReversiView({ state: real, dispatch, theme, labels, paused, ende
       role="grid"
       aria-label={text.a11yBoard}
       data-testid="reversi-board"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${REVERSI_SIZE}, ${size}px)`, gap, padding: pad, borderRadius: theme.radii.lg, background: mix(felt, '#000000', 0.45), flex: 'none', userSelect: 'none' }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${REVERSI_SIZE}, ${size}px)`, gap, padding: pad, borderRadius: theme.radii.lg, background: skin ? 'none' : mix(felt, '#000000', 0.45), flex: 'none', userSelect: 'none', position: 'relative', isolation: 'isolate' }}
     >
+      {skin?.behind('board', size * REVERSI_SIZE + gap * (REVERSI_SIZE - 1) + pad * 2, undefined, { pad })}
       <style>{HOVER_CSS}</style>
       {state.board.map((v, cell) => {
         const open = pick.sources.has(cell);

@@ -16,6 +16,7 @@ import {
   useDominoPick,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { PIPS } from './dice';
@@ -65,6 +66,15 @@ interface TileProps {
 
 /** A domino face: two halves split by a line, ivory with dark pips. */
 export const DominoFace = memo(function DominoFace({ first, second, unit, upright, accent, hidden, glow, dim, style }: TileProps) {
+  const skin = useSkin(DOMINOES_ID);
+  const [w, h] = upright ? [unit, unit * 2] : [unit * 2, unit];
+  if (skin) {
+    return (
+      <span aria-hidden style={{ display: 'block', width: w, height: h, flex: 'none', opacity: dim ? 0.55 : 1, ...style }}>
+        {hidden ? skin.draw('back', w, h) : skin.draw('tile', w, h, { a: first, b: second, glow })}
+      </span>
+    );
+  }
   const back = mix(accent, '#000000', 0.25);
   return (
     <span
@@ -111,6 +121,7 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
   const { events, seq } = useGameEvents(state, dominoesEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const c = theme.colors;
+  const skin = useSkin(DOMINOES_ID);
   const accent = gameAccent(theme, DOMINOES_ID);
 
   useGameKeys((e) => {
@@ -184,11 +195,11 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
         alignSelf: 'stretch',
         height: Math.max(unit * 3, snake.height * unit + 8),
         borderRadius: theme.radii.lg,
-        background: mix(accent, '#000000', 0.55),
-        boxShadow: `inset 0 0 0 1px ${alpha('#ffffff', 0.08)}`,
-        overflow: 'hidden',
+        isolation: 'isolate',
+        ...(skin ? null : { background: mix(accent, '#000000', 0.55), boxShadow: `inset 0 0 0 1px ${alpha('#ffffff', 0.08)}`, overflow: 'hidden' }),
       }}
     >
+      {skin?.behind('table', width, Math.max(unit * 3, snake.height * unit + 8))}
       <div style={{ position: 'absolute', left: Math.max(4, Math.round((width - snake.width * unit) / 2)), top: 4 }}>
         {snake.spots.map((s) => {
           const isEnd = (s.i === 0 && choosingEnds.includes('left')) || (s.i === shownLine.length - 1 && choosingEnds.includes('right'));

@@ -17,9 +17,11 @@ import {
   wordLadderStatus,
   wordLadderText,
   wordLadderVisible,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 480;
 const SIDE = 280;
@@ -29,6 +31,7 @@ type TileTone = 'plain' | 'changed' | 'placed' | 'target' | 'draft' | 'empty';
 
 function Tile({ ch, tone, size, theme, accent, pop }: { ch: string; tone: TileTone; size: number; theme: SageTheme; accent: string; pop?: unknown }) {
   const c = theme.colors;
+  const skin = useSkin(WORD_LADDER_GAME_ID);
   const bg = tone === 'changed' ? alpha(accent, 0.35) : tone === 'target' ? alpha(accent, 0.18) : tone === 'empty' ? 'transparent' : c.surfaceAlt;
   const border = tone === 'empty' ? `2px dashed ${alpha(c.textMuted, 0.4)}` : tone === 'draft' ? `2px solid ${accent}` : tone === 'target' ? `2px solid ${accent}` : `1px solid ${c.border}`;
   return (
@@ -49,8 +52,10 @@ function Tile({ ch, tone, size, theme, accent, pop }: { ch: string; tone: TileTo
         textTransform: 'uppercase',
         boxShadow: tone === 'placed' ? `inset 0 -3px 0 ${c.success}` : undefined,
         ...font(theme, 'bold'),
+        ...(skin ? { ...bare, color: skin.color('print') } : null),
       }}
     >
+      {skin?.behind('tile', size, size, { tone })}
       {ch ? (
         <Pop trigger={pop ?? null} inline>
           <span>{ch}</span>
@@ -69,7 +74,8 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(state, wordLadderEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, WORD_LADDER_GAME_ID);
+  const skin = useSkin(WORD_LADDER_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, WORD_LADDER_GAME_ID);
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<{ text: string; n: number } | null>(null);
   const active = !paused && !ended && !state.over && !pb.busy;
@@ -126,8 +132,10 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
   const align = room.wide ? 'left' : 'center';
   const { rungs, hidden } = wordLadderVisible(state);
 
+  const rowW = tile * longest + 6 * (longest - 1) + 36;
   const rungRow = (key: React.Key, children: React.ReactNode, label: string, testId?: string) => (
-    <div key={key} role="listitem" aria-label={label} data-testid={testId} style={row(6, { justifyContent: 'center', padding: '4px 10px', position: 'relative' })}>
+    <div key={key} role="listitem" aria-label={label} data-testid={testId} style={row(6, { justifyContent: 'center', padding: '4px 10px', position: 'relative', ...(skin ? { isolation: 'isolate', width: rowW, boxSizing: 'border-box' } : null) })}>
+      {skin?.behind('rung', rowW, tile + 8, { ghost: String(key).startsWith('gap') })}
       {children}
     </div>
   );
@@ -143,8 +151,18 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
     <div ref={room.board} role="list" aria-label={wordLadderSpoken(state, labels)} data-testid="word-ladder" style={stack(2, { position: 'relative', alignSelf: 'center', padding: '6px 0' })}>
       <Confetti fire={solved ? seq : null} />
       {/* The ladder's rails. */}
-      <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: 2, width: 4, borderRadius: 2, background: alpha(accent, 0.45) }} />
-      <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, right: 2, width: 4, borderRadius: 2, background: alpha(accent, 0.45) }} />
+      {skin ? (
+        (['left', 'right'] as const).map((edge) => (
+          <div key={edge} aria-hidden style={{ position: 'absolute', top: -8, bottom: -8, [edge]: 3, width: 14, overflow: 'hidden' }}>
+            {skin.draw('rope', 14, 900)}
+          </div>
+        ))
+      ) : (
+        <>
+          <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: 2, width: 4, borderRadius: 2, background: alpha(accent, 0.45) }} />
+          <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, right: 2, width: 4, borderRadius: 2, background: alpha(accent, 0.45) }} />
+        </>
+      )}
       {rungs.map(([index, word], k) => (
         <React.Fragment key={index}>
           {k === 1 && hidden ? <div style={{ textAlign: 'center', ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>⋮ {fmt(labels, text.more, { n: hidden })}</div> : null}
@@ -204,13 +222,15 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
     opacity: active ? 1 : 0.6,
     cursor: active ? 'pointer' : 'default',
     ...font(theme, 'bold'),
+    ...(skin ? bare : null),
   });
   const keyboard = (
     <div style={stack(5, { alignItems: 'center' })} role="group" aria-label={text.keys}>
       {KEY_ROWS.map((keys, r) => (
         <div key={keys} style={row(4, { justifyContent: 'center' })}>
           {r === KEY_ROWS.length - 1 ? (
-            <button type="button" className="sg-press" aria-label={text.go} data-testid="word-ladder-go" disabled={!active || !draft} onClick={submit} style={{ ...keyStyle(Math.round(key * 1.5)), background: accent, color: c.onPrimary, fontSize: Math.round(key * 0.32) }}>
+            <button type="button" className="sg-press" aria-label={text.go} data-testid="word-ladder-go" disabled={!active || !draft} onClick={submit} style={{ ...keyStyle(Math.round(key * 1.5)), ...(skin ? null : { background: accent }), color: c.onPrimary, fontSize: Math.round(key * 0.32) }}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2), { go: true })}
               {text.go}
             </button>
           ) : null}
@@ -225,11 +245,13 @@ export function WordLadderView({ state: real, dispatch, theme, labels, paused, e
               onClick={() => typeLetter(letter)}
               style={keyStyle(key)}
             >
+              {skin?.behind('key', key, Math.round(key * 1.2))}
               {letter}
             </button>
           ))}
           {r === KEY_ROWS.length - 1 ? (
             <button type="button" className="sg-press" aria-label={text.erase} disabled={!active} onClick={erase} style={keyStyle(Math.round(key * 1.5))}>
+              {skin?.behind('key', Math.round(key * 1.5), Math.round(key * 1.2))}
               ⌫
             </button>
           ) : null}

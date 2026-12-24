@@ -20,6 +20,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -29,6 +30,8 @@ const BOARD_MAX = 680;
 
 /** A Go stone: black or white with a soft shine. */
 export function GoStone({ black, size, faded }: { black: boolean; size: number; faded?: boolean }) {
+  const skin = useSkin(GO_GAME_ID);
+  if (skin) return <span style={{ display: 'block', opacity: faded ? 0.45 : 1 }}>{skin.draw('piece', size, size, { black })}</span>;
   return (
     <span
       aria-hidden
@@ -130,6 +133,7 @@ export function GoView({ state: real, dispatch, theme, labels, paused, ended }: 
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, GO_GAME_ID);
+  const skin = useSkin(GO_GAME_ID);
   const width = boardWidth(room);
   const cell = width / size;
   const at = (i: number) => cell / 2 + i * cell;
@@ -153,10 +157,11 @@ export function GoView({ state: real, dispatch, theme, labels, paused, ended }: 
       role="grid"
       aria-label={fmt(labels, text.a11yBoard, { size })}
       data-testid="go-board"
-      style={{ position: 'relative', width, height: width, borderRadius: theme.radii.md, background: wood, flex: 'none', userSelect: 'none' }}
+      style={{ position: 'relative', width, height: width, borderRadius: theme.radii.md, background: skin ? 'none' : wood, flex: 'none', userSelect: 'none', isolation: 'isolate' }}
     >
       <style>{HOVER_CSS}</style>
-      <svg width={width} height={width} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+      {skin?.behind('board', width, width, { n: size, stars: stars.join(' ') })}
+      <svg width={width} height={width} aria-hidden style={{ position: 'absolute', inset: 0, display: skin ? 'none' : undefined }}>
         {Array.from({ length: size }, (_, i) => (
           <g key={i}>
             <line x1={at(0)} y1={at(i)} x2={at(size - 1)} y2={at(i)} stroke={ink} strokeWidth={i === 0 || i === size - 1 ? 1.6 : 1} />

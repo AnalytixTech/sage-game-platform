@@ -48,6 +48,7 @@ export function Play({ gameId, onDone }: { gameId: string; onDone: () => void })
 | `labels` | Reword or translate any string (`defaultLabels` lists them). |
 | `feedback` | Haptics and sounds, e.g. `webVibrationFeedback()`. |
 | `reduceMotion` | Force motion off or on. By default it follows `prefers-reduced-motion`. |
+| `graphics` | `{ level: 'rich', art: richArt }` for [rich graphics](https://github.com/AnalytixTech/sage-game-platform/blob/main/docs/DESIGN_GUIDE.md#11-rich-graphics), with `richArt` from `@sagegames/art`. Default: the classic look. |
 | `components`, `slotStyles` | Replace parts (`Button`, `IntroCard`, `ResultHero`, `LeaderboardRow`, `Countdown`, `WordDefinition`) or add CSS to them. |
 | `pendingStore` | `window.localStorage`: unsent results survive a reload. |
 | `onWordDefinition` | `({ gameId, word }) => void` when a player opens a Word Search definition. |

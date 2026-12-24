@@ -3,12 +3,12 @@
  * Eights, Hearts, Spades, Rummy): a hand that fits its width, another player’s seat, a suit picker
  * and a trick.
  */
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useContext, useState } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import type { CardSuit } from '@sagegames/engine';
-import { alpha, SageTheme } from '@sagegames/react-headless';
-import { Pop, typeStyle } from '../../ui/primitives';
-import { CARD_ASPECT, PlayingCard, SUIT_SYMBOLS } from '../Cards';
+import { alpha, SageTheme, Skin } from '@sagegames/react-headless';
+import { Pop, typeStyle, Land } from '../../ui/primitives';
+import { CARD_ASPECT, PlayingCard, SUIT_SYMBOLS, CardSkin } from '../Cards';
 
 const MIN_SHOW = 0.42;
 
@@ -70,6 +70,7 @@ export function Seat({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = theme.colors;
+  const skin = useContext(CardSkin);
   const backW = 16;
   const caption = typeStyle(theme, theme.typography.caption);
   return (
@@ -78,7 +79,7 @@ export function Seat({
       accessible
       accessibilityLabel={`${name}, ${countLabel}`}
       style={[
-        { alignItems: 'center', gap: 4, padding: theme.spacing.sm, borderRadius: theme.radii.md, backgroundColor: c.surface, borderWidth: active ? 2 : 1, borderColor: warn ? c.warning : active ? accent : c.border, minWidth: 88 },
+        { alignItems: 'center', gap: 4, padding: theme.spacing.sm, borderRadius: theme.radii.md, backgroundColor: skin ? alpha(skin.color('ground', 'dark'), 0.3) : c.surface, borderWidth: active ? 2 : 1, borderColor: warn ? c.warning : active ? accent : c.border, minWidth: 88 },
         style,
       ]}
     >
@@ -94,6 +95,9 @@ export function Seat({
     </View>
   );
 }
+
+/** The colour a suit is printed in. */
+const suitInk = (skin: Skin | null, suit: CardSuit): string => (skin ? skin.color(suit === 'H' || suit === 'D' ? 'red' : 'black') : suit === 'H' || suit === 'D' ? '#c8102e' : '#111827');
 
 export function SuitPicker({
   theme,
@@ -111,6 +115,7 @@ export function SuitPicker({
   testID?: string;
 }) {
   const c = theme.colors;
+  const skin = useContext(CardSkin);
   const suits: CardSuit[] = ['S', 'H', 'D', 'C'];
   return (
     <View testID={testID} accessibilityLabel={label} style={{ alignItems: 'center', gap: 6 }}>
@@ -123,9 +128,9 @@ export function SuitPicker({
             accessibilityRole="button"
             accessibilityLabel={names[suit]}
             onPress={() => onPick(suit)}
-            style={{ width: 52, height: 52, borderRadius: theme.radii.md, borderWidth: 2, borderColor: alpha('#111827', 0.2), backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 52, height: 52, borderRadius: theme.radii.md, borderWidth: 2, borderColor: alpha('#111827', 0.2), backgroundColor: skin ? skin.color('card') : '#ffffff', alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text style={{ fontSize: 28, color: suit === 'H' || suit === 'D' ? '#c8102e' : '#111827' }}>{SUIT_SYMBOLS[suit]}</Text>
+            <Text style={{ fontSize: 28, color: suitInk(skin, suit) }}>{SUIT_SYMBOLS[suit]}</Text>
           </Pressable>
         ))}
         {cancel && (
@@ -139,14 +144,25 @@ export function SuitPicker({
 }
 
 export function SuitMark({ suit, size = 16 }: { suit: CardSuit; size?: number }) {
+  const skin = useContext(CardSkin);
   return (
-    <View style={{ width: size + 6, height: size + 6, borderRadius: size, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: size, color: suit === 'H' || suit === 'D' ? '#c8102e' : '#111827' }}>{SUIT_SYMBOLS[suit]}</Text>
+    <View style={{ width: size + 6, height: size + 6, borderRadius: size, backgroundColor: skin ? skin.color('card') : '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: size, color: suitInk(skin, suit) }}>{SUIT_SYMBOLS[suit]}</Text>
     </View>
   );
 }
 
 /** One card of a trick: who played it (0 you, then clockwise round the table) and the card. */
+/** A card thrown in from its player's side of the table. */
+function Thrown({ card, dx, dy, children }: { card: number; dx: number; dy: number; children: ReactNode }) {
+  const [slide] = useState({ dx, dy, key: card });
+  return (
+    <Land present slide={slide}>
+      {children}
+    </Land>
+  );
+}
+
 export interface TrickCard {
   by: number;
   card: number;
@@ -186,15 +202,22 @@ export function TrickArea({
     if (seat === 1) return { left: 0, top: (h - cardH) / 2 };
     return { right: 0, top: (h - cardH) / 2 };
   };
+  const skin = useContext(CardSkin);
   const spoken = trick.map((p) => `${seatName(p.by)}: ${cardName(p.card)}`).join(', ');
   return (
     <View testID={testID} accessible accessibilityLabel={spoken ? `${label}: ${spoken}` : label} style={{ width: w, height: h }}>
       {!trick.length && center ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>{center}</View> : null}
       {trick.map((p) => (
         <View key={p.card} style={[{ position: 'absolute', zIndex: 1 }, place(p.by)]}>
-          <Pop trigger={p.card}>
-            <PlayingCard card={p.card} width={cardW} theme={theme} highlight={winner === p.by} label={`${seatName(p.by)}: ${cardName(p.card)}`} testID={testID ? `${testID}-${p.card}` : undefined} />
-          </Pop>
+          {skin ? (
+            <Thrown card={p.card} dx={p.by === 1 ? -cardW * 1.3 : p.by === 3 ? cardW * 1.3 : 0} dy={p.by === 0 ? cardH * 1.3 : p.by === 2 ? -cardH * 1.3 : 0}>
+              <PlayingCard card={p.card} width={cardW} theme={theme} highlight={winner === p.by} label={`${seatName(p.by)}: ${cardName(p.card)}`} testID={testID ? `${testID}-${p.card}` : undefined} />
+            </Thrown>
+          ) : (
+            <Pop trigger={p.card}>
+              <PlayingCard card={p.card} width={cardW} theme={theme} highlight={winner === p.by} label={`${seatName(p.by)}: ${cardName(p.card)}`} testID={testID ? `${testID}-${p.card}` : undefined} />
+            </Pop>
+          )}
         </View>
       ))}
     </View>

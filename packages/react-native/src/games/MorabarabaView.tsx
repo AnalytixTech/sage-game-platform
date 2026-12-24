@@ -59,6 +59,7 @@ export function MorabarabaView({ state: real, dispatch, theme, labels, paused, e
     <PointBoard
       labels={labels}
       testID="mora"
+      gameId={MORA_ID}
       onLayout={room.onBoardLayout}
       layout={MORA_LAYOUT}
       lines={MORA_LINES}

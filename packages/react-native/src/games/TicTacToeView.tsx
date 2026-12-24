@@ -16,6 +16,8 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  Skin,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -39,6 +41,7 @@ interface SquareProps {
   cell: number;
   value: number;
   size: number;
+  skin: Skin | null;
   theme: SageTheme;
   accent: string;
   label: string;
@@ -49,7 +52,7 @@ interface SquareProps {
   onTap: (cell: number) => void;
 }
 
-const Square = memo(function Square({ cell, value, size, theme, accent, label, open, glow, last, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ cell, value, size, skin, theme, accent, label, open, glow, last, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   return (
     <Pressable
@@ -59,12 +62,12 @@ const Square = memo(function Square({ cell, value, size, theme, accent, label, o
       accessibilityState={{ disabled: disabled || !open }}
       disabled={disabled || !open}
       onPress={() => onTap(cell)}
-      style={{ width: size, height: size, borderRadius: theme.radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: glow ? alpha(c.warning, 0.28) : last ? mix(accent, c.surface, 0.8) : c.surface }}
+      style={{ width: size, height: size, borderRadius: theme.radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: glow ? alpha(c.warning, 0.28) : last ? (skin ? alpha('#ffffff', 0.07) : mix(accent, c.surface, 0.8)) : skin ? 'transparent' : c.surface }}
     >
       {value !== 0 ? (
         <Land present={value !== 0} from={value > 0 ? 'below' : 'above'}>
           <Pulse active={glow}>
-            <TicTacToeMark side={value as 1 | -1} color={value > 0 ? accent : mix(c.text, accent, 0.2)} size={Math.round(size * 0.78)} />
+            {skin ? skin.draw('mark', size * 0.8, size * 0.8, { mine: value > 0 }) : <TicTacToeMark side={value as 1 | -1} color={value > 0 ? accent : mix(c.text, accent, 0.2)} size={Math.round(size * 0.78)} />}
           </Pulse>
         </Land>
       ) : null}
@@ -85,6 +88,7 @@ export function TicTacToeView({ state: real, dispatch, theme, labels, paused, en
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, TTT_ID);
+  const skin = useSkin(TTT_ID);
   const width = fitWidth(room);
   const gap = Math.max(6, Math.round(width * 0.025));
   const size = Math.floor((width - gap * 4) / 3);
@@ -100,14 +104,16 @@ export function TicTacToeView({ state: real, dispatch, theme, labels, paused, en
       testID="tic-tac-toe-board"
       accessibilityLabel={text.a11yBoard}
       onLayout={room.onBoardLayout}
-      style={{ width, flexDirection: 'row', flexWrap: 'wrap', gap, padding: gap, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.82) }}
+      style={{ width, flexDirection: 'row', flexWrap: 'wrap', gap, padding: gap, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.82) }}
     >
+      {skin?.behind('board', width)}
       {state.board.map((v, cell) => (
         <Square
           key={cell}
           cell={cell}
           value={v}
           size={size}
+          skin={skin}
           theme={theme}
           accent={accent}
           label={`${ticTacToeCellName(cell)}, ${who(v)}`}

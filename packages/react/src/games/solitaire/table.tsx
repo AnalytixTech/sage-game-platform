@@ -4,10 +4,10 @@
  * dragged. Animations come from the motion settings, so they stop with the animations switch
  * and reduced motion.
  */
-import React, { CSSProperties, ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import React, { CSSProperties, ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { alpha, PatiencePick, PatiencePile, PatienceRules, PatienceTable, SageTheme } from '@sagegames/react-headless';
 import { font, useMotion } from '../../ui';
-import { CARD_ASPECT, PlayingCard } from '../cards';
+import { CARD_ASPECT, PlayingCard, CardSkin } from '../cards';
 
 export interface PatienceMoving {
   from: number;
@@ -65,6 +65,7 @@ export function PatienceTableView({ table, pick, rules, theme, accent, width, ma
   const dropped = useRef(false);
   const c = theme.colors;
 
+  const skin = useContext(CardSkin);
   const n = table.columns;
   const gap = Math.max(4, Math.round(width * 0.012));
   const cardW = Math.max(24, Math.floor((width - gap * (n - 1)) / n));
@@ -266,8 +267,9 @@ export function PatienceTableView({ table, pick, rules, theme, accent, width, ma
           height: h,
           padding: 0,
           borderRadius: Math.max(4, Math.round(cardW * 0.09)),
-          border: `1.5px dashed ${target || hinted ? accent : alpha(c.text, 0.25)}`,
-          background: target ? alpha(accent, 0.16) : alpha(c.text, 0.04),
+          isolation: 'isolate',
+          border: skin ? 'none' : `1.5px dashed ${target || hinted ? accent : alpha(c.text, 0.25)}`,
+          background: skin ? 'none' : target ? alpha(accent, 0.16) : alpha(c.text, 0.04),
           color: alpha(c.text, 0.35),
           fontSize: Math.round(cardW * 0.42),
           lineHeight: 1,
@@ -279,6 +281,7 @@ export function PatienceTableView({ table, pick, rules, theme, accent, width, ma
           ...font(theme, 'bold'),
         }}
       >
+        {skin?.behind('slot', cardW, cardH, { on: target || hinted })}
         <span aria-hidden>{pile.cards.length ? '' : pile.mark ?? ''}</span>
       </button>
     );

@@ -65,6 +65,7 @@
 | Gradients or shadows are missing on some phones | They use React Native 0.76+ with the New Architecture. Older versions get classic shadows and a flat colour. |
 | My font doesn't show | In React Native, use the font's registered name (from `expo-font` or your native setup), per weight: `{ regular, medium, bold }`. |
 | Animations are off | The OS "reduce motion" setting is on, or `reduceMotion`/`theme.motion.scale = 0` is set. |
+| Rich graphics don't show | Check that `graphics` has both `level: 'rich'` and `art: richArt`. In React Native, install `react-native-svg` and build the app again. The console says what is missing. Only some games have a rich design so far: see [Rich graphics](DESIGN_GUIDE.md#11-rich-graphics). |
 | How do I get the old (2.1) look? | `theme={darkNavyTheme}` for navy and gold, or `theme={lightTheme}`. |
 
 ## Security

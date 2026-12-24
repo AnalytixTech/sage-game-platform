@@ -3,6 +3,7 @@ import { CompletionResult } from '@sagegames/types';
 import { DEFAULT_BASE_URL, flushPendingResults, PendingStore, SageGameClient } from '@sagegames/core';
 import { devWarn } from './devWarn';
 import { FeedbackAdapter } from './feedback';
+import type { GraphicsConfig } from './graphics';
 import { defaultLabels, SageLabels } from './labels';
 import { GamePlugin } from './plugin';
 import { arcadeTheme } from './presets';
@@ -35,9 +36,16 @@ export interface SageContextValue {
   components?: Partial<SlotComponents>;
   slotStyles?: SlotStyles;
   onWordDefinition?: (info: { gameId: string; word: string }) => void;
+  graphics?: GraphicsConfig;
+  /** Level `auto` found this device too slow for rich graphics. */
+  graphicsSlow: boolean;
+  reportSlowGraphics: () => void;
+  /** Inside rich graphics: pieces lift and settle as they move. */
+  lively?: boolean;
 }
 
-const SageContext = createContext<SageContextValue | null>(null);
+/** Internal: read it with useSage(). */
+export const SageContext = createContext<SageContextValue | null>(null);
 
 /** Where a player's animations choice is kept in the store. */
 export function animationsPrefKey(playerKey?: string): string {
@@ -103,6 +111,11 @@ export interface SageGameProviderProps {
   slotStyles?: SlotStyles;
   /** Called whenever a Word Search definition opens (analytics, text-to-speech…). */
   onWordDefinition?: (info: { gameId: string; word: string }) => void;
+  /**
+   * How games are drawn. Without it they keep the classic look:
+   * graphics={{ level: 'rich', art: richArt, accent: '#e11d48' }} with `richArt` from @sagegames/art.
+   */
+  graphics?: GraphicsConfig;
 }
 
 export function SageGameProvider({
@@ -123,6 +136,7 @@ export function SageGameProvider({
   components,
   slotStyles,
   onWordDefinition,
+  graphics,
 }: SageGameProviderProps) {
   useEffect(() => {
     if (baseUrl) return;
@@ -174,6 +188,13 @@ export function SageGameProvider({
   const labelsKey = JSON.stringify(labels ?? null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mergedLabels = useMemo(() => ({ ...defaultLabels, ...labels }), [labelsKey]);
+
+  // Keyed on the settings themselves, so an inline `graphics={{…}}` doesn't redraw every board.
+  const graphicsKey = JSON.stringify({ ...graphics, art: undefined });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const settledGraphics = useMemo(() => graphics, [graphicsKey, graphics?.art]);
+  const [graphicsSlow, setGraphicsSlow] = useState(false);
+  const reportSlowGraphics = useCallback(() => setGraphicsSlow(true), []);
 
   // Send results saved while offline, once per client and store.
   useEffect(() => {
@@ -233,8 +254,11 @@ export function SageGameProvider({
       components,
       slotStyles,
       onWordDefinition,
+      graphics: settledGraphics,
+      graphicsSlow,
+      reportSlowGraphics,
     }),
-    [client, plugins, hasGame, loadPlugin, loadAllPlugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, animations, setAnimations, components, slotStyles, onWordDefinition]
+    [client, plugins, hasGame, loadPlugin, loadAllPlugins, mergedTheme, mergedLabels, pendingStore, feedback, reduceMotion, animations, setAnimations, components, slotStyles, onWordDefinition, settledGraphics, graphicsSlow, reportSlowGraphics]
   );
   return <SageContext.Provider value={value}>{children}</SageContext.Provider>;
 }

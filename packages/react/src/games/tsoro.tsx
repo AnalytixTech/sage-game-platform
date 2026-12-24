@@ -16,6 +16,8 @@ import {
   usePlayback,
   usePointPick,
   SageLabels,
+  Skin,
+  useSkin,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, row, shadowCss, Shake, stack, Stat, typeStyle, useBump, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
@@ -39,6 +41,7 @@ interface PitProps {
   hole: number;
   seeds: number;
   size: number;
+  skin: Skin | null;
   theme: SageTheme;
   playable: boolean;
   mark: 'you' | 'cpu' | 'taken' | null;
@@ -48,7 +51,7 @@ interface PitProps {
 }
 
 /** One pit. Memoised so a move only redraws the pits that changed. */
-const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, theme, playable, mark, focused, disabled, onSow }: PitProps) {
+const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, skin, theme, playable, mark, focused, disabled, onSow }: PitProps) {
   const seedsRef = useBump<HTMLSpanElement>(seeds, sowDelay);
   const c = theme.colors;
   const mine = side === 0;
@@ -58,26 +61,28 @@ const Pit = memo(function Pit({ labels, sowDelay = 0, side, hole, seeds, size, t
     width: size,
     height: size,
     borderRadius: '50%',
-    border: `${mark || focused ? 3 : 2}px solid ${ring}`,
-    background: c.surfaceAlt,
-    boxShadow: focused ? `0 0 0 3px ${alpha(c.primary, 0.35)}` : 'inset 0 3px 8px rgba(0,0,0,.35)',
+    border: skin ? 'none' : `${mark || focused ? 3 : 2}px solid ${ring}`,
+    background: skin ? 'none' : c.surfaceAlt,
+    boxShadow: skin ? (mark || focused || playable ? `0 0 0 ${mark || focused ? 3 : 2}px ${ring}` : 'none') : focused ? `0 0 0 3px ${alpha(c.primary, 0.35)}` : 'inset 0 3px 8px rgba(0,0,0,.35)',
     position: 'relative',
+    isolation: 'isolate',
     display: 'grid',
     placeItems: 'center',
     padding: 0,
     color: c.text,
     cursor: mine && playable && !disabled ? 'pointer' : 'default',
-    opacity: mine && !playable && !disabled ? 0.6 : 1,
+    opacity: mine && !playable && !disabled ? (skin ? 0.8 : 0.6) : 1,
     flex: 'none',
   };
   const content = (
     <>
-      <span ref={seedsRef} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
-        {Array.from({ length: Math.min(seeds, 6) }, (_, i) => (
+      {skin?.behind('hole', size)}
+      <span ref={seedsRef} style={skin ? { display: 'block' } : { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, width: size * 0.56 }} aria-hidden>
+        {skin ? (seeds > 0 ? skin.draw('pebbles', size, size, { n: Math.min(seeds, 12), mine, seed: hole }) : null) : Array.from({ length: Math.min(seeds, 6) }, (_, i) => (
           <span key={i} style={{ width: dot, height: dot, borderRadius: '50%', background: mine ? gradientCss([c.primary, c.primaryAlt]) : '#f7f6f8' }} />
         ))}
       </span>
-      <span style={{ ...typeStyle(theme, theme.typography.caption), position: 'absolute', bottom: size * 0.04, fontSize: Math.max(10, size * 0.22), fontVariantNumeric: 'tabular-nums' }} aria-hidden>
+      <span style={{ ...typeStyle(theme, theme.typography.caption), position: 'absolute', bottom: size * 0.04, fontSize: Math.max(10, size * 0.22), fontVariantNumeric: 'tabular-nums', textShadow: skin ? `0 1px 2px ${skin.color('hole', 'dark')}, 0 0 4px ${skin.color('hole', 'dark')}` : undefined }} aria-hidden>
         {seeds}
       </span>
     </>
@@ -109,6 +114,7 @@ export function TsoroView({ state: real, dispatch, theme, labels, paused, ended 
   const sow = useCallback((hole: number) => pick.tap(hole), [pick]);
   const { events, seq } = useGameEvents(state, tsoroEvents, 'sow');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
+  const skin = useSkin(TSORO_ID);
   const c = theme.colors;
   const accent = gameAccent(theme, TSORO_ID);
 
@@ -162,12 +168,14 @@ export function TsoroView({ state: real, dispatch, theme, labels, paused, ended 
         boxSizing: 'border-box',
         padding: pad,
         borderRadius: theme.radii.xl,
-        border: `2px solid ${alpha(accent, 0.55)}`,
-        background: c.surface,
-        boxShadow: shadowCss(theme, 'md'),
+        isolation: 'isolate',
+        border: `2px solid ${skin ? 'transparent' : alpha(accent, 0.55)}`,
+        background: skin ? 'none' : c.surface,
+        boxShadow: skin ? 'none' : shadowCss(theme, 'md'),
         ...stack(gap),
       }}
     >
+      {skin?.behind('board', boardWidth - border, pit * 4 + gap * 2 + middle + pad * 2)}
       {TSORO_ROWS.map((holes, r) => (
         <div key={r} style={row(gap, { marginTop: r === 2 ? middle - gap : 0 })}>
           {holes.map(({ side: s, hole }) => (
@@ -178,6 +186,7 @@ export function TsoroView({ state: real, dispatch, theme, labels, paused, ended 
               hole={hole}
               seeds={state.holes[s][hole]}
               size={pit}
+              skin={skin}
               theme={theme}
               playable={s === 0 && pick.targets.has(hole)}
               mark={mark(s, hole)}
@@ -188,7 +197,7 @@ export function TsoroView({ state: real, dispatch, theme, labels, paused, ended 
           ))}
         </div>
       ))}
-      <div aria-hidden style={{ position: 'absolute', left: pad, right: pad, top: pad + border / 2 + pit * 2 + gap + middle / 2, height: 2, background: alpha(accent, 0.45), borderRadius: 1 }} />
+      <div aria-hidden style={{ position: 'absolute', display: skin ? 'none' : undefined, left: pad, right: pad, top: pad + border / 2 + pit * 2 + gap + middle / 2, height: 2, background: alpha(accent, 0.45), borderRadius: 1 }} />
       <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={{ top: '40%', right: '10%' }} />
     </div>
   );

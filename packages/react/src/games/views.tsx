@@ -30,8 +30,13 @@ import {
   wordSearchEvents,
   fmt,
   SageLabels,
+  useSkin,
+  Skin,
+  sudokuBox,
+  sudokuWash,
 } from '@sagegames/react-headless';
 import { Body, Button, Chip, FadeSlide, FloatUp, font, gradientCss, Icon, Pop, ProgressBar, Pulse, row, shadowCss, Shake, stack, Stat, Surface, typeStyle, useMotion } from '../ui';
+import { Backing, bare } from '../skin';
 
 /** Largest board side on big screens (tablets, desktops); boards also shrink to fit the height. */
 const BOARD_MAX = 640;
@@ -161,7 +166,8 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
   const quiz = useQuiz(state, elapsedMs, dispatch);
   const { events, seq } = useGameEvents(state, quizEvents);
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_quiz_001');
+  const skin = useSkin('game_quiz_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_quiz_001');
   const lowTime = quiz.remainingMs < 5000 && !!quiz.current;
   const correct = findEvent(events, 'correct');
   const wrong = findEvent(events, 'wrong') ?? findEvent(events, 'timeout');
@@ -234,8 +240,9 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
       {quiz.current && !paused && (
         <FadeSlide trigger={state.index} from="right">
           <div style={stack(theme.spacing.md)}>
-            <Surface elevation="sm" gradient={[alpha(accent, 0.22), c.surface]} style={{ border: `1px solid ${alpha(accent, 0.35)}` }}>
-              <div style={{ color: c.text, ...typeStyle(theme, theme.typography.title), fontSize: 21 }}>{quiz.current.question}</div>
+            <Surface elevation="sm" gradient={[alpha(accent, 0.22), c.surface]} style={skin ? { ...bare, padding: 26 } : { border: `1px solid ${alpha(accent, 0.35)}` }}>
+              {skin && <Backing skin={skin} name="screen" />}
+              <div style={{ color: skin?.color('print') ?? c.text, ...typeStyle(theme, theme.typography.title), fontSize: 21 }}>{quiz.current.question}</div>
             </Surface>
             <div style={short ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.sm } : stack(theme.spacing.sm)}>
               {quiz.current.options.map((option, i) => (
@@ -262,16 +269,18 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
                       height: '100%',
                       ['--sg-option-hover' as string]: accent,
                       ...font(theme, 'medium'),
+                      ...(skin ? { ...bare, color: skin.color('print') } : null),
                     }}
                   >
+                    {skin && <Backing skin={skin} name="answer" />}
                     <span
                       aria-hidden
                       style={{
                         width: 32,
                         height: 32,
                         borderRadius: 10,
-                        background: alpha(accent, 0.2),
-                        color: accent,
+                        background: skin?.color('badge') ?? alpha(accent, 0.2),
+                        color: skin?.color('badgePrint') ?? accent,
                         display: 'inline-grid',
                         placeItems: 'center',
                         fontSize: 14,
@@ -307,7 +316,8 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
   const { events, seq } = useGameEvents(state, memoryEvents);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_memory_001');
+  const skin = useSkin('game_memory_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_memory_001');
   const match = findEvent(events, 'match');
   const miss = findEvent(events, 'miss');
   const flipMs = motion.reduced ? 0 : Math.max(200, motion.ms('base') + 80);
@@ -338,6 +348,8 @@ export function MemoryView({ state, dispatch, elapsedMs, theme, labels, paused, 
                 flipMs={flipMs}
                 faceSize={cardWidth ? Math.round(cardWidth * 0.46) : undefined}
                 accent={accent}
+                skin={skin}
+                width={cardWidth}
                 theme={theme}
                 onFlip={board.flip}
               />
@@ -364,6 +376,8 @@ const MemoryCard = React.memo(function MemoryCard({
   flipMs,
   faceSize,
   accent,
+  skin,
+  width,
   theme,
   onFlip,
 }: {
@@ -379,11 +393,14 @@ const MemoryCard = React.memo(function MemoryCard({
   flipMs: number;
   faceSize?: number;
   accent: string;
+  skin: Skin | null;
+  width: number;
   theme: GameViewProps['theme'];
   onFlip: (i: number) => void;
 }) {
   const c = theme.colors;
   const card = { face, matched };
+  const height = width / MEMORY_CARD_ASPECT;
   return (
     <Shake trigger={shake}>
       <Pop trigger={pop}>
@@ -419,8 +436,10 @@ const MemoryCard = React.memo(function MemoryCard({
                 boxShadow: shadowCss(theme, 'md'),
                 padding: 5,
                 display: 'block',
+                ...(skin ? { ...bare, position: 'absolute' } : null),
               }}
             >
+              {width > 0 && skin?.behind('back', width, height)}
               <span
                 style={{
                   display: 'grid',
@@ -430,6 +449,7 @@ const MemoryCard = React.memo(function MemoryCard({
                   border: '1.5px solid rgba(255,255,255,.28)',
                   color: 'rgba(255,255,255,.85)',
                   fontSize: faceSize ? Math.round(faceSize * 0.6) : 'clamp(16px, 6vw, 28px)',
+                  visibility: skin ? 'hidden' : undefined,
                 }}
               >
                 ✦
@@ -449,11 +469,13 @@ const MemoryCard = React.memo(function MemoryCard({
                 background: card.matched ? alpha(c.success, 0.16) : mismatch ? c.cellConflict : c.surfaceRaised,
                 boxShadow: shadowCss(theme, 'sm'),
                 fontSize: faceSize ?? 'clamp(26px, 10vw, 48px)',
+                ...(skin ? { ...bare, position: 'absolute' } : null),
               }}
             >
+              {width > 0 && skin?.behind('face', width, height, { state: card.matched ? 'found' : mismatch ? 'missed' : '' })}
               {up ? card.face : ''}
               {card.matched && (
-                <span style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, background: c.success, display: 'grid', placeItems: 'center' }}>
+                <span style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, background: skin?.color('found') ?? c.success, display: 'grid', placeItems: 'center' }}>
                   <Icon name="check" size={11} color="#fff" />
                 </span>
               )}
@@ -476,9 +498,12 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   const noteColumns = Math.ceil(Math.sqrt(n));
   const gridRef = useRef<HTMLDivElement>(null);
   const regionLine = alpha(c.text, 0.4);
+  const skin = useSkin('game_sudoku_001');
+  const frame = skin ? 10 : 2;
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const side = squareSide(room);
-  const cellPx = side ? (side - 4) / n : BOARD_MAX / n;
+  const cellPx = side ? (side - frame * 2) / n : BOARD_MAX / n;
+  const box = sudokuBox(sudoku);
 
   const popped = new Set<number>();
   const shaken = new Set<number>();
@@ -523,6 +548,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   const padColumns = room.wide ? Math.min(n, 3) : n <= 6 ? n : Math.ceil(n / 2);
   const padHeight = room.wide && n > 6 ? 48 : 56;
   const controlsWidth = room.wide ? SIDE_PANEL : side || BOARD_MAX;
+  const padWidth = (controlsWidth - 8 * (padColumns - 1)) / padColumns;
 
   const stats = (
     <div style={row(0, { justifyContent: 'space-around', alignSelf: 'stretch' })}>
@@ -560,10 +586,12 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
                 lineHeight: 1.05,
                 opacity: done ? 0.35 : 1,
                 ...font(theme, 'bold'),
+                ...(skin ? { ...bare, color: alpha(skin.color('printed'), sudoku.notesMode ? 0.6 : 1) } : null),
               }}
             >
+              {skin?.behind('pad', padWidth, padHeight)}
               <span style={{ fontSize: 22 }}>{digit}</span>
-              <span style={{ fontSize: 10, color: c.textMuted, ...font(theme, 'medium') }}>{done ? '✓' : left}</span>
+              <span style={{ fontSize: 10, color: skin ? undefined : c.textMuted, ...font(theme, 'medium') }}>{done ? '✓' : left}</span>
             </button>
           );
         })}
@@ -586,13 +614,14 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   );
 
   const boardEl = (
-    <div ref={room.board} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none', padding: 2, borderRadius: theme.radii.md, background: regionLine, boxShadow: shadowCss(theme, 'md') }}>
+    <div ref={room.board} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none', padding: frame, borderRadius: theme.radii.md, background: regionLine, boxShadow: shadowCss(theme, 'md'), ...(skin ? bare : null) }}>
+      {skin?.behind('board', side || BOARD_MAX, side || BOARD_MAX, { n, bw: box.w, bh: box.h, pad: frame })}
       <div
         ref={gridRef}
         tabIndex={0}
         role="grid"
         aria-label={labels.a11ySudokuBoard}
-        style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, background: c.border, outline: 'none', borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}
+        style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, background: skin ? undefined : c.border, outline: 'none', borderRadius: Math.max(2, theme.radii.md - 2), overflow: skin ? undefined : 'hidden' }}
       >
         {Array.from({ length: n * n }, (_, i) => {
           const info = sudoku.cell(i);
@@ -619,6 +648,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
               noteColumns={noteColumns}
               theme={theme}
               regionLine={regionLine}
+              skin={skin}
               onSelect={selectCell}
             />
           );
@@ -670,6 +700,7 @@ const SudokuCell = React.memo(function SudokuCell({
   noteColumns,
   theme,
   regionLine,
+  skin,
   onSelect,
 }: {
   labels: SageLabels;
@@ -694,13 +725,14 @@ const SudokuCell = React.memo(function SudokuCell({
   noteColumns: number;
   theme: GameViewProps['theme'];
   regionLine: string;
+  skin: Skin | null;
   onSelect: (i: number) => void;
 }) {
   const c = theme.colors;
   const notes = notesKey ? notesKey.split(',').map(Number) : [];
   const [top, right, bottom, left] = borders.split('').map((b) => b === '1');
-  const bg = selected ? c.cellSelected : wrong ? c.cellConflict : sameValue ? alpha(c.primary, 0.22) : peer ? c.cellPeer : c.surface;
-  const edge = (thick: boolean) => `${thick ? 2 : 0.5}px solid ${thick ? regionLine : c.border}`;
+  const bg = skin ? sudokuWash(skin, theme, { selected, wrong, sameValue, peer }) : selected ? c.cellSelected : wrong ? c.cellConflict : sameValue ? alpha(c.primary, 0.22) : peer ? c.cellPeer : c.surface;
+  const edge = (thick: boolean) => (skin ? 'none' : `${thick ? 2 : 0.5}px solid ${thick ? regionLine : c.border}`);
   // Latest handler without breaking memoisation.
   const select = useRef(onSelect);
   select.current = onSelect;
@@ -720,7 +752,8 @@ const SudokuCell = React.memo(function SudokuCell({
           borderLeft: edge(left),
           borderRight: edge(right),
           borderBottom: edge(bottom),
-          boxShadow: selected ? `inset 0 0 0 2px ${c.primary}` : undefined,
+          boxShadow: selected ? `inset 0 0 0 ${skin ? 3 : 2}px ${c.primary}` : undefined,
+          borderRadius: skin ? 5 : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -741,7 +774,7 @@ const SudokuCell = React.memo(function SudokuCell({
             <span
               style={{
                 fontSize: Math.max(12, Math.round(cellPx * 0.56)),
-                color: wrong ? c.danger : given ? c.text : c.primary,
+                color: skin ? skin.color(wrong ? 'mistake' : given ? 'printed' : 'written') : wrong ? c.danger : given ? c.text : c.primary,
                 fontVariantNumeric: 'tabular-nums',
                 ...font(theme, given ? 'bold' : 'medium'),
               }}
@@ -756,7 +789,7 @@ const SudokuCell = React.memo(function SudokuCell({
               gridTemplateColumns: `repeat(${noteColumns}, 1fr)`,
               width: '90%',
               fontSize: Math.max(7, Math.round(cellPx / (noteColumns + 0.6))),
-              color: c.textMuted,
+              color: skin ? alpha(skin.color('written'), 0.85) : c.textMuted,
               textAlign: 'center',
               lineHeight: 1.1,
             }}
@@ -851,7 +884,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
   const { events, seq } = useGameEvents(state, wordSearchEvents);
   const c = theme.colors;
   const n = state.size;
-  const palette = c.foundPalette.length ? c.foundPalette : ['#fde68a'];
+  const skin = useSkin('game_word_search_001');
+  const palette = skin ? ['marker1', 'marker2', 'marker3', 'marker4', 'marker5'].map((name) => skin.color(name)) : c.foundPalette.length ? c.foundPalette : ['#fde68a'];
   // Once the game is over the grid still takes taps, for definitions only (readOnly above).
   const disabled = paused;
   const found = findEvent(events, 'wordFound');
@@ -958,7 +992,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
     return (
       <div ref={room.area} style={row(theme.spacing.lg, { alignItems: 'flex-start', justifyContent: 'center' })}>
         <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
-          <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+          <div ref={room.board} style={{ padding: skin ? 7 : 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md'), position: 'relative', ...(skin ? bare : null) }}>
+            {skin && side ? skin.behind('page', side, side) : null}
             <div
               data-testid="word-search-grid"
               aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
@@ -985,7 +1020,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
                 >
                   {state.words.map((w, i) =>
-                    w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                    w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], skin ? 0.65 : 0.92), undefined, found?.word === i) : null
                   )}
                   {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
                 </svg>
@@ -1002,6 +1037,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                       cursor={i === cursorIndex}
                       fontPx={Math.max(11, Math.round(cellPx * 0.5))}
                       theme={theme}
+                      ink={skin?.color('print')}
                     />
                   );
                 })
@@ -1022,7 +1058,8 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
     <div ref={room.area} style={stack(theme.spacing.md, { alignItems: 'center' })}>
       <Stat label={labels.found} value={`${state.foundCount}/${state.words.length}`} align="center" icon="star" />
       <Shake trigger={findEvent(events, 'noWord') ? seq : null} style={{ width: side || '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
-        <div ref={room.board} style={{ position: 'relative', padding: 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md') }}>
+        <div ref={room.board} style={{ padding: skin ? 7 : 6, background: c.surface, border: `1px solid ${c.border}`, borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md'), position: 'relative', ...(skin ? bare : null) }}>
+            {skin && side ? skin.behind('page', side, side) : null}
           <div
             data-testid="word-search-grid"
             aria-label={fmt(labels, labels.a11yWordSearchGrid, { name: state.categoryName })}
@@ -1049,7 +1086,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}
               >
                 {state.words.map((w, i) =>
-                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], 0.92), undefined, found?.word === i) : null
+                  w.found && w.cells.length ? capsule(w.cells[0], w.cells[w.cells.length - 1], w.token, alpha(palette[i % palette.length], skin ? 0.65 : 0.92), undefined, found?.word === i) : null
                 )}
                 {preview.length > 0 && capsule(preview[0], preview[preview.length - 1], 'preview', alpha(c.primary, 0.35), c.primary)}
               </svg>
@@ -1066,6 +1103,7 @@ export function WordSearchView({ state, dispatch, theme, labels, paused, ended }
                     cursor={i === cursorIndex}
                     fontPx={Math.max(11, Math.round(cellPx * 0.5))}
                     theme={theme}
+                    ink={skin?.color('print')}
                   />
                 );
               })
@@ -1087,6 +1125,7 @@ const LetterCell = React.memo(function LetterCell({
   cursor,
   fontPx,
   theme,
+  ink,
 }: {
   letter: string;
   inFound: boolean;
@@ -1094,6 +1133,8 @@ const LetterCell = React.memo(function LetterCell({
   cursor: boolean;
   fontPx: number;
   theme: GameViewProps['theme'];
+  /** The colour of the letters, when a skin sets it. */
+  ink?: string;
 }) {
   const c = theme.colors;
   return (
@@ -1104,7 +1145,7 @@ const LetterCell = React.memo(function LetterCell({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: inFound && !selecting ? '#1f2937' : c.text,
+        color: ink ?? (inFound && !selecting ? '#1f2937' : c.text),
         fontSize: fontPx,
         borderRadius: 6,
         boxShadow: cursor ? `inset 0 0 0 2px ${c.focus}` : undefined,
@@ -1122,7 +1163,8 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   const rush = useWordRush(state, elapsedMs, dispatch);
   const { events, seq } = useGameEvents(state, wordRushEvents);
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_word_001');
+  const skin = useSkin('game_word_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_word_001');
   const n = state.size;
   const GAP = 8;
   const drag = useRef<{ start: number | null; dragging: boolean }>({ start: null, dragging: false });
@@ -1208,7 +1250,8 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
   );
 
   const boardEl = (
-    <div ref={room.board} style={{ width: side || '100%', maxWidth: WORD_RUSH_MAX, flex: 'none' }}>
+    <div ref={room.board} style={{ width: side || '100%', maxWidth: WORD_RUSH_MAX, flex: 'none', ...(skin ? { ...bare, padding: 14, boxSizing: 'border-box' } : null) }}>
+      {skin && side ? skin.behind('tray', side, side) : null}
       <div
         ref={gridRef}
         data-testid="word-rush-grid"
@@ -1263,8 +1306,10 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
                   cursor: 'pointer',
                   transition: 'background 120ms, transform 120ms',
                   ...font(theme, 'bold'),
+                  ...(skin ? { ...bare, borderBottom: 'none', color: skin.color(inPath ? 'pickedPrint' : 'print') } : null),
                 }}
               >
+                {skin && tile ? skin.behind('cube', tile, tile, { on: inPath }) : null}
                 {paused ? '' : face === 'QU' ? 'Qu' : face}
               </div>
             </Pop>
@@ -1275,7 +1320,7 @@ export function WordRushView({ state, dispatch, elapsedMs, theme, labels, paused
             <polyline
               points={rush.path.map((i) => `${centre(i).x},${centre(i).y}`).join(' ')}
               fill="none"
-              stroke={alpha(c.onPrimary, 0.55)}
+              stroke={alpha(skin ? skin.color('trail') : c.onPrimary, 0.55)}
               strokeWidth={Math.max(6, tile * 0.16)}
               strokeLinecap="round"
               strokeLinejoin="round"

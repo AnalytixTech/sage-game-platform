@@ -2,10 +2,10 @@
  * A standard playing card for React Native, shared by the card games of the modern set.
  * Cards are numbers 0 to 51 (see @sagegames/engine cards). Pass `card={null}` for a card face down.
  */
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { cardRankName, cardSuit, isRedCard, PlayingCardId } from '@sagegames/engine';
-import { alpha, SageTheme } from '@sagegames/react-headless';
+import { alpha, SageTheme, Skin } from '@sagegames/react-headless';
 import { font } from '../ui/primitives';
 
 export const SUIT_SYMBOLS: Record<'S' | 'H' | 'D' | 'C', string> = { S: '♠', H: '♥', D: '♦', C: '♣' };
@@ -21,6 +21,9 @@ export function cardSpokenName(card: PlayingCardId): string {
   const rank = cardRankName(card);
   return `${RANK_WORDS[rank] ?? rank} of ${SUIT_WORDS[cardSuit(card)]}`;
 }
+
+/** The rich drawings of the game whose cards these are, or null. Its view provides them. */
+export const CardSkin = createContext<Skin | null>(null);
 
 export interface PlayingCardProps {
   card: PlayingCardId | null;
@@ -39,6 +42,7 @@ export interface PlayingCardProps {
 
 export function PlayingCard({ card, width, theme, selected, highlight, dimmed, accent, onPress, disabled, label, testID, style }: PlayingCardProps) {
   const height = Math.round(width * CARD_ASPECT);
+  const skin = useContext(CardSkin);
   const ring = accent ?? theme.colors.primary;
   const radius = Math.max(4, Math.round(width * 0.09));
   const box: ViewStyle = {
@@ -51,10 +55,18 @@ export function PlayingCard({ card, width, theme, selected, highlight, dimmed, a
     opacity: dimmed ? 0.55 : 1,
     transform: selected ? [{ translateY: -Math.round(height * 0.08) }] : undefined,
     backgroundColor: card === null ? ring : '#ffffff',
+    ...(skin ? { backgroundColor: 'transparent', borderWidth: 0, overflow: 'visible', opacity: 1 } : null),
   };
   const name = label ?? (card === null ? 'Face-down card' : cardSpokenName(card));
   let face: React.ReactNode;
-  if (card === null) {
+  if (skin) {
+    face = (
+      <>
+        {card === null ? skin.behind('back', width, height, { dim: dimmed }) : skin.behind('card', width, height, { rank: cardRankName(card), suit: cardSuit(card), dim: dimmed })}
+        {selected || highlight ? <View style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderWidth: selected ? 3 : 2, borderColor: ring, borderRadius: width * 0.1 * skin.look.corners + 2 }} /> : null}
+      </>
+    );
+  } else if (card === null) {
     const inset = Math.max(3, Math.round(width * 0.07));
     face = <View style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderRadius: Math.max(2, radius - 3), borderWidth: 1.5, borderColor: alpha('#ffffff', 0.55) }} />;
   } else {

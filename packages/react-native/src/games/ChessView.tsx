@@ -22,6 +22,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Land, Pop, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -41,6 +42,8 @@ try {
 }
 
 export function ChessPiece({ piece, size }: { piece: number; size: number }) {
+  const skin = useSkin(CHESS_ID);
+  if (skin) return skin.draw('piece', size, size, { kind: Math.abs(piece), white: piece > 0 });
   if (SvgXml) return <SvgXml xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${chessPieceSvg(piece, piece > 0)}</svg>`} width={size} height={size} />;
   return (
     <Text
@@ -149,11 +152,12 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, CHESS_ID);
+  const skin = useSkin(CHESS_ID);
   const width = fitWidth(room);
   const cell = width / 8;
   const disabled = off || pick.locked || !!promo;
-  const light = mix(accent, '#f1e7d3', 0.84);
-  const dark = mix(accent, '#9a7752', 0.62);
+  const light = skin ? skin.color('lightSquare') : mix(accent, '#f1e7d3', 0.84);
+  const dark = skin ? skin.color('darkSquare') : mix(accent, '#9a7752', 0.62);
   const last = state.lastMoves[state.lastMoves.length - 1];
   const checkSq = state.check && !state.over ? state.board.indexOf(6 * state.side) : -1;
   const status = promo ? text.pickPromotion : pb.busy ? labels.computerMoving : chessStatus(state, labels);
@@ -166,7 +170,8 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
   };
 
   const board = (
-    <View testID="chess-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.sm, overflow: 'hidden', borderWidth: 2, borderColor: dark }}>
+    <View testID="chess-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.sm, overflow: skin ? 'visible' : 'hidden', borderWidth: skin ? 0 : 2, borderColor: dark }}>
+      {skin?.behind('board', width)}
       {state.board.map((piece, sq) => {
         const { x, y, col, r } = pos(sq);
         const isLight = ((sq >> 3) + (sq & 7)) % 2 === 0;
@@ -179,7 +184,7 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
             x={x}
             y={y}
             size={cell}
-            shade={isLight ? light : dark}
+            shade={skin ? 'transparent' : isLight ? light : dark}
             ink={isLight ? dark : light}
             theme={theme}
             label={chessSquareLabel(text, labels, sq, piece)}

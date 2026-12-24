@@ -24,6 +24,7 @@ import {
   useGameEvents,
   useNtWork,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, Shake, SIDE_PANEL, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -48,10 +49,16 @@ const Tile = memo(function Tile({ t, size, theme, labels, face, picked, bump, di
   const c = theme.colors;
   const inks = NT_TILE_COLOURS[theme.mode];
   const star = ntIsStar(t);
+  const skin = useSkin(NUMBER_TILES_ID);
   const colour = star ? (face && face.colour >= 0 ? face.colour : 4) : ntColour(t);
   const ink = inks[colour];
   const radius = Math.max(4, Math.round(size * 0.16));
-  const body = (
+  const body = skin ? (
+    <View style={{ width: size, height: Math.round(size * 1.35), transform: picked ? [{ translateY: -Math.round(size * 0.2) }] : undefined }}>
+      {skin.draw('tile', size, Math.round(size * 1.35), { suit: colour, n: star ? face?.n : ntNumber(t), star })}
+      {picked ? <View style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderRadius: radius + 2, borderWidth: 2, borderColor: c.primary }} /> : null}
+    </View>
+  ) : (
     <View
       style={{
         width: size,
@@ -95,6 +102,7 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
   const { events, seq } = useGameEvents(state, numberTilesEvents, 'move');
   const room = useBoardFit(AREA_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
+  const skin = useSkin(NUMBER_TILES_ID);
   const accent = gameAccent(theme, NUMBER_TILES_ID);
   const tile = Math.max(26, Math.min(42, Math.floor((room.width - 24) / 9)));
   const small = Math.max(22, Math.round(tile * 0.72));
@@ -109,11 +117,16 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
   const status = pb.busy ? labels.computerMoving : numberTilesStatus(real, labels, showWork ? nt.check : null, nt.work.picked.length);
   const scored = findEvent(events, 'scored');
 
+  // The rack is drawn to fit its rows of tiles.
+  const rackStep = Math.round(tile * 1.35) + 4;
+  const rackRows = Math.max(1, Math.ceil(rack.length / Math.max(1, Math.floor((room.width - 12) / (tile + 4)))));
+  const rackTop = Math.round(tile * 0.3);
+  const rackHeight = rackTop + rackRows * rackStep + 8;
   const table = (
     <ScrollView
       testID="nt-table"
       accessibilityLabel={w.table}
-      style={{ maxHeight: Math.max(tile * 5, room.height * 0.55), borderRadius: theme.radii.md, backgroundColor: mix(accent, c.surface, 0.86) }}
+      style={{ maxHeight: Math.max(tile * 5, room.height * 0.55), borderRadius: theme.radii.md, backgroundColor: skin ? alpha('#ffffff', 0.28) : mix(accent, c.surface, 0.86) }}
       contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: Math.round(tile * 0.35), padding: Math.round(tile * 0.3), minHeight: tile * 3 }}
     >
       {sets.length ? null : <Text style={caption}>{w.emptyTable}</Text>}
@@ -156,9 +169,10 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
           paddingHorizontal: 8,
           paddingBottom: 8,
           borderRadius: theme.radii.md,
-          backgroundColor: theme.mode === 'dark' ? mix(accent, '#000000', 0.55) : mix(accent, '#3b2412', 0.55),
+          ...(skin ? { height: rackHeight, alignContent: 'flex-start' as const } : { backgroundColor: theme.mode === 'dark' ? mix(accent, '#000000', 0.55) : mix(accent, '#3b2412', 0.55) }),
         }}
       >
+        {skin?.behind('rack', room.width, rackHeight, { rows: rackRows, step: rackStep, top: rackTop })}
         {rack.map((t) => (
           <Tile key={t} t={t} size={tile} theme={theme} labels={labels} picked={picked.has(t)} disabled={off} testID={`nt-rack-${t}`} onPress={() => nt.pick(t)} />
         ))}

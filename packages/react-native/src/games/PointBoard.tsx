@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
-import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
+import { alpha, defaultLabels, mix, pointArt, PointPickModel, pointSize, SageLabels, SageTheme, Skin, useSkin } from '@sagegames/react-headless';
 import { gradientStyle, Land } from '../ui/primitives';
 
 /**
@@ -14,6 +14,8 @@ export interface PointBoardProps {
   /** Words for screen readers; the provider's labels. */
   labels?: SageLabels;
   testID: string;
+  /** The game, for its rich drawings when the app has them. */
+  gameId: string;
   layout: ReadonlyArray<readonly [number, number]>;
   lines: ReadonlyArray<readonly [number, number]>;
   cells: readonly number[];
@@ -41,6 +43,7 @@ interface PointProps {
   x: number;
   y: number;
   size: number;
+  skin: Skin | null;
   theme: SageTheme;
   source: boolean;
   picked: boolean;
@@ -55,9 +58,9 @@ interface PointProps {
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, slide, disabled, testID, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, skin, theme, source, picked, target, last, glow, doomed, slide, disabled, testID, onTap }: PointProps) {
   const c = theme.colors;
-  const piece = Math.round(size * 0.74);
+  const piece = Math.round(size * (skin ? 0.8 : 0.74));
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.7) : alpha('#000000', cell > 0 ? 0.25 : 0.18);
   const dot = target ? Math.max(12, size * 0.34) : Math.max(8, size * 0.2);
   const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
@@ -80,15 +83,18 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
               width: piece,
               height: piece,
               borderRadius: piece / 2,
-              borderWidth: picked || glow || doomed || source || (target && cell !== 0) ? 3 : 2,
+              borderWidth: skin ? 0 : picked || glow || doomed || source || (target && cell !== 0) ? 3 : 2,
               borderColor: ring,
               opacity: doomed ? 0.55 : 1,
               transform: [{ translateY: picked ? -3 : 0 }, { scale: picked ? 1.06 : 1 }],
             },
-            cell > 0 ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
+            skin ? null : cell > 0 ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
           ]}
-        />
-      ) : (
+        >
+          {skin && (picked || glow || doomed || source || (target && cell !== 0)) ? <View style={{ position: 'absolute', left: -4, top: -4, width: piece + 8, height: piece + 8, borderRadius: piece, borderWidth: 3, borderColor: ring }} /> : null}
+          {skin?.draw('piece', piece, piece, { mine: cell > 0 })}
+        </View>
+      ) : skin && !target ? null : (
         <View
           style={{
             width: dot,
@@ -103,8 +109,9 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
   );
 });
 
-export function PointBoard({ labels = defaultLabels, testID, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testID, gameId, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, onLayout, children }: PointBoardProps) {
   const c = theme.colors;
+  const skin = useSkin(gameId);
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
   const size = pointSize(layout, width, height);
@@ -115,8 +122,9 @@ export function PointBoard({ labels = defaultLabels, testID, layout, lines, cell
   const py = (p: number) => pad + layout[p][1] * innerH;
   const stroke = mix(accent, c.text, 0.35);
   return (
-    <View testID={`${testID}-board`} onLayout={onLayout} style={{ width, height, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.86) }}>
-      {lines.map(([a, b], i) => {
+    <View testID={`${testID}-board`} onLayout={onLayout} style={{ width, height, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.86) }}>
+      {skin?.behind('board', width, height, { ...pointArt(lines, layout.length, px, py), cell: Math.round(size) })}
+      {(skin ? [] : lines).map(([a, b], i) => {
         const x1 = px(a);
         const y1 = py(a);
         const x2 = px(b);
@@ -150,6 +158,7 @@ export function PointBoard({ labels = defaultLabels, testID, layout, lines, cell
           x={px(p)}
           y={py(p)}
           size={size}
+          skin={skin}
           theme={theme}
           source={pick.path.length === 0 && pick.sources.has(p) && cells[p] !== 0}
           picked={pick.path[0] === p && pick.path.length > 0 && cells[p] !== 0}

@@ -11,6 +11,8 @@ export interface MotionSettings {
   /** Duration in ms for a token, already scaled (0 when reduced). */
   ms: (key: keyof SageTheme['motion']['durations']) => number;
   spring: SageTheme['motion']['spring'];
+  /** Rich graphics at full animation: pieces lift off the board as they move, and settle as they land. */
+  lively?: boolean;
 }
 
 /**
@@ -29,13 +31,14 @@ export function motionReduced(opts: { reduceMotion?: boolean; animations: boolea
  * AccessibilityInfo, the browser's prefers-reduced-motion); see motionReduced for the order.
  */
 export function useMotionSettings(osReduced: boolean): MotionSettings {
-  const { theme, reduceMotion, animations } = useSage();
+  const { theme, reduceMotion, animations, lively } = useSage();
   const reduced = motionReduced({ reduceMotion, animations, osReduced, scale: theme.motion.scale });
   return {
     reduced,
     celebrations: !reduced && theme.motion.celebrations,
     ms: (key) => motionMs(theme, key, reduced),
     spring: theme.motion.spring,
+    lively: !reduced && !!lively,
   };
 }
 

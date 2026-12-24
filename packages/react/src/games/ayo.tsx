@@ -1,6 +1,6 @@
 import React, { CSSProperties, memo } from 'react';
 import type { AyoState } from '@sagegames/game-ayo';
-import { alpha, AYO_ROWS, ayoBoardFrames, ayoEvents, ayoStoreStatus, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, usePlayback } from '@sagegames/react-headless';
+import { alpha, AYO_ROWS, ayoBoardFrames, ayoEvents, ayoStoreStatus, defaultLabels, findEvent, fmt, gameAccent, GameViewProps, SageLabels, SageTheme, useAyo, useGameEvents, useGraphics, usePlayback } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Pop, row, shadowCss, stack, Stat, typeStyle, useBump, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
@@ -129,6 +129,9 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 
 export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const motion = useMotion();
+  const graphics = useGraphics(AYO_ID);
+  const RichBoard = graphics?.art.Board;
+
   // Your sowing and the computer's reply, played back seed by seed.
   const pb = usePlayback(real, ayoBoardFrames, motion.reduced);
   const state = pb.state;
@@ -183,7 +186,12 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     </div>
   );
 
-  const boardEl = (
+  const boardEl = graphics && RichBoard ? (
+    <div ref={room.board} style={{ position: 'relative', maxWidth: '100%' }}>
+      <RichBoard state={state} model={board} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={Math.max(BOARD_MIN, room.height)} wide={room.wide} disabled={disabled} />
+      <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={compact ? { bottom: 40 } : { top: '8%', right: pit }} />
+    </div>
+  ) : (
     <div
       ref={room.board}
       data-testid="ayo-board"

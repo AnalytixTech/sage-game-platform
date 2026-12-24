@@ -18,6 +18,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -31,6 +32,8 @@ export const DROP_CPU = '#27303f';
 
 /** A disc, with a rim so it reads on any frame colour. */
 export function DropFourDisc({ side, size }: { side: 1 | -1; size: number }) {
+  const skin = useSkin(DROP_ID);
+  if (skin) return skin.draw('piece', size, size, { mine: side === 1 });
   const base = side === 1 ? DROP_YOU : DROP_CPU;
   return (
     <span
@@ -57,13 +60,15 @@ interface CellProps {
 }
 
 const Cell = memo(function Cell({ value, size, hole, glow, fall }: CellProps) {
-  const ref = useLand<HTMLSpanElement>(value !== 0, { from: 'above', slide: fall ? { dx: 0, dy: -fall.dy, key: fall.key } : null });
+  const ref = useLand<HTMLSpanElement>(value !== 0, { from: 'above', slide: fall ? { dx: 0, dy: -fall.dy, key: fall.key, drop: true } : null });
   const disc = Math.round(size * 0.82);
+  const skin = useSkin(DROP_ID);
   return (
     <span aria-hidden style={{ width: size, height: size, display: 'grid', placeItems: 'center' }}>
-      <span style={{ width: disc, height: disc, borderRadius: '50%', background: hole, display: 'grid', placeItems: 'center', boxShadow: `inset 0 2px 3px ${alpha('#000000', 0.25)}` }}>
+      <span style={{ width: disc, height: disc, borderRadius: '50%', background: skin ? 'none' : hole, display: 'grid', placeItems: 'center', boxShadow: skin ? 'none' : `inset 0 2px 3px ${alpha('#000000', 0.25)}`, position: 'relative' }}>
+        {skin ? <span style={{ position: 'absolute', inset: 0 }}>{skin.draw('hole', disc)}</span> : null}
         {value !== 0 ? (
-          <span ref={ref} style={{ display: 'grid', placeItems: 'center' }}>
+          <span ref={ref} style={{ display: 'grid', placeItems: 'center', position: 'relative' }}>
             <Pulse active={glow}>
               <DropFourDisc side={value as 1 | -1} size={disc} />
             </Pulse>
@@ -155,6 +160,7 @@ export function DropFourView({ state: real, dispatch, theme, labels, paused, end
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, DROP_ID);
+  const skin = useSkin(DROP_ID);
   const width = boardWidth(room, DROP_ROWS / DROP_COLS);
   const pad = Math.max(4, Math.round(width * 0.02));
   const size = Math.floor((width - pad * 2) / DROP_COLS);
@@ -173,8 +179,9 @@ export function DropFourView({ state: real, dispatch, theme, labels, paused, end
       role="grid"
       aria-label={text.a11yBoard}
       data-testid="drop-four-board"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${DROP_COLS}, ${size}px)`, padding: pad, borderRadius: theme.radii.lg, background: frame, flex: 'none', userSelect: 'none' }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${DROP_COLS}, ${size}px)`, padding: pad, borderRadius: theme.radii.lg, background: skin ? 'none' : frame, flex: 'none', userSelect: 'none', position: 'relative', isolation: 'isolate' }}
     >
+      {skin?.behind('board', size * DROP_COLS + pad * 2, size * DROP_ROWS + pad * 2)}
       <style>{HOVER_CSS}</style>
       {Array.from({ length: DROP_COLS }, (_, col) => {
         const free = dropFourFree(state, col);

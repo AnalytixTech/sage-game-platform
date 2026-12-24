@@ -20,9 +20,12 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 600;
 const SIDE = 260;
@@ -32,7 +35,8 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
   const t = kakuroWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, KAKURO_GAME_ID);
+  const skin = useSkin(KAKURO_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, KAKURO_GAME_ID);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const { events, seq } = useGameEvents(state, kakuroEvents, 'move');
   const [selected, setSelected] = useState(() => kakuroFirstCell(state));
@@ -90,8 +94,11 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
   const wide = room.wide;
   const fitByHeight = room.height ? (Math.max(BOARD_MIN, room.height) / state.rows) * state.cols : Infinity;
   const width = room.width ? Math.floor(Math.min(room.width, fitByHeight)) : 0;
-  const cellPx = width ? (width - 6) / state.cols : BOARD_MAX / state.cols;
+  const frame = skin ? 9 : 3;
+  const cellPx = width ? (width - frame * 2) / state.cols : BOARD_MAX / state.cols;
   const clues = kakuroClues(state);
+  const squares = clues.map((_, i) => i);
+  const drawing = { n: state.cols, pad: frame, walls: squares.filter((i) => !state.white[i]).join(' '), clues: squares.filter((i) => clues[i].across > 0 || clues[i].down > 0).join(' ') };
   const inRun = new Set<number>();
   for (const k of [state.acrossRun[cell], state.downRun[cell]]) if (k >= 0) state.runs[k].cells.forEach((i) => inRun.add(i));
   const fits = state.showCombos ? new Set(kakuroCandidates(state, cell)) : null;
@@ -142,6 +149,7 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
     ) : null;
 
   const controlsWidth = wide ? SIDE : width || BOARD_MAX;
+  const padWidth = (controlsWidth - 8 * (wide ? 2 : 4)) / (wide ? 3 : 5);
   const controls = (
     <>
       <div style={{ width: '100%', maxWidth: controlsWidth, display: 'grid', gridTemplateColumns: `repeat(${wide ? 3 : 5}, 1fr)`, gap: 8 }}>
@@ -165,8 +173,10 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
                 fontSize: 22,
                 opacity: dim ? 0.4 : 1,
                 ...font(theme, 'bold'),
+                ...(skin ? { ...bare, color: alpha(skin.color('printed'), notesMode ? 0.6 : 1), boxShadow: fits?.has(digit) ? `inset 0 0 0 2px ${skin.color('chosen')}` : undefined } : null),
               }}
             >
+              {skin?.behind('pad', padWidth, 48)}
               {digit}
             </button>
           );
@@ -190,7 +200,8 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
   );
 
   const board = width ? (
-    <div ref={room.board} style={{ position: 'relative', flex: 'none', padding: 3, borderRadius: theme.radii.md, background: dark, boxShadow: shadowCss(theme, 'md') }}>
+    <div ref={room.board} style={{ position: 'relative', flex: 'none', padding: frame, borderRadius: theme.radii.md, background: dark, boxShadow: shadowCss(theme, 'md'), ...(skin ? bare : null) }}>
+      {skin?.behind('board', cellPx * state.cols + frame * 2, cellPx * state.rows + frame * 2, drawing)}
       <div
         ref={gridRef}
         role="grid"
@@ -206,6 +217,7 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
             theme={theme}
             accent={accent}
             dark={dark}
+            skin={skin}
             cellPx={cellPx}
             white={state.white[i]}
             across={clues[i].across}
@@ -262,6 +274,7 @@ const KakuroCell = React.memo(function KakuroCell({
   theme,
   accent,
   dark,
+  skin,
   cellPx,
   white,
   across,
@@ -283,6 +296,7 @@ const KakuroCell = React.memo(function KakuroCell({
   theme: SageTheme;
   accent: string;
   dark: string;
+  skin: Skin | null;
   cellPx: number;
   white: boolean;
   across: number;
@@ -305,21 +319,21 @@ const KakuroCell = React.memo(function KakuroCell({
   const clueFont = Math.max(8, Math.round(cellPx * 0.27));
   if (!white) {
     return (
-      <div role="gridcell" aria-label={name} data-testid={`kakuro-cell-${index}`} style={{ position: 'relative', background: dark, border: `0.5px solid ${alpha(c.text, 0.25)}` }}>
+      <div role="gridcell" aria-label={name} data-testid={`kakuro-cell-${index}`} style={{ position: 'relative', background: skin ? undefined : dark, border: skin ? undefined : `0.5px solid ${alpha(c.text, 0.25)}` }}>
         {(across > 0 || down > 0) && (
           <>
-            <svg width="100%" height="100%" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden style={{ position: 'absolute', inset: 0 }}>
+            {!skin && <svg width="100%" height="100%" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden style={{ position: 'absolute', inset: 0 }}>
               <path d="M0 0L10 10" stroke={alpha('#ffffff', 0.45)} strokeWidth={0.35} />
-            </svg>
-            {across > 0 && <span style={{ position: 'absolute', top: '6%', right: '10%', fontSize: clueFont, color: '#ffffff', lineHeight: 1, ...font(theme, 'bold') }}>{across}</span>}
-            {down > 0 && <span style={{ position: 'absolute', bottom: '6%', left: '10%', fontSize: clueFont, color: '#ffffff', lineHeight: 1, ...font(theme, 'bold') }}>{down}</span>}
+            </svg>}
+            {across > 0 && <span style={{ position: 'absolute', top: '6%', right: '10%', fontSize: clueFont, color: skin?.color('clue') ?? '#ffffff', lineHeight: 1, ...font(theme, 'bold') }}>{across}</span>}
+            {down > 0 && <span style={{ position: 'absolute', bottom: '6%', left: '10%', fontSize: clueFont, color: skin?.color('clue') ?? '#ffffff', lineHeight: 1, ...font(theme, 'bold') }}>{down}</span>}
           </>
         )}
       </div>
     );
   }
   const notes = notesKey.split('').map(Number);
-  const bg = wrong ? c.cellConflict : selected ? mix(c.surface, accent, 0.36) : inRun ? mix(c.surface, accent, 0.12) : c.surface;
+  const bg = skin ? alpha(skin.color(wrong ? 'mistake' : 'chosen'), wrong || selected ? 0.34 : inRun ? 0.15 : 0) : wrong ? c.cellConflict : selected ? mix(c.surface, accent, 0.36) : inRun ? mix(c.surface, accent, 0.12) : c.surface;
   return (
     <Shake trigger={shake} style={{ position: 'relative' }}>
       <div
@@ -333,8 +347,9 @@ const KakuroCell = React.memo(function KakuroCell({
           width: cellPx,
           height: cellPx,
           background: bg,
-          border: `0.5px solid ${alpha(c.text, 0.25)}`,
-          boxShadow: selected ? `inset 0 0 0 2px ${c.focus}` : undefined,
+          border: skin ? undefined : `0.5px solid ${alpha(c.text, 0.25)}`,
+          borderRadius: skin ? 4 : undefined,
+          boxShadow: selected ? (skin ? `inset 0 0 0 3px ${skin.color('chosen')}` : `inset 0 0 0 2px ${c.focus}`) : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -351,10 +366,10 @@ const KakuroCell = React.memo(function KakuroCell({
         )}
         {paused ? null : value ? (
           <Pop trigger={pop} inline>
-            <span style={{ fontSize: Math.max(12, Math.round(cellPx * 0.55)), color: wrong ? c.danger : c.text, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{value}</span>
+            <span style={{ fontSize: Math.max(12, Math.round(cellPx * 0.55)), color: skin ? skin.color(wrong ? 'mistake' : 'printed') : wrong ? c.danger : c.text, fontVariantNumeric: 'tabular-nums', ...font(theme, 'bold') }}>{value}</span>
           </Pop>
         ) : notes.length ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', width: '88%', fontSize: Math.max(7, Math.round(cellPx * 0.24)), color: c.textMuted, textAlign: 'center', lineHeight: 1.05 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', width: '88%', fontSize: Math.max(7, Math.round(cellPx * 0.24)), color: skin ? alpha(skin.color('printed'), 0.75) : c.textMuted, textAlign: 'center', lineHeight: 1.05 }}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
               <span key={d}>{notes.includes(d) ? d : ' '}</span>
             ))}

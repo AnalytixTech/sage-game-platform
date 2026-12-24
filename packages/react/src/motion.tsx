@@ -224,10 +224,11 @@ export function Confetti({ fire, count = 42, colors }: { fire: unknown; count?: 
  *
  * `slide` moves the piece in from another square instead: (dx, dy) is where it starts, in pixels
  * from where it ends, and each new `key` plays the slide once (a move played back step by step).
+ * `drop` lets it fall there and bounce, instead of being carried.
  */
 export function useLand<T extends HTMLElement>(
   present: boolean | string | number,
-  opts: { from?: 'above' | 'below' | 'none'; delay?: number; slide?: { dx: number; dy: number; key: number } | null } = {}
+  opts: { from?: 'above' | 'below' | 'none'; delay?: number; slide?: { dx: number; dy: number; key: number; drop?: boolean } | null } = {}
 ): React.RefObject<T | null> {
   const motion = useMotion();
   const ref = useRef<T>(null);
@@ -242,6 +243,34 @@ export function useLand<T extends HTMLElement>(
     if (slide && slide.key !== slid.current) {
       slid.current = slide.key;
       if (motion.reduced) return;
+      if (motion.lively && slide.drop) {
+        const up = Math.min(22, Math.abs(slide.dy) * 0.12);
+        ref.current?.animate?.(
+          [
+            { transform: `translate(${slide.dx}px, ${slide.dy}px)`, easing: 'cubic-bezier(.5,0,.9,.6)' },
+            { transform: 'translate(0, 0)', offset: 0.6, easing: 'ease-out' },
+            { transform: `translate(0, ${-up}px)`, offset: 0.78, easing: 'ease-in' },
+            { transform: 'translate(0, 0)' },
+          ],
+          { duration: Math.max(1, motion.ms('slow') * 1.2), fill: 'backwards' }
+        );
+        return;
+      }
+      if (motion.lively) {
+        // Picked up, carried over the board and put down.
+        const far = Math.hypot(slide.dx, slide.dy);
+        const lift = Math.min(46, 8 + far * 0.12);
+        ref.current?.animate?.(
+          [
+            { transform: `translate(${slide.dx}px, ${slide.dy}px) scale(1)`, easing: 'ease-out' },
+            { transform: `translate(${slide.dx * 0.5}px, ${slide.dy * 0.5 - lift}px) scale(1.2)`, offset: 0.5, easing: 'ease-in' },
+            { transform: 'translate(0, 0) scale(0.95)', offset: 0.86 },
+            { transform: 'translate(0, 0) scale(1)' },
+          ],
+          { duration: Math.max(1, motion.ms('slow')), fill: 'backwards' }
+        );
+        return;
+      }
       ref.current?.animate?.(
         [
           { transform: `translate(${slide.dx}px, ${slide.dy}px) scale(1.08)`, offset: 0 },
@@ -253,6 +282,19 @@ export function useLand<T extends HTMLElement>(
       return;
     }
     if (!arrived || motion.reduced) return;
+    if (motion.lively) {
+      // Set down from above the board, with a small knock.
+      ref.current?.animate?.(
+        [
+          { transform: 'translateY(-20px) scale(1.45)', opacity: 0, easing: 'cubic-bezier(.5,0,.8,.5)' },
+          { transform: 'translateY(0) scale(0.92)', opacity: 1, offset: 0.62 },
+          { transform: 'translateY(-2px) scale(1.04)', opacity: 1, offset: 0.82 },
+          { transform: 'translateY(0) scale(1)', opacity: 1 },
+        ],
+        { duration: Math.max(1, motion.ms('base') * 1.3), delay: opts.delay ?? 0, fill: 'backwards' }
+      );
+      return;
+    }
     const dy = opts.from === 'above' ? -14 : opts.from === 'below' ? 14 : 0;
     ref.current?.animate?.(
       [

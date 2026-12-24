@@ -31,6 +31,7 @@ pnpm run playground   # the real game screens in a browser: http://localhost:519
 | `@sagegames/react-native` | React Native / Expo SDK |
 | `@sagegames/react` | React web SDK |
 | `@sagegames/react-headless` | Shared provider, launcher and game hooks |
+| `@sagegames/art` | Rich graphics for the web and React Native (optional) |
 | `@sagegames/core` | API client and game runtime |
 | `@sagegames/engine` | Deterministic engine and server-side replay |
 | `@sagegames/game-*` | The 57 games' rules |

@@ -1,13 +1,15 @@
 import React from 'react';
 import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { QuizState } from '@sagegames/game-quiz-master';
-import { alpha, findEvent, gameAccent, GameViewProps, quizEvents, useGameEvents, useQuiz, useSage } from '@sagegames/react-headless';
+import { alpha, findEvent, gameAccent, GameViewProps, quizEvents, useGameEvents, useQuiz, useSage, useSkin } from '@sagegames/react-headless';
 import { Chip, FadeSlide, FloatUp, Icon, ProgressBar, Pulse, Shake, Surface, typeStyle, usePressScale } from '../ui/primitives';
+import { Backing, bare } from '../skin';
 
 function Option({ letter, text, onPress, index, accent, testID, half }: { letter: string; text: string; onPress: () => void; index: number; accent: string; testID: string; half?: boolean }) {
   const { theme } = useSage();
   const press = usePressScale(0.97);
   const c = theme.colors;
+  const skin = useSkin('game_quiz_001');
   return (
     <FadeSlide from="right" delay={60 * index} style={half ? { width: '48.5%' } : undefined}>
       <Animated.View style={[press.style, half ? { flex: 1 } : null]}>
@@ -27,12 +29,14 @@ function Option({ letter, text, onPress, index, accent, testID, half }: { letter
             alignItems: 'center',
             gap: 12,
             flex: half ? 1 : undefined,
+            ...(skin ? bare : null),
           })}
         >
-          <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: alpha(accent, 0.2), alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={[typeStyle(theme, theme.typography.caption), { color: accent, fontSize: 14 }]}>{letter}</Text>
+          {skin ? <Backing skin={skin} name="answer" /> : null}
+          <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: skin?.color('badge') ?? alpha(accent, 0.2), alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={[typeStyle(theme, theme.typography.caption), { color: skin?.color('badgePrint') ?? accent, fontSize: 14 }]}>{letter}</Text>
           </View>
-          <Text style={[typeStyle(theme, theme.typography.body), { color: c.text, fontSize: 16, flex: 1, fontWeight: '600' }]}>{text}</Text>
+          <Text style={[typeStyle(theme, theme.typography.body), { color: skin?.color('print') ?? c.text, fontSize: 16, flex: 1, fontWeight: '600' }]}>{text}</Text>
         </Pressable>
       </Animated.View>
     </FadeSlide>
@@ -43,7 +47,8 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
   const quiz = useQuiz(state, elapsedMs, dispatch);
   const { events, seq } = useGameEvents(state, quizEvents);
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_quiz_001');
+  const skin = useSkin('game_quiz_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_quiz_001');
   const lowTime = quiz.remainingMs < 5000 && !!quiz.current;
   const correct = findEvent(events, 'correct');
   const wrong = findEvent(events, 'wrong') ?? findEvent(events, 'timeout');
@@ -103,8 +108,9 @@ export function QuizView({ state, dispatch, elapsedMs, theme, labels, paused }: 
       {quiz.current && !paused && (
         <FadeSlide trigger={state.index} from="right" distance={24}>
           <View style={{ gap: theme.spacing.md }}>
-            <Surface elevation="sm" gradient={[alpha(accent, 0.22) as string, c.surface]} style={{ borderWidth: 1, borderColor: alpha(accent, 0.35) }}>
-              <Text style={[typeStyle(theme, theme.typography.title), { color: c.text, fontSize: 21 }]}>{quiz.current.question}</Text>
+            <Surface elevation="sm" tone="alt" gradient={skin ? undefined : [alpha(accent, 0.22) as string, c.surface]} style={skin ? { ...bare, padding: 26, shadowOpacity: 0, elevation: 0 } : { borderWidth: 1, borderColor: alpha(accent, 0.35) }}>
+              {skin ? <Backing skin={skin} name="screen" /> : null}
+              <Text style={[typeStyle(theme, theme.typography.title), { color: skin?.color('print') ?? c.text, fontSize: 21 }]}>{quiz.current.question}</Text>
             </Surface>
             <View style={twoColumns ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: theme.spacing.sm } : { gap: theme.spacing.sm }}>
               {quiz.current.options.map((option, i) => (

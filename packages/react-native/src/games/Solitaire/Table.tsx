@@ -4,11 +4,11 @@
  * it up with the cards above it, then tap where it goes. Cards that arrive slide in, through the
  * motion primitives, so they stop with the animations switch and reduced motion.
  */
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useContext } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { alpha, PatiencePick, PatiencePile, PatienceTable, SageTheme } from '@sagegames/react-headless';
 import { FadeSlide, font } from '../../ui/primitives';
-import { CARD_ASPECT, PlayingCard } from '../Cards';
+import { CARD_ASPECT, PlayingCard, CardSkin } from '../Cards';
 
 export interface PatienceMoving {
   from: number;
@@ -35,6 +35,7 @@ export interface PatienceTableProps {
 
 export function PatienceTableView({ table, pick, theme, accent, width, maxHeight, disabled, moving, hint, testID, onLayout, children }: PatienceTableProps) {
   const c = theme.colors;
+  const skin = useContext(CardSkin);
   const n = table.columns;
   const gap = Math.max(3, Math.round(width * 0.012));
   const cardW = Math.max(22, Math.floor((width - gap * (n - 1)) / n));
@@ -119,14 +120,15 @@ export function PatienceTableView({ table, pick, theme, accent, width, maxHeight
           width: w,
           height: h,
           borderRadius: Math.max(4, Math.round(cardW * 0.09)),
-          borderWidth: 1.5,
+          borderWidth: skin ? 0 : 1.5,
           borderStyle: 'dashed',
           borderColor: target || hinted ? accent : alpha(c.text, 0.25),
-          backgroundColor: target ? alpha(accent, 0.16) : alpha(c.text, 0.04),
+          backgroundColor: skin ? 'transparent' : target ? alpha(accent, 0.16) : alpha(c.text, 0.04),
           alignItems: 'center',
           paddingTop: Math.round(cardH * 0.3),
         }}
       >
+        {skin?.behind('slot', cardW, cardH, { on: target || hinted })}
         <Text style={{ ...font(theme, 'bold'), color: alpha(c.text, 0.35), fontSize: Math.round(cardW * 0.42) }}>{pile.cards.length ? '' : pile.mark ?? ''}</Text>
       </Pressable>
     );

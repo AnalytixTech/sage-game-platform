@@ -17,13 +17,17 @@ import {
   wordGridStatus,
   wordGridText,
   WordGridText,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const WORD_GRID_ID = 'game_word_grid_001';
 const BOARD_MAX = 600;
 const N = WORD_GRID_SIZE;
+/** The premium squares of each kind, for a skin's board. */
+const PREMIUMS = Object.fromEntries((['W3', 'W2', 'L3', 'L2'] as const).map((kind) => [kind.toLowerCase(), WORD_GRID_PREMIUMS.flatMap((p, i) => (p === kind ? [i] : [])).join(' ')]));
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 
 /** The next square from `cell` going across or down, skipping filled squares; the same square at the edge. */
@@ -51,6 +55,7 @@ function Tile({ letter, value, size, theme, accent, state, label, onClick, disab
   testId?: string;
 }) {
   const c = theme.colors;
+  const skin = useSkin(WORD_GRID_ID);
   const ring = state === 'selected' ? accent : state === 'swap' ? c.danger : state === 'pending' ? accent : c.border;
   const style: CSSProperties = {
     width: size,
@@ -70,11 +75,13 @@ function Tile({ letter, value, size, theme, accent, state, label, onClick, disab
     transform: state === 'selected' ? `translateY(-${Math.round(size * 0.12)}px)` : undefined,
     transition: 'transform 120ms ease',
     ...font(theme, 'bold'),
+    ...(skin ? { ...bare, color: skin.color('print') } : null),
   };
   const body = (
     <>
+      {skin?.behind('tile', size, size, { edge: state === 'selected' ? 'chosen' : state === 'swap' ? 'swap' : '' })}
       {letter === WORD_GRID_WILD ? '' : letter.toUpperCase()}
-      {value !== null && value > 0 ? <span style={{ position: 'absolute', right: size * 0.08, bottom: size * 0.04, fontSize: size * 0.24, color: c.textMuted }}>{value}</span> : null}
+      {value !== null && value > 0 ? <span style={{ position: 'absolute', right: size * 0.08, bottom: size * 0.04, fontSize: size * 0.24, color: skin ? skin.color('print') : c.textMuted }}>{value}</span> : null}
     </>
   );
   if (!onClick) return <div role="img" aria-label={label} data-testid={testId} style={style}>{body}</div>;
@@ -99,7 +106,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   const state = pb.state;
   const text = wordGridText(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, WORD_GRID_ID);
+  const skin = useSkin(WORD_GRID_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, WORD_GRID_ID);
   const off = !!paused || !!ended || state.over || pb.busy;
   const rack = state.racks[0];
   const rackKey = `${real.plies}|${real.racks[0].join('')}`;
@@ -125,7 +133,7 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
 
   const { events, seq } = useGameEvents(real, wordGridEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
-  const side = room.width ? Math.max(0, Math.min(room.width, Math.max(BOARD_MIN, room.height))) : 0;
+  const side = room.width ? Math.max(0, Math.min(room.width, Math.max(BOARD_MIN, room.height)) - (skin ? 16 : 0)) : 0;
   const cellSize = side / N;
 
   const pendingAt = new Map(pending.map((p) => [p.cell, p]));
@@ -287,7 +295,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   );
 
   const rackEl = (
-    <div role="group" aria-label={text.rackLabel} data-testid="word-grid-rack" style={row(6, { justifyContent: wide ? 'flex-start' : 'center', flexWrap: 'wrap', minHeight: tileSize + 8, paddingTop: 6 })}>
+    <div role="group" aria-label={text.rackLabel} data-testid="word-grid-rack" style={row(6, { justifyContent: wide ? 'flex-start' : 'center', flexWrap: 'wrap', minHeight: tileSize + 8, paddingTop: 6, ...(skin ? { position: 'relative', isolation: 'isolate', paddingBottom: 6 } : null) })}>
+      {skin ? <div aria-hidden style={{ position: 'absolute', zIndex: -1, bottom: -4, left: wide ? 0 : `calc(50% - ${tileSize * 3.8}px)` }}>{skin.draw('rack', tileSize * 7.6, 18)}</div> : null}
       {order
         .filter((i) => i < rack.length && !used.has(i))
         .map((i) => {
@@ -335,12 +344,13 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   );
 
   const board = side ? (
-    <div ref={room.board} style={{ position: 'relative', width: side, height: side, flex: 'none' }}>
+    <div ref={room.board} style={{ position: 'relative', width: side, height: side, flex: 'none', ...(skin ? { isolation: 'isolate', margin: 8 } : null) }}>
+      {skin?.behind('board', side, side, { n: N, ...PREMIUMS })}
       <div
         role="group"
         aria-label="Word Grid"
         data-testid="word-grid"
-        style={{ display: 'grid', gridTemplateColumns: `repeat(${N}, 1fr)`, gap: 1, width: side, height: side, background: c.border, borderRadius: theme.radii.md, overflow: 'hidden', border: `1px solid ${c.border}` }}
+        style={{ display: 'grid', gridTemplateColumns: `repeat(${N}, 1fr)`, gap: 1, width: side, height: side, ...(skin ? null : { background: c.border, borderRadius: theme.radii.md, overflow: 'hidden', border: `1px solid ${c.border}` }) }}
       >
         {state.board.map((ch, cell) => {
           const p = pendingAt.get(cell);
@@ -362,10 +372,11 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
                 position: 'relative',
                 padding: 0,
                 border: 'none',
-                outline: isCursor ? `2px solid ${c.focus}` : p ? `2px solid ${accent}` : 'none',
+                outline: isCursor ? `2px solid ${c.focus}` : p && !skin ? `2px solid ${accent}` : 'none',
                 outlineOffset: -2,
-                background: bg,
-                color: letter ? c.text : c.textMuted,
+                background: skin ? 'none' : bg,
+                isolation: 'isolate',
+                color: skin ? skin.color(letter ? 'print' : 'squarePrint') : letter ? c.text : c.textMuted,
                 fontSize: letter ? cellSize * 0.55 : cellSize * 0.3,
                 lineHeight: 1,
                 cursor: off ? 'default' : 'pointer',
@@ -375,8 +386,9 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
                 ...font(theme, letter ? 'bold' : 'medium'),
               }}
             >
+              {skin && letter ? skin.behind('tile', cellSize - 1, cellSize - 1, { edge: p ? 'chosen' : lastBy ?? '' }) : null}
               {letter ? letter.toUpperCase() : cell === WORD_GRID_CENTRE ? '★' : premium ? text[`${premium}short` as const] : ''}
-              {letter && !wild ? <span style={{ position: 'absolute', right: 1, bottom: 0, fontSize: cellSize * 0.24, color: c.textMuted }}>{wordGridValue(letter)}</span> : null}
+              {letter && !wild ? <span style={{ position: 'absolute', right: 1, bottom: 0, fontSize: cellSize * 0.24, color: skin ? skin.color('print') : c.textMuted }}>{wordGridValue(letter)}</span> : null}
               {isCursor && !letter ? <span aria-hidden style={{ position: 'absolute', fontSize: cellSize * 0.4, color: c.focus }}>{across ? '›' : '⌄'}</span> : null}
             </button>
           );

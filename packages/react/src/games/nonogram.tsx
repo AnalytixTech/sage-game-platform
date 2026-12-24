@@ -19,9 +19,12 @@ import {
   nonogramWords,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 620;
 const SIDE = 240;
@@ -32,7 +35,8 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
   const t = nonogramWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, NONOGRAM_GAME_ID);
+  const skin = useSkin(NONOGRAM_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, NONOGRAM_GAME_ID);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const { events, seq } = useGameEvents(state, nonogramEvents, 'move');
   const [tool, setTool] = useState<Tool>(FILL);
@@ -155,14 +159,15 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
   const clueStyle = (done: boolean, lit: boolean): React.CSSProperties => ({
     fontSize: Math.max(9, Math.round(cellPx * 0.46)),
     lineHeight: 1.1,
-    color: done ? alpha(c.textMuted, 0.6) : lit ? accent : c.text,
+    color: skin ? alpha(skin.color(lit && !done ? 'thread' : 'clue'), done ? 0.45 : 1) : done ? alpha(c.textMuted, 0.6) : lit ? accent : c.text,
     fontVariantNumeric: 'tabular-nums',
     ...font(theme, 'bold'),
   });
 
   const board = cellPx ? (
     <Shake trigger={mistake ? seq : null}>
-      <div ref={room.board} style={{ position: 'relative', flex: 'none', padding: 4, borderRadius: theme.radii.md, background: c.surface, boxShadow: shadowCss(theme, 'md') }}>
+      <div ref={room.board} style={{ position: 'relative', flex: 'none', padding: 4, borderRadius: theme.radii.md, background: c.surface, boxShadow: shadowCss(theme, 'md'), ...(skin ? bare : null) }}>
+        {skin?.behind('board', rowClueW + cellPx * state.cols + 8, colClueH + cellPx * state.rows + 8, { cols: state.cols, rows: state.rows, left: rowClueW + 4, top: colClueH + 4, size: cellPx })}
         <div
           ref={gridRef}
           role="grid"
@@ -220,6 +225,7 @@ export function NonogramView({ state, dispatch, theme, labels, paused, ended }: 
                     theme={theme}
                     ink={ink}
                     accent={accent}
+                    skin={skin}
                     cellPx={cellPx}
                     mark={preview.get(i) ?? state.marks[i]}
                     previewing={preview.has(i)}
@@ -275,6 +281,7 @@ const NonoCell = React.memo(function NonoCell({
   theme,
   ink,
   accent,
+  skin,
   cellPx,
   mark,
   previewing,
@@ -293,6 +300,7 @@ const NonoCell = React.memo(function NonoCell({
   theme: SageTheme;
   ink: string;
   accent: string;
+  skin: Skin | null;
   cellPx: number;
   mark: NonogramMark;
   previewing: boolean;
@@ -323,19 +331,21 @@ const NonoCell = React.memo(function NonoCell({
           width: cellPx,
           height: cellPx,
           boxSizing: 'border-box',
-          background: base,
-          borderTop: `0.5px solid ${line}`,
-          borderLeft: `0.5px solid ${line}`,
-          borderRight: edgeRight ? `2px solid ${guide}` : `0.5px solid ${line}`,
-          borderBottom: edgeBottom ? `2px solid ${guide}` : `0.5px solid ${line}`,
-          boxShadow: cursor ? `inset 0 0 0 2px ${c.focus}` : undefined,
+          background: skin ? (lit ? alpha(skin.color('thread'), 0.08) : undefined) : base,
+          borderTop: skin ? 'none' : `0.5px solid ${line}`,
+          borderLeft: skin ? 'none' : `0.5px solid ${line}`,
+          borderRight: skin ? 'none' : edgeRight ? `2px solid ${guide}` : `0.5px solid ${line}`,
+          borderBottom: skin ? 'none' : edgeBottom ? `2px solid ${guide}` : `0.5px solid ${line}`,
+          boxShadow: cursor ? `inset 0 0 0 2px ${skin?.color('clue') ?? c.focus}` : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
         }}
       >
-        {paused ? null : mark === FILL ? (
+        {paused ? null : mark === FILL && skin ? (
+          <span style={{ opacity: previewing ? 0.55 : 1 }}>{skin.draw('stitch', cellPx, cellPx, { wrong })}</span>
+        ) : mark === FILL ? (
           <span
             style={{
               position: 'absolute',
@@ -347,7 +357,7 @@ const NonoCell = React.memo(function NonoCell({
             }}
           />
         ) : mark === CROSS ? (
-          <span style={{ width: Math.max(3, Math.round(cellPx * 0.2)), height: Math.max(3, Math.round(cellPx * 0.2)), borderRadius: '50%', background: wrong ? c.danger : alpha(c.text, previewing ? 0.25 : 0.45) }} />
+          <span style={{ width: Math.max(3, Math.round(cellPx * 0.2)), height: Math.max(3, Math.round(cellPx * 0.2)), borderRadius: '50%', background: wrong ? c.danger : alpha(skin?.color('clue') ?? c.text, previewing ? 0.25 : 0.45) }} />
         ) : null}
         {flashOrder !== null && (
           <span

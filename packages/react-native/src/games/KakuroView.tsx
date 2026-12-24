@@ -20,8 +20,11 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { Backing, bare } from '../skin';
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -45,7 +48,8 @@ function Flash({ trigger, delay, color }: { trigger: number | null; delay: numbe
 export function KakuroView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<KakuroState>) {
   const t = kakuroWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, KAKURO_GAME_ID);
+  const skin = useSkin(KAKURO_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, KAKURO_GAME_ID);
   const room = useBoardFit(520, theme.spacing.lg, { sidePanel: true });
   const { events, seq } = useGameEvents(state, kakuroEvents, 'move');
   const [selected, setSelected] = useState(() => kakuroFirstCell(state));
@@ -70,13 +74,16 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
   const solved = findEvent(events, 'solved');
 
   const wide = room.wide;
-  const cellSize = Math.max(22, Math.floor(Math.min((room.width - 6) / state.cols, (room.height - 6) / state.rows)));
+  const frame = skin ? 9 : 3;
+  const cellSize = Math.max(22, Math.floor(Math.min((room.width - frame * 2) / state.cols, (room.height - frame * 2) / state.rows)));
   const clues = kakuroClues(state);
+  const squares = clues.map((_, i) => i);
+  const drawing = { n: state.cols, pad: frame, walls: squares.filter((i) => !state.white[i]).join(' '), clues: squares.filter((i) => clues[i].across > 0 || clues[i].down > 0).join(' ') };
   const inRun = new Set<number>();
   for (const k of [state.acrossRun[cell], state.downRun[cell]]) if (k >= 0) state.runs[k].cells.forEach((i) => inRun.add(i));
   const fits = state.showCombos ? new Set(kakuroCandidates(state, cell)) : null;
   const dark = mix(c.text, accent, 0.28);
-  const controlsWidth = wide ? SIDE_PANEL : cellSize * state.cols + 6;
+  const controlsWidth = wide ? SIDE_PANEL : cellSize * state.cols + frame * 2;
   const padColumns = wide ? 3 : 5;
   const padButton = Math.floor((controlsWidth - (padColumns - 1) * 8) / padColumns);
 
@@ -124,7 +131,8 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
     ) : null;
 
   const board = (
-    <View onLayout={room.onBoardLayout} style={[{ padding: 3, borderRadius: theme.radii.md, backgroundColor: dark }, shadowStyle(theme, 'md')]}>
+    <View onLayout={room.onBoardLayout} style={[{ padding: frame, borderRadius: theme.radii.md, backgroundColor: dark }, skin ? bare : shadowStyle(theme, 'md')]}>
+      {skin?.behind('board', cellSize * state.cols + frame * 2, cellSize * state.rows + frame * 2, drawing)}
       <View testID="kakuro" accessibilityLabel={fmt(labels, t.board, { rows: state.rows, cols: state.cols })} style={{ width: cellSize * state.cols, flexDirection: 'row', flexWrap: 'wrap' }}>
         {Array.from({ length: state.rows * state.cols }, (_, i) => (
           <KakuroCell
@@ -133,6 +141,7 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
             theme={theme}
             accent={accent}
             dark={dark}
+            skin={skin}
             cellSize={cellSize}
             white={state.white[i]}
             across={clues[i].across}
@@ -180,10 +189,11 @@ export function KakuroView({ state, dispatch, theme, labels, paused, ended }: Ga
                 opacity: fits && !fit ? 0.4 : 1,
                 transform: [{ scale: pressed ? 0.94 : 1 }],
               },
-              pressed ? null : shadowStyle(theme, 'sm'),
+              skin ? { ...bare, borderColor: skin.color('chosen'), borderWidth: fit ? 2 : 0 } : pressed ? null : shadowStyle(theme, 'sm'),
             ]}
           >
-            <Text style={[{ fontSize: 22, color: notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
+            {skin ? <Backing skin={skin} name="pad" /> : null}
+            <Text style={[{ fontSize: 22, color: skin ? alpha(skin.color('printed'), notesMode ? 0.6 : 1) : notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
           </Pressable>
         );
       })}
@@ -238,6 +248,7 @@ const KakuroCell = React.memo(function KakuroCell({
   theme,
   accent,
   dark,
+  skin,
   cellSize,
   white,
   across,
@@ -259,6 +270,7 @@ const KakuroCell = React.memo(function KakuroCell({
   theme: SageTheme;
   accent: string;
   dark: string;
+  skin: Skin | null;
   cellSize: number;
   white: boolean;
   across: number;
@@ -281,7 +293,7 @@ const KakuroCell = React.memo(function KakuroCell({
   const clueFont = Math.max(8, Math.round(cellSize * 0.27));
   if (!white) {
     return (
-      <View testID={`kakuro-cell-${index}`} accessibilityLabel={name} style={{ width: cellSize, height: cellSize, backgroundColor: dark, borderWidth: 0.5, borderColor: line, overflow: 'hidden' }}>
+      <View testID={`kakuro-cell-${index}`} accessibilityLabel={name} style={{ width: cellSize, height: cellSize, backgroundColor: skin ? 'transparent' : dark, borderWidth: skin ? 0 : 0.5, borderColor: line, overflow: 'hidden' }}>
         {across > 0 || down > 0 ? (
           <>
             <View
@@ -291,18 +303,18 @@ const KakuroCell = React.memo(function KakuroCell({
                 top: cellSize / 2,
                 width: cellSize * 1.414,
                 height: 1,
-                backgroundColor: alpha('#ffffff', 0.45),
+                backgroundColor: skin ? 'transparent' : alpha('#ffffff', 0.45),
                 transform: [{ rotate: '45deg' }],
               }}
             />
-            {across > 0 && <Text style={[{ position: 'absolute', top: '6%', right: '10%', fontSize: clueFont, color: '#ffffff' }, font(theme, 'bold')]}>{across}</Text>}
-            {down > 0 && <Text style={[{ position: 'absolute', bottom: '6%', left: '10%', fontSize: clueFont, color: '#ffffff' }, font(theme, 'bold')]}>{down}</Text>}
+            {across > 0 && <Text style={[{ position: 'absolute', top: '6%', right: '10%', fontSize: clueFont, color: skin?.color('clue') ?? '#ffffff' }, font(theme, 'bold')]}>{across}</Text>}
+            {down > 0 && <Text style={[{ position: 'absolute', bottom: '6%', left: '10%', fontSize: clueFont, color: skin?.color('clue') ?? '#ffffff' }, font(theme, 'bold')]}>{down}</Text>}
           </>
         ) : null}
       </View>
     );
   }
-  const bg = wrong ? c.cellConflict : selected ? mix(c.surface, accent, 0.36) : inRun ? mix(c.surface, accent, 0.12) : c.surface;
+  const bg = skin ? alpha(skin.color(wrong ? 'mistake' : 'chosen'), wrong || selected ? 0.34 : inRun ? 0.15 : 0) : wrong ? c.cellConflict : selected ? mix(c.surface, accent, 0.36) : inRun ? mix(c.surface, accent, 0.12) : c.surface;
   return (
     <Shake trigger={shake}>
       <Pressable
@@ -311,18 +323,18 @@ const KakuroCell = React.memo(function KakuroCell({
         accessibilityLabel={name}
         accessibilityState={{ selected }}
         onPress={() => onSelect(index)}
-        style={{ width: cellSize, height: cellSize, backgroundColor: bg, borderWidth: 0.5, borderColor: line, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: cellSize, height: cellSize, backgroundColor: bg, borderWidth: skin ? 0 : 0.5, borderColor: line, borderRadius: skin ? 4 : 0, alignItems: 'center', justifyContent: 'center' }}
       >
         <Flash trigger={sweep} delay={sweepDelay} color={alpha(c.success, 0.5)} />
-        {selected && <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 2, borderColor: c.focus, borderRadius: 3 }} />}
+        {selected && <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 2, borderColor: skin?.color('chosen') ?? c.focus, borderRadius: 3 }} />}
         {paused ? null : value ? (
           <Pop trigger={pop} peak={1.25}>
-            <Text style={[{ fontSize: Math.max(12, Math.round(cellSize * 0.55)), color: wrong ? c.danger : c.text, fontVariant: ['tabular-nums'] }, font(theme, 'bold')]}>{value}</Text>
+            <Text style={[{ fontSize: Math.max(12, Math.round(cellSize * 0.55)), color: skin ? skin.color(wrong ? 'mistake' : 'printed') : wrong ? c.danger : c.text, fontVariant: ['tabular-nums'] }, font(theme, 'bold')]}>{value}</Text>
           </Pop>
         ) : notesKey ? (
           <View style={{ width: cellSize * 0.88, flexDirection: 'row', flexWrap: 'wrap' }}>
             {DIGITS.map((d) => (
-              <Text key={d} style={{ width: (cellSize * 0.88) / 3, textAlign: 'center', fontSize: Math.max(7, Math.round(cellSize * 0.24)), color: c.textMuted }}>
+              <Text key={d} style={{ width: (cellSize * 0.88) / 3, textAlign: 'center', fontSize: Math.max(7, Math.round(cellSize * 0.24)), color: skin ? alpha(skin.color('printed'), 0.75) : c.textMuted }}>
                 {notesKey.includes(String(d)) ? d : ' '}
               </Text>
             ))}

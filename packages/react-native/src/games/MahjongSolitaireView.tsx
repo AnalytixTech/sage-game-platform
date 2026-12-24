@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { MAHJONG_MAX_SHUFFLES, mahjongCanShuffle, mahjongFreeSlots, MahjongSolitaireState } from '@sagegames/game-mahjong-solitaire';
+import { MAHJONG_MAX_SHUFFLES, mahjongCanShuffle, mahjongFreeSlots, MahjongSolitaireState, mahjongFace } from '@sagegames/game-mahjong-solitaire';
 import {
   alpha,
   fmt,
@@ -18,6 +18,7 @@ import {
   mahjongTileWidth,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, font, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -53,6 +54,7 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
   const words = mahjongSolitaireWords(labels);
   const { events, seq } = useGameEvents(real, mahjongSolitaireEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
+  const skin = useSkin(MAHJONG_ID);
   const accent = gameAccent(theme, MAHJONG_ID);
   const c = theme.colors;
   const [selected, setSelected] = useState<number | null>(null);
@@ -124,7 +126,7 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
           return (
             <View key={i} style={{ position: 'absolute', left: box.left, top: box.top, width: tileWidth + layout.depth, height: layout.tileHeight + layout.depth }}>
               <Shake trigger={rejected?.slot === i ? rejected.key : null}>
-                <View style={{ position: 'absolute', left: layout.depth, top: layout.depth, width: tileWidth, height: layout.tileHeight, borderRadius: Math.max(3, tileWidth * 0.12), backgroundColor: SIDE }} />
+                {skin ? null : <View style={{ position: 'absolute', left: layout.depth, top: layout.depth, width: tileWidth, height: layout.tileHeight, borderRadius: Math.max(3, tileWidth * 0.12), backgroundColor: SIDE }} />}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={name}
@@ -136,15 +138,15 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
                     width: tileWidth,
                     height: layout.tileHeight,
                     borderRadius: Math.max(3, tileWidth * 0.12),
-                    borderWidth: isSelected || isHint ? 2 : 1,
+                    borderWidth: skin ? 0 : isSelected || isHint ? 2 : 1,
                     borderColor: isSelected ? accent : isHint ? c.warning : alpha('#000000', 0.25),
-                    backgroundColor: isSelected ? alpha(accent, 0.22) : FACE,
-                    opacity: doomed ? 0.25 : isFree || off ? 1 : 0.62,
-                    overflow: 'hidden',
-                    transform: isSelected ? [{ translateY: -2 }] : undefined,
+                    backgroundColor: skin ? 'transparent' : isSelected ? alpha(accent, 0.22) : FACE,
+                    opacity: doomed ? 0.25 : skin || isFree || off ? 1 : 0.62,
+                    overflow: skin ? 'visible' : 'hidden',
+                    transform: isSelected ? [{ translateY: skin ? -5 : -2 }] : undefined,
                   }}
                 >
-                  <TileFace face={face} width={tileWidth - 2} height={layout.tileHeight - 2} />
+                  {skin ? skin.draw('tile', tileWidth, layout.tileHeight, { kind: mahjongFace(face).suit, rank: mahjongFace(face).rank, depth: layout.depth, blocked: !isFree && !off, ring: isSelected || isHint }) : <TileFace face={face} width={tileWidth - 2} height={layout.tileHeight - 2} />}
                 </Pressable>
               </Shake>
             </View>

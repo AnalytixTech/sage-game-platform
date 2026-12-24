@@ -24,6 +24,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -31,6 +32,8 @@ const BOARD_MAX = 560;
 
 /** A shot mark drawn with views: a dot for a miss, a red burst for a hit, a white cross on a sunk ship. */
 function MarkGlyph({ mark, size, theme }: { mark: FleetMark; size: number; theme: SageTheme }) {
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
+  if (skin) return mark === 0 ? null : skin.draw(mark === 1 ? 'miss' : 'hit', size * 0.9, size * 0.9, { sunk: mark === 3 });
   const c = theme.colors;
   if (mark === 1) {
     const d = Math.max(4, size * 0.24);
@@ -79,8 +82,9 @@ interface CellProps {
 const SeaCell = memo(function SeaCell({ cell, size, theme, sea, label, mark, hull, ghost, aimed, recent, open, shipColor, onTap }: CellProps) {
   const c = theme.colors;
   const pad = Math.max(1, Math.round(size * 0.06));
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
   const bg =
-    hull === 2 ? mix(shipColor, '#1b1f27', 0.55) : hull === 1 ? shipColor : ghost === 1 ? alpha(c.success, 0.55) : ghost === 2 ? alpha(c.danger, 0.45) : mark === 0 ? sea : mix(sea, '#ffffff', 0.12);
+    skin && !ghost ? 'transparent' : hull === 2 ? mix(shipColor, '#1b1f27', 0.55) : hull === 1 ? shipColor : ghost === 1 ? alpha(c.success, 0.55) : ghost === 2 ? alpha(c.danger, 0.45) : mark === 0 ? sea : mix(sea, '#ffffff', 0.12);
   return (
     <Pressable
       testID={`fleet-cell-${cell}`}
@@ -103,7 +107,9 @@ const SeaCell = memo(function SeaCell({ cell, size, theme, sea, label, mark, hul
         }}
       >
         <Pop trigger={mark || null}>
-          {aimed && mark === 0 ? (
+          {aimed && mark === 0 && skin ? (
+            skin.draw('aim', size * 0.7)
+          ) : aimed && mark === 0 ? (
             <View style={{ width: size * 0.5, height: size * 0.5, borderRadius: size, borderWidth: 2, borderColor: c.warning }} />
           ) : (
             <MarkGlyph mark={mark} size={size} theme={theme} />
@@ -135,14 +141,27 @@ function Sea({ testID, name, width, theme, labels, accent, marks, ships, own, gh
   const cell = Math.max(8, Math.floor((width - 4) / FLEET_SIZE));
   const sea = mix(accent, '#0e3a5c', 0.78);
   const shipAt = useMemo(() => fleetHuntShipAt(ships), [ships]);
+  const skin = useSkin(FLEET_HUNT_GAME_ID);
   const ghostSet = useMemo(() => new Set(ghost?.cells ?? []), [ghost]);
   const shipColor = mix(accent, '#c9ced6', 0.55);
   return (
     <View
       testID={testID}
       accessibilityLabel={fmt(labels, fleetHuntWords(labels).a11ySea, { name })}
-      style={{ width: cell * FLEET_SIZE + 4, padding: 2, borderRadius: theme.radii.md, backgroundColor: mix(sea, '#000000', 0.25), flexDirection: 'row', flexWrap: 'wrap' }}
+      style={{ width: cell * FLEET_SIZE + 4, padding: 2, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : mix(sea, '#000000', 0.25), flexDirection: 'row', flexWrap: 'wrap' }}
     >
+      {skin?.behind('board', cell * FLEET_SIZE + 4)}
+      {skin
+        ? ships.map((at, i) => {
+            if (!at.length) return null;
+            const down = at.length > 1 && at[1] - at[0] === FLEET_SIZE;
+            return (
+              <View key={`s${i}`} pointerEvents="none" style={{ position: 'absolute', left: 2 + (at[0] % FLEET_SIZE) * cell, top: 2 + Math.floor(at[0] / FLEET_SIZE) * cell }}>
+                {skin.draw('ship', down ? cell : cell * at.length, down ? cell * at.length : cell, { down, sunk: at.every((q) => marks[q] === 3) })}
+              </View>
+            );
+          })
+        : null}
       {Array.from({ length: FLEET_CELLS }, (_, p) => {
         const ship = shipAt[p];
         const hull: 0 | 1 | 2 = ship < 0 ? 0 : ships[ship].every((q) => marks[q] === 3) ? 2 : 1;

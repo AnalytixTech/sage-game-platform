@@ -14,6 +14,7 @@ import {
   useDraughts,
   draughtsFrames,
   useGameEvents,
+  useGraphics,
   usePlayback,
   defaultLabels,
   fmt,
@@ -106,6 +107,9 @@ const Square = memo(function Square({ labels = defaultLabels, sq, name, piece, s
 
 export function DraughtsView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<DraughtsState>) {
   const motion = useMotion();
+  const graphics = useGraphics(DRAUGHTS_ID);
+  const RichBoard = graphics?.art.Board;
+
   // Your move and the computer's reply, played back square by square.
   const pb = usePlayback(real, draughtsFrames, motion.reduced);
   const state = pb.state;
@@ -191,7 +195,12 @@ export function DraughtsView({ state: real, dispatch, theme, labels, paused, end
     </Pop>
   ) : null;
 
-  const boardEl = (
+  const boardEl = graphics && RichBoard ? (
+    <View onLayout={room.onBoardLayout}>
+      <RichBoard state={state} model={board} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={room.height} wide={room.wide} disabled={disabled} />
+      <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.pieces}` : ''} color={c.success} style={{ top: '8%', right: '10%' }} />
+    </View>
+  ) : (
     <View
       testID="draughts-board"
       onLayout={room.onBoardLayout}

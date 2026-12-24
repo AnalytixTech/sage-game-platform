@@ -1,11 +1,11 @@
 // Every game from start to finish, as a player meets it: open, a few moves, then its results and
 // leaderboard (needs `pnpm run playground`). The React Native SDK runs with only what phones have.
-//   node tools/playground/games.mjs [sdk=web]
+//   node tools/playground/games.mjs [options]     options: sdk=web, gfx=rich, or 'sdk=web&gfx=rich'
 import { chromium } from 'playwright';
 import { leftOver, likeAPhone } from './hermes.mjs';
 
 const EXTRA = process.argv[2] ? `&${process.argv[2]}` : '';
-const PHONE = process.argv[2] !== 'sdk=web';
+const PHONE = !process.argv[2]?.includes('sdk=web');
 const AT_ONCE = 5;
 const url = (query) => `http://localhost:5199/?${query}${EXTRA}`;
 const failures = [];

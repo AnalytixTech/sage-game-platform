@@ -17,9 +17,12 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 640;
 const SIDE = 240;
@@ -55,7 +58,8 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
   const t = mineFieldWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, MINE_FIELD_GAME_ID);
+  const skin = useSkin(MINE_FIELD_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, MINE_FIELD_GAME_ID);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const { events, seq } = useGameEvents(state, mineFieldEvents, 'move');
   const [flagMode, setFlagMode] = useState(false);
@@ -98,7 +102,9 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
 
   const fitByHeight = room.height ? (Math.max(BOARD_MIN, room.height) / state.rows) * state.cols : Infinity;
   const width = room.width ? Math.floor(Math.min(room.width, fitByHeight)) : 0;
-  const cell = width ? Math.floor((width - 6) / state.cols) : 0;
+  const frame = skin ? 7 : 3;
+  const cell = width ? Math.floor((width - frame * 2) / state.cols) : 0;
+  const drawing = { n: state.cols, pad: frame, size: cell, shut: state.open.map((o) => (o ? 0 : 1)).join('') };
   const lost = findEvent(events, 'mistake');
   const solved = findEvent(events, 'solved');
   const wide = room.wide;
@@ -132,8 +138,9 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
     <Shake trigger={lost ? seq : null}>
       <div
         ref={room.board}
-        style={{ position: 'relative', padding: 3, borderRadius: theme.radii.md, background: mix(c.surface, accent, 0.18), boxShadow: shadowCss(theme, 'md'), flex: 'none' }}
+        style={{ position: 'relative', padding: frame, borderRadius: theme.radii.md, background: mix(c.surface, accent, 0.18), boxShadow: shadowCss(theme, 'md'), flex: 'none', ...(skin ? bare : null) }}
       >
+        {skin?.behind('field', cell * state.cols + frame * 2, cell * state.rows + frame * 2, drawing)}
         <div
           ref={gridRef}
           role="grid"
@@ -149,6 +156,7 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
               index={i}
               theme={theme}
               accent={accent}
+              skin={skin}
               size={cell}
               open={state.open[i]}
               flag={state.flag[i]}
@@ -201,6 +209,7 @@ const MineCell = React.memo(function MineCell({
   index,
   theme,
   accent,
+  skin,
   size,
   open,
   flag,
@@ -219,6 +228,7 @@ const MineCell = React.memo(function MineCell({
   index: number;
   theme: SageTheme;
   accent: string;
+  skin: Skin | null;
   size: number;
   open: boolean;
   flag: boolean;
@@ -244,6 +254,7 @@ const MineCell = React.memo(function MineCell({
   const bg = exploded ? c.danger : open ? c.surface : closedBg;
   const gap = Math.max(1, Math.round(size * 0.06));
   const glyph = Math.round(size * 0.62);
+  const print = skin ? skin.color(['', 'one', 'two', 'three', 'four'][count] || 'more') : mineFieldNumberColor(theme, count);
   return (
     <div
       role="gridcell"
@@ -281,21 +292,23 @@ const MineCell = React.memo(function MineCell({
           height: '100%',
           boxSizing: 'border-box',
           borderRadius: Math.max(2, Math.round(size * 0.18)),
-          background: bg,
-          border: open ? `1px solid ${alpha(c.border, 0.7)}` : `1px solid ${alpha(accent, 0.45)}`,
-          boxShadow: cursor ? `inset 0 0 0 2px ${c.focus}` : open ? 'none' : `inset 0 -${Math.max(2, Math.round(size * 0.08))}px 0 ${alpha(c.text, 0.12)}`,
+          background: skin ? undefined : bg,
+          border: skin ? 'none' : open ? `1px solid ${alpha(c.border, 0.7)}` : `1px solid ${alpha(accent, 0.45)}`,
+          boxShadow: cursor ? `inset 0 0 0 2px ${skin ? c.primary : c.focus}` : open || skin ? 'none' : `inset 0 -${Math.max(2, Math.round(size * 0.08))}px 0 ${alpha(c.text, 0.12)}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: Math.round(size * 0.56),
           fontWeight: 800,
-          color: mineFieldNumberColor(theme, count),
+          color: print,
           animation: rippleOrder >= 0 ? `sg-fade ${180}ms ease-out ${Math.min(rippleOrder, 40) * 12}ms both` : undefined,
           transition: 'background-color 140ms',
         }}
       >
         {paused ? null : mine ? (
-          <MineMark size={glyph} color={exploded ? '#ffffff' : c.text} />
+          skin ? skin.draw('mine', size * 0.8, size * 0.8, { hit: exploded }) : <MineMark size={glyph} color={exploded ? '#ffffff' : c.text} />
+        ) : flag && skin ? (
+          skin.draw('flag', size * 0.8, size * 0.8, { wrong: wrongFlag })
         ) : flag ? (
           <span style={{ position: 'relative', display: 'flex' }}>
             <FlagMark size={glyph} color={wrongFlag ? c.textMuted : c.danger} />

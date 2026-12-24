@@ -65,6 +65,7 @@ export function FanoronaView({ state: real, dispatch, theme, labels, paused, end
     <PointBoard
       labels={labels}
       testID="fano"
+      gameId={FANO_ID}
       onLayout={room.onBoardLayout}
       layout={FANO_LAYOUT}
       lines={FANO_LINES}

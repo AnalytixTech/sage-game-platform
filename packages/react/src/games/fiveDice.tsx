@@ -14,6 +14,7 @@ import {
   GameViewProps,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, CountUp, FloatUp, Pop, row, stack, Stat, typeStyle, useMotion } from '../ui';
 import { Die } from './dice';
@@ -44,7 +45,10 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
   const { events, seq } = useGameEvents(state, fiveDiceEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(CARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, FIVE_DICE_ID);
+  const skin = useSkin(FIVE_DICE_ID);
+  const accent = skin ? skin.color('tray') : gameAccent(theme, FIVE_DICE_ID);
+  // The card is paper in the rich design, so its words are printed on it.
+  const ink = skin ? { text: skin.color('print'), textMuted: skin.color('print', 'light') } : { text: c.text, textMuted: c.textMuted };
   const versus = state.cards.length > 1;
   const diceKeys = useDiceKeys(state);
   const lastCpu = state.log[state.log.length - 1]?.by === 1 ? state.log[state.log.length - 1].box : -1;
@@ -73,19 +77,21 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
   const mine = fiveDiceTotal(state.cards[0]);
   const rival = versus ? fiveDiceTotal(state.cards[1]) : FIVE_DICE_TARGETS[state.level];
   const wide = room.wide;
-  const dieSize = Math.max(40, Math.min(60, Math.floor(((room.width || 320) - 4 * 10) / 5) - 8));
+  const dieSize = Math.max(40, Math.min(skin && wide ? 52 : 60, Math.floor(((room.width || 320) - 4 * 10) / 5) - 8));
 
   const dice = (
-    <div style={row(10, { justifyContent: 'center', flexWrap: 'wrap' })}>
+    <div style={row(10, { justifyContent: 'center', flexWrap: skin ? 'nowrap' : 'wrap', ...(skin ? { position: 'relative', isolation: 'isolate', boxSizing: 'border-box', width: dieSize * 5 + 64, height: dieSize + 40, padding: '18px 12px', flex: 'none' } : null) })}>
+      {skin?.behind('tray', dieSize * 5 + 64, dieSize + 40)}
       {state.dice.map((d, i) => (
         <Die
           key={i}
+          skin={skin}
           value={d || null}
           size={dieSize}
           theme={theme}
           rollKey={diceKeys[i]}
           held={state.held[i] && d > 0}
-          accent={state.turn === 0 ? accent : c.textMuted}
+          accent={skin ? skin.color('held') : state.turn === 0 ? accent : c.textMuted}
           onPress={canHold ? () => doHold(i) : undefined}
           disabled={!canHold}
           label={d ? `${fmt(labels, text.die, { n: i + 1, value: d })}${state.held[i] ? `, ${text.held}` : ''}` : fmt(labels, text.die, { n: i + 1, value: '–' })}
@@ -100,7 +106,7 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
     </div>
   );
 
-  const cell: React.CSSProperties = { padding: '5px 8px', borderBottom: `1px solid ${alpha(c.text, 0.1)}`, ...typeStyle(theme, theme.typography.body) };
+  const cell: React.CSSProperties = { padding: '5px 8px', borderBottom: `1px solid ${alpha(ink.text, 0.1)}`, ...typeStyle(theme, theme.typography.body) };
   const num: React.CSSProperties = { ...cell, textAlign: 'center', width: 76, fontVariantNumeric: 'tabular-nums' };
   const total = (card: FiveDiceCard, what: 'upper' | 'bonus' | 'extra' | 'total') =>
     what === 'upper' ? `${fiveDiceUpper(card)}/63` : what === 'bonus' ? fiveDiceUpperBonus(card) : what === 'extra' ? card.extra : fiveDiceTotal(card);
@@ -130,7 +136,7 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
                 borderRadius: theme.radii.sm,
                 border: `1px solid ${alpha(accent, offer > 0 ? 0.9 : 0.35)}`,
                 background: offer > 0 ? alpha(accent, 0.16) : 'transparent',
-                color: offer > 0 ? c.text : c.textMuted,
+                color: offer > 0 ? ink.text : ink.textMuted,
                 cursor: 'pointer',
                 font: 'inherit',
               }}
@@ -138,13 +144,13 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
               {offer}
             </button>
           ) : (
-            <span aria-label={fmt(labels, text.boxOpen, { box: name })} style={{ color: c.textMuted }}>
+            <span aria-label={fmt(labels, text.boxOpen, { box: name })} style={{ color: ink.textMuted }}>
               ·
             </span>
           )}
         </td>
         {versus && (
-          <td style={{ ...num, color: c.textMuted, background: box === lastCpu ? alpha(accent, pb.busy ? 0.3 : 0.12) : undefined, transition: motion.reduced ? undefined : 'background 300ms' }}>
+          <td style={{ ...num, color: ink.textMuted, background: box === lastCpu ? alpha(accent, pb.busy ? 0.3 : 0.12) : undefined, transition: motion.reduced ? undefined : 'background 300ms' }}>
             {state.cards[1].boxes[box] ?? '·'}
           </td>
         )}
@@ -153,16 +159,16 @@ export function FiveDiceView({ state: real, dispatch, theme, labels, paused, end
   };
   const sumRow = (label: string, what: 'upper' | 'bonus' | 'extra' | 'total') => (
     <tr key={what}>
-      <th scope="row" style={{ ...cell, textAlign: 'left', color: c.textMuted, fontWeight: what === 'total' ? 700 : 400 }}>
+      <th scope="row" style={{ ...cell, textAlign: 'left', color: ink.textMuted, fontWeight: what === 'total' ? 700 : 400 }}>
         {label}
       </th>
       <td style={{ ...num, fontWeight: what === 'total' ? 700 : 400 }}>{total(state.cards[0], what)}</td>
-      {versus && <td style={{ ...num, color: c.textMuted, fontWeight: what === 'total' ? 700 : 400 }}>{total(state.cards[1], what)}</td>}
+      {versus && <td style={{ ...num, color: ink.textMuted, fontWeight: what === 'total' ? 700 : 400 }}>{total(state.cards[1], what)}</td>}
     </tr>
   );
   const card = (
-    <div ref={room.board} data-testid="five-dice" role="group" aria-label={text.card} style={{ position: 'relative', width: '100%', maxWidth: CARD_MAX, background: c.surface, borderRadius: theme.radii.md, boxShadow: `0 2px 10px ${alpha('#000000', 0.14)}`, overflow: 'hidden' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', color: c.text }}>
+    <div ref={room.board} data-testid="five-dice" role="group" aria-label={text.card} style={{ position: 'relative', width: '100%', maxWidth: CARD_MAX, background: skin ? `linear-gradient(${skin.color('paper', 'light')}, ${skin.color('paper')})` : c.surface, borderRadius: theme.radii.md, boxShadow: `0 2px 10px ${alpha('#000000', 0.14)}`, overflow: 'hidden' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', color: ink.text }}>
         <thead>
           <tr>
             <th style={{ ...cell, textAlign: 'left' }}>{text.card}</th>

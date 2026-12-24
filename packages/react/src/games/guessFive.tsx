@@ -14,9 +14,11 @@ import {
   guessFiveTileLook,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Confetti, font, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 520;
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -30,7 +32,8 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
   const { events, seq } = useGameEvents(state, guessFiveEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, GUESS_FIVE_GAME_ID);
+  const skin = useSkin(GUESS_FIVE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, GUESS_FIVE_GAME_ID);
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<{ problem: GuessFiveProblem; word: string } | null>(null);
   const [bad, setBad] = useState(0);
@@ -88,7 +91,9 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
 
   const width = Math.min(room.width || 320, BOARD_MAX);
   const gap = 6;
-  const tile = Math.max(36, Math.min(62, Math.floor((width - gap * 4) / 5), room.height ? Math.floor((room.height - 190) / 6.6) : 62));
+  const frame = skin ? 14 : 0;
+  const inkOf = (mark?: GuessFiveMark) => skin?.color(mark === 'elsewhere' ? 'nearPrint' : mark === 'absent' ? 'wrongPrint' : 'print');
+  const tile = Math.max(36, Math.min(62, Math.floor((width - frame * 2 - gap * 4) / 5), room.height ? Math.floor((room.height - 190) / 6.6) : 62));
   const keySize = Math.max(26, Math.min(44, Math.floor((width - 9 * 5) / 10)));
   const align = room.wide ? 'left' : 'center';
 
@@ -120,8 +125,10 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
                 fontSize: Math.round(tile * 0.5),
                 textTransform: 'uppercase',
                 ...font(theme, 'bold'),
+                ...(skin ? { ...bare, color: inkOf(mark) } : null),
               }}
             >
+              {skin?.behind('flap', tile, tile, { mark: mark ?? '', now: current })}
               {paused ? '' : ch}
               {mark && GUESS_FIVE_SIGNS[mark] ? <span style={{ position: 'absolute', top: 2, right: 4, fontSize: Math.round(tile * 0.22), lineHeight: 1 }}>{GUESS_FIVE_SIGNS[mark]}</span> : null}
             </div>
@@ -147,6 +154,7 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
 
   const keyButton = (key: string, label: string, a11y: string, onClick: () => void, wideKey = false, mark?: GuessFiveMark) => {
     const look = mark ? guessFiveTileLook(mark, true, theme, accent) : { background: c.surfaceAlt, border: c.border, color: c.text, dashed: false };
+    const keyW = wideKey ? Math.round(keySize * 1.6) : keySize;
     return (
       <button
         key={key}
@@ -157,7 +165,7 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
         disabled={!live}
         onClick={onClick}
         style={{
-          minWidth: wideKey ? Math.round(keySize * 1.6) : keySize,
+          minWidth: keyW,
           height: Math.round(keySize * 1.2),
           padding: wideKey ? '0 6px' : 0,
           borderRadius: theme.radii.sm,
@@ -169,8 +177,10 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
           opacity: live ? 1 : 0.6,
           cursor: live ? 'pointer' : 'default',
           ...font(theme, 'bold'),
+          ...(skin ? { ...bare, width: keyW, padding: 0, color: inkOf(mark) } : null),
         }}
       >
+        {skin?.behind('key', keyW, Math.round(keySize * 1.2), { mark: mark ?? '' })}
         {label}
       </button>
     );
@@ -198,7 +208,7 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
         const look = guessFiveTileLook(m, true, theme, accent);
         return (
           <span key={m} style={{ ...row(6, { alignItems: 'center' }), ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>
-            <span aria-hidden style={{ width: 16, height: 16, borderRadius: 4, background: look.background, border: `2px ${look.dashed ? 'dashed' : 'solid'} ${look.border}`, color: '#ffffff', fontSize: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span aria-hidden style={{ width: 16, height: 16, borderRadius: 4, background: skin ? skin.color(m === 'place' ? 'right' : m === 'elsewhere' ? 'near' : 'wrong') : look.background, border: skin ? 'none' : `2px ${look.dashed ? 'dashed' : 'solid'} ${look.border}`, color: inkOf(m) ?? '#ffffff', fontSize: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               {GUESS_FIVE_SIGNS[m]}
             </span>
             {text[`${m}Short` as const]}
@@ -222,7 +232,8 @@ export function GuessFiveView({ state: real, dispatch, theme, labels, paused, en
   );
 
   const board = (
-    <div ref={room.board} data-testid="guess-five" role="group" aria-label={text.board} style={stack(gap, { alignItems: 'center', position: 'relative' })}>
+    <div ref={room.board} data-testid="guess-five" role="group" aria-label={text.board} style={stack(gap, { alignItems: 'center', position: 'relative', ...(skin ? { isolation: 'isolate', padding: frame, width: tile * 5 + gap * 4 + frame * 2, boxSizing: 'border-box' } : null) })}>
+      {skin?.behind('board', tile * 5 + gap * 4 + frame * 2, tile * GUESS_FIVE_TRIES + gap * (GUESS_FIVE_TRIES - 1) + frame * 2)}
       <Confetti fire={solved ? seq : null} />
       {rows}
     </div>

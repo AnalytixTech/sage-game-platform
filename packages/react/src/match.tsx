@@ -2,7 +2,7 @@ import React, { CSSProperties, ReactNode, useEffect } from 'react';
 import { MatchPlayerView, MatchStanding } from '@sagegames/types';
 import { MatchSeat, PlayableRuntime } from '@sagegames/core';
 import { alpha, CrashGuard, CrashSafe, formatDuration, gameAccent, GamePlugin, mix, OnCrash, playerName, reviewStat, useFeedback, useMatch, useRuntimeSnapshot, useSage, useSlot, useSlotStyle, useRuntimeDispatch } from '@sagegames/react-headless';
-import { BoardDirection,
+import {
   Avatar,
   Body,
   GameArt,
@@ -29,6 +29,7 @@ import { BoardDirection,
 } from './ui';
 import { RenderReview, ReviewView } from './review';
 import { CrashView } from './crash';
+import { GameBoard, GameTable } from './table';
 
 export interface MatchLauncherProps {
   /** Your seat in the match (from your backend)… */
@@ -136,7 +137,11 @@ function Match(props: MatchLauncherProps & CrashGuard) {
               <Body center>{me?.status === 'forfeited' ? labels.youForfeited : labels.youFinished}</Body>
             </Card>
           ) : (
-            state.runtime && plugin && <RaceView runtime={state.runtime} plugin={plugin} />
+            state.runtime && plugin && (
+              <GameTable gameId={plugin.rules.gameId}>
+                <RaceView runtime={state.runtime} plugin={plugin} />
+              </GameTable>
+            )
           )}
           {state.phase === 'playing' && <Button compact variant="ghost" label={labels.leave} onClick={m.forfeit} />}
         </div>
@@ -292,17 +297,15 @@ function RaceView({
   const { theme, labels } = useSage();
   const snap = useRuntimeSnapshot(runtime);
   const dispatch = useRuntimeDispatch(runtime);
-  const GameView = plugin.View;
   return (
-    <BoardDirection><GameView
+    <GameBoard
+      plugin={plugin}
       state={snap.state}
       dispatch={dispatch}
       elapsedMs={snap.elapsedMs}
       paused={false}
       ended={snap.ended}
-      theme={theme}
-      labels={labels}
-    /></BoardDirection>
+    />
   );
 }
 
@@ -321,20 +324,21 @@ function MatchReview({
 }) {
   const { theme, labels } = useSage();
   const snap = useRuntimeSnapshot(runtime);
-  const GameView = plugin.View;
-  const board = <BoardDirection><GameView state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended theme={theme} labels={labels} /></BoardDirection>;
+  const board = <GameBoard plugin={plugin} state={snap.state} dispatch={() => undefined} elapsedMs={snap.elapsedMs} paused={false} ended />;
   return (
-    <ReviewView
-      board={board}
-      score={snap.score}
-      elapsedMs={snap.elapsedMs}
-      reason={match.review.reason ?? 'completed'}
-      stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
-      status={match.review.verifying ? labels.waitingForPlayers : null}
-      verifying={match.review.verifying}
-      onContinue={match.review.continue}
-      render={render}
-    />
+    <GameTable gameId={plugin.rules.gameId}>
+      <ReviewView
+        board={board}
+        score={snap.score}
+        elapsedMs={snap.elapsedMs}
+        reason={match.review.reason ?? 'completed'}
+        stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
+        status={match.review.verifying ? labels.waitingForPlayers : null}
+        verifying={match.review.verifying}
+        onContinue={match.review.continue}
+        render={render}
+      />
+    </GameTable>
   );
 }
 
