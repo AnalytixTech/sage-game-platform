@@ -31,8 +31,8 @@ export const CHINESE_CHECKERS_TEXT = {
   yourTurn: 'Your turn: pick a piece to move',
   pickTarget: 'Now pick where it goes',
   replied: '{cpu} moved. Your turn',
-  cpuJumped: '{cpu} jumped {n} times in one go. Your turn',
-  youChained: 'A chain of {n} jumps! Your turn',
+  cpuJumped: '{cpu} jumped {n, plural, one {# time} other {# times}} in one go. Your turn',
+  youChained: 'A chain of {n, plural, one {# jump} other {# jumps}}! Your turn',
   youHome: '{n, plural, one {# piece} other {# pieces}} home. Your turn',
   cpuPassed: '{cpu} had no move and passed. Your turn',
   won: 'All home: you filled the far point first',
@@ -111,6 +111,8 @@ export function chineseCheckersStatus(state: ChineseCheckersState, labels: SageL
   const text = chineseCheckersText(labels);
   const cpu = labels.computer;
   if (state.over) {
+    // Someone watching hasn't won or lost: a draw says why, anything else who won.
+    if (labels.boardOver && state.outcome !== 'draw') return labels.boardOver;
     if (state.endReason === 'move_limit' || state.endReason === 'stuck') return state.outcome === 'win' ? text.limitWin : state.outcome === 'loss' ? fmt(labels, text.limitLoss, { cpu }) : text.draw;
     return state.outcome === 'win' ? text.won : fmt(labels, text.lost, { cpu });
   }

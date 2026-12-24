@@ -116,6 +116,8 @@ export function chessStatus(state: ChessState, labels: SageLabels): string {
   const text = chessText(labels);
   const cpu = labels.computer;
   if (state.over) {
+    // Someone watching hasn't won or lost: a draw says why, anything else who won.
+    if (labels.boardOver && state.outcome !== 'draw') return labels.boardOver;
     switch (state.endReason) {
       case 'checkmate':
         return state.outcome === 'win' ? text.wonMate : fmt(labels, text.lostMate, { cpu });

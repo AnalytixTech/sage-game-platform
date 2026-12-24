@@ -15,8 +15,8 @@ export const nineMensMorrisText = {
   land: 'Now tap the point it moves to',
   fly: 'Down to three: fly to any empty point',
   mill: 'Mill! Tap an opponent piece to remove',
-  cpuMill: 'The computer made a mill and removed one of yours. Your turn.',
-  cpuMoved: 'The computer moved. Your turn.',
+  cpuMill: '{cpu} made a mill and removed one of yours. Your turn.',
+  cpuMoved: '{cpu} moved. Your turn.',
   inHand: 'In hand',
   removed: 'Removed',
   keys: 'Arrows to move, Enter to pick and place, Esc to cancel',
@@ -78,8 +78,8 @@ export function nineMensMorrisStatus(state: NmmState, pick: Pick<PointPickModel,
   if (placing) return t.place.replace('{n}', String(NMM_PIECES - state.placed[0]));
   if (pick.path.length === 1) return nmmFlying(state) ? t.fly : t.land;
   const last = state.lastMoves[state.lastMoves.length - 1];
-  if (last?.by === 'cpu' && last.took) return t.cpuMill;
-  if (last?.by === 'cpu' && last.path.length >= 2 && state.placed[1] === NMM_PIECES && state.moves > NMM_PIECES) return t.cpuMoved;
+  if (last?.by === 'cpu' && last.took) return t.cpuMill.replace('{cpu}', labels.computer);
+  if (last?.by === 'cpu' && last.path.length >= 2 && state.placed[1] === NMM_PIECES && state.moves > NMM_PIECES) return t.cpuMoved.replace('{cpu}', labels.computer);
   return t.pick;
 }
 

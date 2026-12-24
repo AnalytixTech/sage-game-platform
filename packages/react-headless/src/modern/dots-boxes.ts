@@ -25,11 +25,11 @@ export const DOTS_BOXES_TEXT = {
   level: 'Level',
   a11yLine: 'Line from {from} to {to}',
   a11yYours: 'drawn by you',
-  a11yTheirs: 'drawn by the computer',
+  a11yTheirs: 'drawn by {cpu}',
   a11yOpen: 'not drawn',
   a11yBox: 'Box {name}, {who}',
   a11yBoxYours: 'yours',
-  a11yBoxTheirs: 'the computer’s',
+  a11yBoxTheirs: '{cpu}’s',
   a11yBoard: 'Dots and Boxes grid',
 };
 

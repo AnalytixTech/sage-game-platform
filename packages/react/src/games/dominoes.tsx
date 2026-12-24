@@ -161,7 +161,7 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
 
   const cpuHand = (
     <div style={row(theme.spacing.md, { alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' })}>
-      <div role="img" aria-label={fmt(labels, w.cpuTiles, { n: (reveal ?? state.hands[1]).length })} style={row(3, { flexWrap: 'wrap' })}>
+      <div role="img" aria-label={fmt(labels, w.cpuTiles, { cpu: labels.computer, n: (reveal ?? state.hands[1]).length })} style={row(3, { flexWrap: 'wrap' })}>
         {(reveal ?? state.hands[1]).map((t, i) => {
           const [a, b] = t >= 0 ? DOMINO_TILES[t] : [0, 0];
           return <DominoFace key={i} first={a} second={b} unit={cpuUnit} upright accent={accent} hidden={!reveal} />;

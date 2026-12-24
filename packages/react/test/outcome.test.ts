@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import * as sdk from '@sagegames/react';
 import { allGames, defaultLabels, gameOutcome, outcomeTitle } from '@sagegames/react';
+import { friendLabels } from '@sagegames/react-headless';
 
 const start = (rules: (typeof allGames)[number]['rules']) => rules.init('outcome', rules.parseConfig({}));
 
@@ -35,5 +37,34 @@ describe('how a game went', () => {
     expect(outcomeTitle('game_hangman_001', { over: true, outcome: 'loss' }, defaultLabels)).toBe('Not this time');
     expect(outcomeTitle('game_five_dice_001', { over: true, outcome: 'loss', cards: [[]] }, defaultLabels)).toBe('Not this time');
     expect(outcomeTitle('game_hearts_001', { over: true, outcome: 'loss' }, defaultLabels)).toBe('You lost this one');
+  });
+});
+
+/** Every game's own words, as the SDK exports them. */
+const gameWords = Object.entries(sdk as Record<string, unknown>).filter(
+  ([name, v]) => /(Text|_TEXT|Words|WORDS)$/.test(name) && v !== null && typeof v === 'object'
+) as [string, Record<string, unknown>][];
+
+describe('the words games use', () => {
+  it('never say "computer" where a friend may be playing', () => {
+    expect(gameWords.length).toBeGreaterThan(20);
+    const bad = gameWords.flatMap(([name, words]) =>
+      Object.entries(words).filter(([, t]) => typeof t === 'string' && /computer/i.test(t) && t !== 'Computer {n}').map(([k, t]) => `${name}.${k}: ${t}`)
+    );
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('watching a friend’s game', () => {
+  it('names both players, and says who won instead of "you"', () => {
+    const l = friendLabels(defaultLabels, 'Bayo', null, { you: 'Ada', over: 'Ada won' });
+    expect([l.you, l.computer, l.friendName]).toEqual(['Ada', 'Bayo', 'Bayo']);
+    const over = { over: true, outcome: 'win', endReason: 'checkmate', lastMoves: [] } as never;
+    expect(sdk.chessStatus(over, l)).toBe('Ada won');
+    expect(sdk.xiangqiStatus(over, l)).toBe('Ada won');
+    expect(sdk.chineseCheckersStatus(over, l)).toBe('Ada won');
+    expect(sdk.hangmanStatus({ over: true, outcome: 'win', versus: { phase: 'guess' } } as never, l)).toBe('Ada won');
+    // The players themselves still read their own side of it.
+    expect(sdk.chessStatus(over, friendLabels(defaultLabels, 'Bayo'))).not.toContain('Ada');
   });
 });

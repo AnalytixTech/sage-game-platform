@@ -29,6 +29,6 @@ describe('dominoes view', () => {
     const between: DominoesState = { ...mid, phase: 'handOver', lastHand: { winner: 1, points: 9, reason: 'domino', hands: [mid.hands[0], [0, 1]], line: mid.line } };
     const html = render(between, true);
     expect(html).toContain('dominoes-next');
-    expect(html).toContain('The computer won the hand: +9');
+    expect(html).toContain('Computer won the hand: +9');
   });
 });

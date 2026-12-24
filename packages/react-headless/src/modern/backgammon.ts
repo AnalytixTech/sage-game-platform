@@ -67,7 +67,7 @@ export const BACKGAMMON_CHECKER_COLOURS = [
 const diceWords = (dice: readonly number[]) => (dice.length === 4 ? `${dice[0]}-${dice[0]} (×4)` : dice.join('-'));
 
 /** The opponent's name: the computer, or Opponent when two people play. */
-export const backgammonOpponent = (labels: SageLabels, versus = false) => (versus ? backgammonText(labels).opponent : labels.computer);
+export const backgammonOpponent = (labels: SageLabels, versus = false) => (versus ? (labels.friendName ?? backgammonText(labels).opponent) : labels.computer);
 
 /** A point's name for screen readers ("Point 13, 5 of yours"). Index 0 is your 1-point. */
 export function backgammonPointName(board: readonly number[], i: number, labels: SageLabels, versus = false): string {

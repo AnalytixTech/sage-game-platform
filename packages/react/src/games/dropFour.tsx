@@ -181,7 +181,7 @@ export function DropFourView({ state: real, dispatch, theme, labels, paused, end
         const discs = state.board
           .map((v, cell) => ({ v, cell }))
           .filter(({ v, cell }) => v !== 0 && cell % DROP_COLS === col)
-          .map(({ v, cell }) => fmt(labels, text.a11yCell, { ...dropFourCellName(cell), who: v > 0 ? text.a11yYours : text.a11yTheirs }))
+          .map(({ v, cell }) => fmt(labels, text.a11yCell, { ...dropFourCellName(cell), who: v > 0 ? text.a11yYours : fmt(labels, text.a11yTheirs, { cpu: labels.computer }) }))
           .reverse();
         const head = popping ? fmt(labels, text.a11yColumnPop, { col: col + 1 }) : fmt(labels, text.a11yColumn, { col: col + 1, n: free });
         return (

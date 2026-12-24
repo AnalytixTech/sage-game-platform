@@ -24,9 +24,9 @@ export const hangmanGuide: GameGuide = {
 /** Hangman's own words (a language pack may replace them through labels.gameText). */
 export const HANGMAN_TEXT = {
   category: 'Category: {name}',
-  pickLetter: 'Pick a letter. {n} misses left.',
+  pickLetter: 'Pick a letter. {n, plural, one {# miss} other {# misses}} left.',
   hit: 'Yes! {letter} is in the word.',
-  hitMany: 'Yes! {letter} is in the word {n} times.',
+  hitMany: 'Yes! {letter} is in the word {n, plural, one {# time} other {# times}}.',
   miss: 'No {letter} in this word.',
   wrongWord: '“{word}” isn’t it.',
   won: 'You found it!',
@@ -130,6 +130,10 @@ export function hangmanFrames(prev: HangmanState, next: HangmanState): PlaybackF
 /** The line under the word: what just happened, or what to do now. */
 export function hangmanStatus(state: HangmanState, labels: SageLabels): string {
   const text = hangmanText(labels);
+  // Someone watching is neither the one guessing nor the one who set the word.
+  const watching = state.versus ? labels.boardOver !== undefined : false;
+  if (watching && state.over && labels.boardOver) return labels.boardOver;
+  if (watching && !state.over && labels.boardWaiting && (state.versus!.phase === 'set' || !hangmanGuessing(state))) return labels.boardWaiting;
   if (state.versus && !state.over) {
     if (hangmanSetting(state)) return labels.boardWaiting ?? text.setWord;
     if (state.versus.phase === 'set') return text.waitWord;

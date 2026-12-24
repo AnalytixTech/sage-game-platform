@@ -150,7 +150,7 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
 
   const cpuHand = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', gap: theme.spacing.md }}>
-      <View accessible accessibilityRole="image" accessibilityLabel={fmt(labels, w.cpuTiles, { n: (reveal ?? state.hands[1]).length })} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3, flex: 1 }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={fmt(labels, w.cpuTiles, { cpu: labels.computer, n: (reveal ?? state.hands[1]).length })} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3, flex: 1 }}>
         {(reveal ?? state.hands[1]).map((t, i) => {
           const [a, b] = t >= 0 ? DOMINO_TILES[t] : [0, 0];
           return <DominoFace key={i} first={a} second={b} unit={cpuUnit} upright accent={accent} hidden={!reveal} />;

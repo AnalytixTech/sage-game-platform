@@ -34,7 +34,7 @@ export const DROP_FOUR_TEXT = {
   popOut: 'Pop out',
   dropInstead: 'Drop instead',
   a11yYours: 'your disc',
-  a11yTheirs: 'computer’s disc',
+  a11yTheirs: '{cpu}’s disc',
   a11yColumn: 'Column {col}, {n} free',
   a11yColumnPop: 'Column {col}: pop out your bottom disc',
   a11yCell: 'Column {col}, row {row}, {who}',

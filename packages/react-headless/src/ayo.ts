@@ -135,7 +135,7 @@ export function useAyo(state: AyoState, dispatch: Dispatch, options: { paused?: 
 /** Words used only by the store rule set (language packs replace them through labels.gameText). */
 export const AYO_STORE_TEXT = {
   extraTurn: 'Your last seed reached your store: play again.',
-  computerExtra: 'The computer reached its store and played again.',
+  computerExtra: '{cpu} reached the store and played again.',
 };
 
 /** The store rule set's own words, with any the labels replace. */
@@ -145,13 +145,13 @@ export const ayoStoreText = (labels: Pick<SageLabels, 'gameText'>) => gameText(l
  * The line under the board for the store rule set, or null to use the usual one: your extra turn,
  * or the computer's run of extra turns.
  */
-export function ayoStoreStatus(state: AyoState, labels: Pick<SageLabels, 'gameText'>): string | null {
+export function ayoStoreStatus(state: AyoState, labels: Pick<SageLabels, 'gameText' | 'computer'>): string | null {
   if (state.variant !== 'store' || state.over) return null;
   const text = ayoStoreText(labels);
   const last = state.lastMoves[state.lastMoves.length - 1];
   if (last?.by === 'you' && last.extra) return text.extraTurn;
   const before = state.lastMoves[state.lastMoves.length - 2];
-  if (last?.by === 'cpu' && before?.by === 'cpu' && before.extra) return text.computerExtra;
+  if (last?.by === 'cpu' && before?.by === 'cpu' && before.extra) return text.computerExtra.replace('{cpu}', labels.computer);
   return null;
 }
 
