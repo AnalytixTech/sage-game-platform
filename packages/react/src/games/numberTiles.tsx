@@ -23,6 +23,7 @@ import {
   useGameEvents,
   useNtWork,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, typeStyle, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -51,6 +52,7 @@ const Tile = memo(function Tile({ t, size, theme, labels, face, picked, focus, b
   const c = theme.colors;
   const inks = NT_TILE_COLOURS[theme.mode];
   const star = ntIsStar(t);
+  const skin = useSkin(NUMBER_TILES_ID);
   const colour = star ? (face && face.colour >= 0 ? face.colour : 4) : ntColour(t);
   const ink = inks[colour];
   const h = Math.round(size * 1.35);
@@ -65,16 +67,17 @@ const Tile = memo(function Tile({ t, size, theme, labels, face, picked, focus, b
         width: size,
         height: h,
         borderRadius: Math.max(4, Math.round(size * 0.16)),
-        background: theme.mode === 'dark' ? mix(c.surfaceRaised, '#000000', 0.15) : '#fffdf6',
-        boxShadow: `0 2px 0 ${alpha('#000000', 0.25)}, inset 0 0 0 1px ${alpha(c.text, 0.18)}`,
+        background: skin ? 'none' : theme.mode === 'dark' ? mix(c.surfaceRaised, '#000000', 0.15) : '#fffdf6',
+        boxShadow: skin ? 'none' : `0 2px 0 ${alpha('#000000', 0.25)}, inset 0 0 0 1px ${alpha(c.text, 0.18)}`,
         color: ink,
         lineHeight: 1,
         transform: picked ? `translateY(-${Math.round(size * 0.2)}px)` : undefined,
         transition: 'transform 120ms ease-out',
       }}
     >
-      <span style={{ fontSize: Math.round(size * (star ? 0.62 : 0.56)), fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{star ? '★' : ntNumber(t)}</span>
-      <span style={{ fontSize: Math.round(size * 0.26), marginTop: Math.round(size * 0.06) }}>{star ? (face ? face.n : '') : NT_COLOUR_MARKS[colour]}</span>
+      {skin ? skin.draw('tile', size, h, { suit: colour, n: star ? face?.n : ntNumber(t), star }) : null}
+      <span style={{ display: skin ? 'none' : undefined, fontSize: Math.round(size * (star ? 0.62 : 0.56)), fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{star ? '★' : ntNumber(t)}</span>
+      <span style={{ display: skin ? 'none' : undefined, fontSize: Math.round(size * 0.26), marginTop: Math.round(size * 0.06) }}>{star ? (face ? face.n : '') : NT_COLOUR_MARKS[colour]}</span>
     </span>
   );
   return (
@@ -120,6 +123,7 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
   const { events, seq } = useGameEvents(state, numberTilesEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(AREA_MAX, true);
   const c = theme.colors;
+  const skin = useSkin(NUMBER_TILES_ID);
   const accent = gameAccent(theme, NUMBER_TILES_ID);
   const wide = room.wide;
   const areaWidth = room.width || 360;
@@ -165,6 +169,11 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
   const scored = findEvent(events, 'scored');
   const caption = { ...typeStyle(theme, theme.typography.caption), color: c.textMuted };
 
+  // The rack is drawn to fit its rows of tiles.
+  const rackStep = Math.round(tile * 1.35) + 4;
+  const rackRows = Math.max(1, Math.ceil(rack.length / Math.max(1, Math.floor((areaWidth - 12) / (tile + 4)))));
+  const rackTop = Math.round(tile * 0.3);
+  const rackHeight = rackTop + rackRows * rackStep + 8;
   const table = (
     <div
       data-testid="nt-table"
@@ -177,7 +186,7 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
         overflowY: 'auto',
         padding: Math.round(tile * 0.35),
         borderRadius: theme.radii.md,
-        background: mix(accent, c.surface, 0.86),
+        background: skin ? alpha('#ffffff', 0.28) : mix(accent, c.surface, 0.86),
         boxShadow: `inset 0 0 0 1px ${alpha(c.text, 0.14)}`,
       }}
     >
@@ -242,9 +251,11 @@ export function NumberTilesView({ state: real, dispatch, theme, labels, paused, 
           minHeight: Math.round(tile * 1.6),
           padding: `${Math.round(tile * 0.3)}px 8px 8px`,
           borderRadius: theme.radii.md,
-          background: theme.mode === 'dark' ? mix(accent, '#000000', 0.55) : mix(accent, '#3b2412', 0.55),
+          isolation: 'isolate',
+          ...(skin ? { boxSizing: 'border-box' as const, height: rackHeight, alignContent: 'flex-start' as const } : { background: theme.mode === 'dark' ? mix(accent, '#000000', 0.55) : mix(accent, '#3b2412', 0.55) }),
         }}
       >
+        {skin?.behind('rack', areaWidth, rackHeight, { rows: rackRows, step: rackStep, top: rackTop })}
         {rack.map((t, i) => (
           <Tile
             key={t}

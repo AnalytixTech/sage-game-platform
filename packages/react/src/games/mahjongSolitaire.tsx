@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { MAHJONG_MAX_SHUFFLES, mahjongCanShuffle, mahjongFreeSlots, MahjongSolitaireState } from '@sagegames/game-mahjong-solitaire';
+import { MAHJONG_MAX_SHUFFLES, mahjongCanShuffle, mahjongFreeSlots, MahjongSolitaireState, mahjongFace } from '@sagegames/game-mahjong-solitaire';
 import {
   alpha,
   fmt,
@@ -16,6 +16,7 @@ import {
   mahjongTileWidth,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
@@ -32,6 +33,7 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
   const words = mahjongSolitaireWords(labels);
   const { events, seq } = useGameEvents(real, mahjongSolitaireEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
+  const skin = useSkin(MAHJONG_ID);
   const accent = gameAccent(theme, MAHJONG_ID);
   const c = theme.colors;
   const [selected, setSelected] = useState<number | null>(null);
@@ -136,19 +138,23 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
                   width: tileWidth,
                   height: layout.tileHeight,
                   padding: 0,
-                  border: `${isSelected || isHint ? 2 : 1}px solid ${edge}`,
+                  border: skin ? 'none' : `${isSelected || isHint ? 2 : 1}px solid ${edge}`,
                   borderRadius: Math.max(3, tileWidth * 0.12),
-                  background: isSelected ? alpha(accent, 0.18) : FACE,
-                  boxShadow: `${layout.depth}px ${layout.depth}px 0 ${SIDE}, ${layout.depth + 1}px ${layout.depth + 1}px 0 ${alpha('#000000', 0.25)}${isHint ? `, 0 0 0 3px ${alpha(c.warning, 0.45)}` : ''}`,
-                  filter: isFree || off ? undefined : 'brightness(0.72) saturate(0.7)',
+                  background: skin ? 'none' : isSelected ? alpha(accent, 0.18) : FACE,
+                  boxShadow: skin ? 'none' : `${layout.depth}px ${layout.depth}px 0 ${SIDE}, ${layout.depth + 1}px ${layout.depth + 1}px 0 ${alpha('#000000', 0.25)}${isHint ? `, 0 0 0 3px ${alpha(c.warning, 0.45)}` : ''}`,
+                  filter: skin || isFree || off ? undefined : 'brightness(0.72) saturate(0.7)',
                   opacity: doomed ? 0 : 1,
-                  transform: doomed ? 'scale(0.6)' : isSelected ? 'translateY(-2px)' : undefined,
+                  transform: doomed ? 'scale(0.6)' : isSelected ? (skin ? 'translateY(-5px) scale(1.06)' : 'translateY(-2px)') : undefined,
                   transition: motion.reduced ? undefined : `opacity ${motion.ms('base')}ms, transform ${motion.ms('base')}ms`,
                   cursor: isFree ? 'pointer' : 'default',
                   animation: isHint && !motion.reduced ? 'sg-pulse 1.04s ease-in-out infinite' : undefined,
                 }}
               >
-                <svg viewBox="0 0 40 52" width="100%" height="100%" aria-hidden dangerouslySetInnerHTML={{ __html: mahjongFaceSvg(face) }} />
+                {skin ? (
+                  skin.draw('tile', tileWidth, layout.tileHeight, { kind: mahjongFace(face).suit, rank: mahjongFace(face).rank, depth: layout.depth, blocked: !isFree && !off, ring: isSelected || isHint })
+                ) : (
+                  <svg viewBox="0 0 40 52" width="100%" height="100%" aria-hidden dangerouslySetInnerHTML={{ __html: mahjongFaceSvg(face) }} />
+                )}
               </button>
             </Shake>
           </div>

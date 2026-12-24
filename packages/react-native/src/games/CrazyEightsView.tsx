@@ -19,9 +19,10 @@ import {
   useCrazyEights,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Land, Pop, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
-import { PlayingCard } from './Cards';
+import { PlayingCard, CardSkin } from './Cards';
 import { CardHand, Seat, SuitMark, SuitPicker } from './CrazyEights/Table';
 
 const ID = 'game_crazy_eights_001';
@@ -36,7 +37,8 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const t = crazyEightsWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
   const caption = typeStyle(theme, theme.typography.caption);
 
   const inner = room.width - theme.spacing.md * 2;
@@ -78,6 +80,7 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
 
   const centre = (
     <View style={{ flexDirection: 'row', gap: theme.spacing.lg, justifyContent: 'center', alignItems: 'center' }}>
+      {skin ? <View style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -pileW * 1.45, marginTop: -pileW * 1.45 }}>{skin.draw('disc', pileW * 2.9, pileW * 2.9)}</View> : null}
       <View style={{ alignItems: 'center', gap: 6 }}>
         <PlayingCard
           card={null}
@@ -167,19 +170,21 @@ export function CrazyEightsView({ state: real, dispatch, theme, labels, paused, 
   );
 
   const tableEl = (
-    <View
-      testID="crazy-eights-table"
-      onLayout={room.onBoardLayout}
-      style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.88), alignItems: 'center' }, shadowStyle(theme, 'md')]}
-    >
-      {opponents}
-      {centre}
-      {picker}
-      {table.canPass && !disabled ? <Button label={t.pass} onPress={table.pass} variant="secondary" compact testID="crazy-eights-pass" /> : null}
-      {hand}
-      <FloatUp trigger={picked ? seq : null} text={picked ? `+${picked.cards}` : ''} color={c.warning} style={{ bottom: '18%', right: '12%' }} />
-      <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
-    </View>
+    <CardSkin.Provider value={skin}>
+      <View
+        testID="crazy-eights-table"
+        onLayout={room.onBoardLayout}
+        style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.88), alignItems: 'center' }, skin ? null : shadowStyle(theme, 'md')]}
+      >
+        {opponents}
+        {centre}
+        {picker}
+        {table.canPass && !disabled ? <Button label={t.pass} onPress={table.pass} variant="secondary" compact testID="crazy-eights-pass" /> : null}
+        {hand}
+        <FloatUp trigger={picked ? seq : null} text={picked ? `+${picked.cards}` : ''} color={c.warning} style={{ bottom: '18%', right: '12%' }} />
+        <FloatUp trigger={scored ? seq : null} text={scored ? `+${scored.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
+      </View>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {

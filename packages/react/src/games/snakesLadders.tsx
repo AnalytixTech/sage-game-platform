@@ -20,12 +20,15 @@ import {
   snakesLaddersTokenName,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { Die } from './dice';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const BOARD_MAX = 600;
+/** The rich design's names for the players' colours. */
+const PLAYER_SHADES = ['yours', 'player2', 'player3', 'player4'];
 const N = 10;
 
 /** [x, y] of a square's centre in board units (x across, y down). */
@@ -80,7 +83,7 @@ function Snake({ head, tail, colour, bend }: { head: number; tail: number; colou
 }
 
 /** The board: numbered squares, ladders, then snakes on top. */
-const BoardArt = React.memo(function BoardArt({ theme, level, accent, cellNames }: { theme: SageTheme; level: SnakesLaddersLevel; accent: string; cellNames: readonly string[] }) {
+const BoardArt = React.memo(function BoardArt({ theme, level, accent, cellNames, drawn }: { theme: SageTheme; level: SnakesLaddersLevel; accent: string; cellNames: readonly string[]; drawn: boolean }) {
   const c = theme.colors;
   const board = SNAKES_LADDERS_BOARDS[level];
   return (
@@ -91,18 +94,20 @@ const BoardArt = React.memo(function BoardArt({ theme, level, accent, cellNames 
         const dark = (Math.floor(x) + Math.floor(y)) % 2 === 0;
         return (
           <g key={sq} role="img" aria-label={cellNames[i]}>
-            <rect x={x - 0.5} y={y - 0.5} width={1} height={1} fill={sq === 100 ? alpha(accent, 0.35) : dark ? alpha(accent, 0.13) : c.surface} stroke={alpha(c.text, 0.12)} strokeWidth={0.02} />
-            <text x={x - 0.42} y={y - 0.2} fontSize={0.24} fill={alpha(c.text, 0.55)} aria-hidden>
-              {sq}
-            </text>
+            <rect x={x - 0.5} y={y - 0.5} width={1} height={1} fill={drawn ? 'transparent' : sq === 100 ? alpha(accent, 0.35) : dark ? alpha(accent, 0.13) : c.surface} stroke={drawn ? 'none' : alpha(c.text, 0.12)} strokeWidth={0.02} />
+            {drawn ? null : (
+              <text x={x - 0.42} y={y - 0.2} fontSize={0.24} fill={alpha(c.text, 0.55)} aria-hidden>
+                {sq}
+              </text>
+            )}
           </g>
         );
       })}
       <g aria-hidden>
-        {board.ladders.map(([a, b]) => (
+        {(drawn ? [] : board.ladders).map(([a, b]) => (
           <Ladder key={`l${a}`} foot={a} top={b} />
         ))}
-        {board.snakes.map(([a, b], i) => (
+        {(drawn ? [] : board.snakes).map(([a, b], i) => (
           <Snake key={`s${a}`} head={a} tail={b} colour={SNAKES_LADDERS_SNAKE_COLOURS[i % SNAKES_LADDERS_SNAKE_COLOURS.length]} bend={i % 2 ? 1 : -1} />
         ))}
       </g>
@@ -127,7 +132,9 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   const { events, seq } = useGameEvents(state, snakesLaddersEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
+  const skin = useSkin(SNAKES_LADDERS_ID);
   const accent = gameAccent(theme, SNAKES_LADDERS_ID);
+  const colourOf = (p: number) => (skin ? skin.color(PLAYER_SHADES[p]) : SNAKES_LADDERS_COLOURS[p]);
   const cellNames = useMemo(() => {
     const jumps = snakesLaddersJumps(state.level);
     return Array.from({ length: 100 }, (_, i) => snakesLaddersCellName(i + 1, jumps.get(i + 1), labels));
@@ -150,7 +157,7 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   const status = snakesLaddersStatus(state, labels, pb.busy);
   const climbed = findEvent(events, 'scored');
   const slid = findEvent(events, 'pointsLost');
-  const moverColour = SNAKES_LADDERS_COLOURS[state.turn];
+  const moverColour = colourOf(state.turn);
   // A climb or slide glides the whole way in one longer move.
   const walk = motion.reduced ? 0 : pb.slide ? SNAKES_LADDERS_MS.jump : SNAKES_LADDERS_MS.step;
 
@@ -178,20 +185,24 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
           height: size,
           boxSizing: 'border-box',
           borderRadius: '50%',
-          background: SNAKES_LADDERS_COLOURS[p],
-          border: `${Math.max(2, Math.round(size * 0.13))}px solid #ffffff`,
-          boxShadow: state.turn === p && !state.over ? `0 0 0 3px ${alpha(SNAKES_LADDERS_COLOURS[p], 0.45)}, 0 2px 5px ${alpha('#000000', 0.35)}` : `0 1px 3px ${alpha('#000000', 0.35)}`,
+          isolation: 'isolate',
+          background: skin ? 'none' : SNAKES_LADDERS_COLOURS[p],
+          border: skin ? 'none' : `${Math.max(2, Math.round(size * 0.13))}px solid #ffffff`,
+          boxShadow: skin ? (state.turn === p && !state.over ? `0 0 0 2.5px #ffffff, 0 0 10px 3px ${alpha(colourOf(p), 0.6)}` : 'none') : state.turn === p && !state.over ? `0 0 0 3px ${alpha(SNAKES_LADDERS_COLOURS[p], 0.45)}, 0 2px 5px ${alpha('#000000', 0.35)}` : `0 1px 3px ${alpha('#000000', 0.35)}`,
           opacity: sq === 0 ? 0.6 : 1,
           transition: walk ? `left ${walk}ms ease-in-out, top ${walk}ms ease-in-out` : undefined,
           zIndex: p === 0 ? 3 : 2,
         }}
-      />
+      >
+        {skin?.behind('pawn', size, size, { who: p })}
+      </div>
     );
   }
 
   const board = side ? (
-    <div ref={room.board} data-testid="snakes-ladders" role="group" aria-label={text.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, overflow: 'hidden', background: c.surface, boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }}>
-      <BoardArt theme={theme} level={state.level} accent={accent} cellNames={cellNames} />
+    <div ref={room.board} data-testid="snakes-ladders" role="group" aria-label={text.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, isolation: 'isolate', ...(skin ? null : { overflow: 'hidden', background: c.surface, boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }) }}>
+      {skin?.behind('board', side, side, { ladders: SNAKES_LADDERS_BOARDS[state.level].ladders.map((j) => j.join(' ')).join(';'), snakes: SNAKES_LADDERS_BOARDS[state.level].snakes.map((j) => j.join(' ')).join(';') })}
+      <BoardArt theme={theme} level={state.level} accent={accent} cellNames={cellNames} drawn={!!skin} />
       {tokens}
       <FloatUp trigger={climbed ? seq : null} text={climbed ? `+${climbed.points}` : ''} color={c.success} style={{ top: '44%', left: '46%' }} />
       <FloatUp trigger={slid ? seq : null} text={slid ? `−${slid.points}` : ''} color={c.danger} style={{ top: '44%', left: '46%' }} />
@@ -203,7 +214,7 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   const wide = room.wide;
   const dieEl = (
     <div style={row(theme.spacing.md, { alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center' })}>
-      <Die value={state.die} size={56} theme={theme} rollKey={state.rolls} accent={moverColour} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${snakesLaddersPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testId="snakes-ladders-die" />
+      <Die skin={skin} value={state.die} size={56} theme={theme} rollKey={state.rolls} accent={moverColour} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${snakesLaddersPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testId="snakes-ladders-die" />
       <Button label={text.roll} onClick={doRoll} disabled={!canRoll} testId="snakes-ladders-roll" />
     </div>
   );
@@ -211,7 +222,7 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
     <div style={stack(4)}>
       {state.positions.map((sq, p) => (
         <div key={p} style={row(8, { alignItems: 'center', fontWeight: state.turn === p ? 700 : 400, color: state.turn === p ? c.text : c.textMuted, ...typeStyle(theme, theme.typography.body) })}>
-          <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: SNAKES_LADDERS_COLOURS[p], flex: 'none' }} />
+          <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: colourOf(p), flex: 'none' }} />
           <span style={{ flex: 1 }}>{snakesLaddersPlayerName(state, p, labels)}</span>
           <span>{sq}</span>
         </div>

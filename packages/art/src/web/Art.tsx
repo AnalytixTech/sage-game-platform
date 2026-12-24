@@ -8,15 +8,17 @@ export const PAINT: Paint = { filters: true };
 /** A drawing at its own size, or filling its parent: stretched (`fill`) or cropped (`cover`). */
 export const Art = memo(function Art({ d, fill, cover, behind, style }: { d: Drawing; fill?: boolean; cover?: boolean; behind?: boolean; style?: CSSProperties }) {
   const whole = fill || cover;
+  // A margin would collapse through the parent and move it, so the drawing reaches past its box instead.
+  const pad = style ? d.pad : 0;
   return (
     <svg
       aria-hidden="true"
       focusable="false"
-      width={whole ? '100%' : (style?.width ?? d.w + d.pad * 2)}
-      height={whole ? '100%' : (style?.height ?? d.h + d.pad * 2)}
-      viewBox={`${-d.pad} ${-d.pad} ${d.w + d.pad * 2} ${d.h + d.pad * 2}`}
+      width={whole ? '100%' : (style?.width ?? d.w + pad * 2)}
+      height={whole ? '100%' : (style?.height ?? d.h + pad * 2)}
+      viewBox={`${-pad} ${-pad} ${d.w + pad * 2} ${d.h + pad * 2}`}
       preserveAspectRatio={fill ? 'none' : cover ? 'xMidYMid slice' : undefined}
-      style={{ display: 'block', flex: 'none', margin: d.pad ? -d.pad : undefined, pointerEvents: 'none', overflow: 'visible', ...(whole ? { position: 'absolute', inset: 0 } : behind ? { position: 'absolute', left: 0, top: 0, zIndex: -1 } : null), ...style }}
+      style={{ display: 'block', flex: 'none', margin: pad ? -pad : undefined, pointerEvents: 'none', overflow: 'visible', ...(whole ? { position: 'absolute', inset: 0 } : behind ? { position: 'absolute', left: 0, top: 0, zIndex: -1 } : null), ...style }}
       dangerouslySetInnerHTML={{ __html: d.body }}
     />
   );

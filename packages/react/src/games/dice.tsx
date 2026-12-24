@@ -1,6 +1,6 @@
 /** A six-sided die, shared by the dice games of the modern set (Ludo, Backgammon, Five Dice…). */
 import React, { CSSProperties, useEffect, useRef } from 'react';
-import { alpha, SageTheme } from '@sagegames/react-headless';
+import { alpha, SageTheme, Skin } from '@sagegames/react-headless';
 import { useMotion } from '../ui';
 
 /** Where the pips sit on each face, as [column, row] from 0 to 2. */
@@ -25,6 +25,8 @@ export interface DieProps {
   /** Already used this turn (Backgammon): greyed out. */
   used?: boolean;
   accent?: string;
+  /** The game's rich drawings, when it has them. */
+  skin?: Skin | null;
   onPress?: () => void;
   disabled?: boolean;
   label?: string;
@@ -32,7 +34,7 @@ export interface DieProps {
   style?: CSSProperties;
 }
 
-export function Die({ value, size, theme, rollKey, held, used, accent, onPress, disabled, label, testId, style }: DieProps) {
+export function Die({ value, size, theme, rollKey, held, used, accent, skin, onPress, disabled, label, testId, style }: DieProps) {
   const motion = useMotion();
   const ref = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -42,6 +44,19 @@ export function Die({ value, size, theme, rollKey, held, used, accent, onPress, 
       return;
     }
     if (motion.reduced) return;
+    if (motion.lively) {
+      // Thrown: it comes down turning, bounces once and settles.
+      ref.current?.animate?.(
+        [
+          { transform: `translateY(${-size * 1.1}px) rotate(-320deg) scale(1.35)`, easing: 'cubic-bezier(.5,0,.9,.6)' },
+          { transform: 'translateY(0) rotate(-60deg) scale(0.94)', offset: 0.5, easing: 'cubic-bezier(.1,.6,.4,1)' },
+          { transform: `translateY(${-size * 0.22}px) rotate(-18deg) scale(1.06)`, offset: 0.72, easing: 'cubic-bezier(.6,0,.9,.6)' },
+          { transform: 'none' },
+        ],
+        { duration: 560 }
+      );
+      return;
+    }
     ref.current?.animate?.(
       [
         { transform: 'rotate(0deg) scale(1)' },
@@ -50,7 +65,7 @@ export function Die({ value, size, theme, rollKey, held, used, accent, onPress, 
       ],
       { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }
     );
-  }, [rollKey, motion.reduced]);
+  }, [rollKey, motion.reduced, motion.lively]);
   const ring = accent ?? theme.colors.primary;
   const pip = Math.max(3, Math.round(size * 0.17));
   const Tag = onPress ? 'button' : 'div';
@@ -68,15 +83,17 @@ export function Die({ value, size, theme, rollKey, held, used, accent, onPress, 
         flex: 'none',
         padding: 0,
         borderRadius: Math.round(size * 0.2),
-        background: '#ffffff',
-        border: `1px solid ${alpha('#111827', 0.2)}`,
-        boxShadow: held ? `0 0 0 3px ${ring}` : `0 2px 4px ${alpha('#111827', 0.25)}`,
+        isolation: 'isolate',
+        background: skin ? 'none' : '#ffffff',
+        border: skin ? 'none' : `1px solid ${alpha('#111827', 0.2)}`,
+        boxShadow: held ? `0 0 0 3px ${ring}` : skin ? 'none' : `0 2px 4px ${alpha('#111827', 0.25)}`,
         opacity: used ? 0.45 : 1,
         cursor: onPress && !disabled ? 'pointer' : 'default',
         ...style,
       }}
     >
-      {(value ? PIPS[value] ?? [] : []).map(([c, r], i) => (
+      {skin?.behind('die', size, size, { n: value ?? 0 })}
+      {(value && !skin ? PIPS[value] ?? [] : []).map(([c, r], i) => (
         <span
           key={i}
           aria-hidden

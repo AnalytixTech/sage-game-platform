@@ -21,11 +21,14 @@ import {
   snakesLaddersTokenName,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, Shake, SIDE_PANEL, squareFit, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { Die } from './Dice';
 
 const BOARD_MAX = 600;
+/** The rich design's names for the players' colours. */
+const PLAYER_SHADES = ['yours', 'player2', 'player3', 'player4'];
 const N = 10;
 
 const xy = (square: number): [number, number] => {
@@ -113,7 +116,7 @@ const FAN: Record<number, ReadonlyArray<readonly [number, number]>> = {
 };
 
 /** A token that glides to its new place (instantly with reduced motion). */
-function Token({ left, top, size, colour, ms, label, faded, active, testID }: { left: number; top: number; size: number; colour: string; ms: number; label: string; faded: boolean; active: boolean; testID: string }) {
+function Token({ left, top, size, colour, ms, label, faded, active, testID, drawn }: { drawn?: React.ReactNode; left: number; top: number; size: number; colour: string; ms: number; label: string; faded: boolean; active: boolean; testID: string }) {
   const pos = useRef(new Animated.ValueXY({ x: left, y: top })).current;
   useEffect(() => {
     if (!ms) {
@@ -137,13 +140,15 @@ function Token({ left, top, size, colour, ms, label, faded, active, testID }: { 
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colour,
-        borderWidth: Math.max(2, Math.round(size * 0.13)),
+        backgroundColor: drawn ? (active ? alpha('#ffffff', 0.8) : 'transparent') : colour,
+        borderWidth: drawn ? 0 : Math.max(2, Math.round(size * 0.13)),
         borderColor: active ? alpha(colour, 0.5) : '#ffffff',
         opacity: faded ? 0.6 : 1,
         transform: pos.getTranslateTransform(),
       }}
-    />
+    >
+      {drawn}
+    </Animated.View>
   );
 }
 
@@ -156,7 +161,9 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   const { events, seq } = useGameEvents(state, snakesLaddersEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
+  const skin = useSkin(SNAKES_LADDERS_ID);
   const accent = gameAccent(theme, SNAKES_LADDERS_ID);
+  const colourOf = (p: number) => (skin ? skin.color(PLAYER_SHADES[p]) : SNAKES_LADDERS_COLOURS[p]);
   const doRoll = useCallback(() => dispatch('ROLL', {}), [dispatch]);
   const jumps = useMemo(() => snakesLaddersJumps(state.level), [state.level]);
 
@@ -184,7 +191,8 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
         left={(x + dx) * cell - size / 2}
         top={(y + dy) * cell - size / 2}
         size={size}
-        colour={SNAKES_LADDERS_COLOURS[p]}
+        colour={colourOf(p)}
+        drawn={skin?.behind('pawn', size, size, { who: p })}
         ms={walk}
         label={snakesLaddersTokenName(state, p, labels)}
         faded={sq === 0}
@@ -200,8 +208,12 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   });
 
   const board = (
-    <View testID="snakes-ladders" onLayout={room.onBoardLayout} accessibilityLabel={text.board} style={{ width: side, height: side, borderRadius: theme.radii.md, overflow: 'hidden', backgroundColor: c.surface }}>
-      <BoardArt theme={theme} level={state.level} accent={accent} cell={cell} />
+    <View testID="snakes-ladders" onLayout={room.onBoardLayout} accessibilityLabel={text.board} style={{ width: side, height: side, borderRadius: theme.radii.md, overflow: skin ? 'visible' : 'hidden', backgroundColor: skin ? 'transparent' : c.surface }}>
+      {skin ? (
+        skin.behind('board', side, side, { ladders: SNAKES_LADDERS_BOARDS[state.level].ladders.map((j) => j.join(' ')).join(';'), snakes: SNAKES_LADDERS_BOARDS[state.level].snakes.map((j) => j.join(' ')).join(';') })
+      ) : (
+        <BoardArt theme={theme} level={state.level} accent={accent} cell={cell} />
+      )}
       {cells}
       {tokens}
       <FloatUp trigger={climbed ? seq : null} text={climbed ? `+${climbed.points}` : ''} color={c.success} style={{ top: '44%', left: '46%' }} />
@@ -210,7 +222,7 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
   );
   const dieEl = (
     <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', justifyContent: align }}>
-      <Die value={state.die} size={52} theme={theme} rollKey={state.rolls} accent={SNAKES_LADDERS_COLOURS[state.turn]} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${snakesLaddersPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testID="snakes-ladders-die" />
+      <Die skin={skin} value={state.die} size={52} theme={theme} rollKey={state.rolls} accent={colourOf(state.turn)} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${snakesLaddersPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testID="snakes-ladders-die" />
       <Button label={text.roll} onPress={doRoll} disabled={!canRoll} testID="snakes-ladders-roll" />
     </View>
   );
@@ -218,7 +230,7 @@ export function SnakesLaddersView({ state: real, dispatch, theme, labels, paused
     <View style={{ gap: 4, alignSelf: 'stretch' }}>
       {state.positions.map((sq, p) => (
         <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: SNAKES_LADDERS_COLOURS[p] }} />
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colourOf(p) }} />
           <Text style={[typeStyle(theme, theme.typography.body), { flex: 1, color: state.turn === p ? c.text : c.textMuted, fontWeight: state.turn === p ? '700' : '400' }]}>{snakesLaddersPlayerName(state, p, labels)}</Text>
           <Text style={[typeStyle(theme, theme.typography.body), { color: c.textMuted }]}>{sq}</Text>
         </View>

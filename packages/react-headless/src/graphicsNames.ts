@@ -12,6 +12,13 @@ export interface GameLookNames {
     colors: 'ground' | 'ink' | 'line' | 'card' | 'shape' | 'back' | 'backPattern' | 'highlight';
     show: 'ground' | 'grain' | 'line' | 'cardFrame' | 'backPattern' | 'fan';
   };
+  crazyEights: { colors: 'ground' | 'ink' | 'rays' | 'disc' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' | 'disc' };
+  hearts: { colors: 'ground' | 'ink' | 'gilt' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'edging' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' | 'cardFrame' };
+  spades: { colors: 'ground' | 'ink' | 'gilt' | 'beam' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'edging' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' | 'cardFrame' };
+  rummy: { colors: 'ground' | 'ink' | 'mat' | 'band' | 'band2' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' };
+  solitaire: { colors: 'ground' | 'ink' | 'lamp' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'edging' | 'slot' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'backPattern' | 'cardFrame' };
+  spiderSolitaire: { colors: 'ground' | 'ink' | 'web' | 'moon' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'slot' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' | 'moon' };
+  freecell: { colors: 'ground' | 'ink' | 'ice' | 'card' | 'red' | 'black' | 'back' | 'backPattern' | 'slot' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' };
   ticTacToe: { colors: 'ground' | 'ink' | 'frame' | 'board' | 'chalk' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'frame' | 'dust' };
   fiveInARow: { colors: 'ground' | 'ink' | 'wash' | 'board' | 'line' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'stars' };
   dropFour: { colors: 'ground' | 'ink' | 'board' | 'hole' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'gloss' | 'rims' | 'feet' };
@@ -25,10 +32,18 @@ export interface GameLookNames {
   fanorona: { colors: 'ground' | 'ink' | 'board' | 'inlay' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'border' | 'veins' };
   nineMensMorris: { colors: 'ground' | 'ink' | 'board' | 'inlay' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'border' | 'rings' };
   tsoro: { colors: 'ground' | 'ink' | 'board' | 'hole' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'line' };
+  backgammon: { colors: 'ground' | 'ink' | 'board' | 'stitch' | 'felt' | 'lightPoint' | 'darkPoint' | 'yours' | 'theirs' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'stitch' | 'rings' | 'numbers' };
+  ludo: { colors: 'ground' | 'ink' | 'board' | 'paper' | 'square' | 'star' | 'yours' | 'player2' | 'player3' | 'player4' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'stars' | 'numbers' };
+  snakesLadders: { colors: 'ground' | 'ink' | 'leaf' | 'board' | 'square1' | 'square2' | 'square3' | 'square4' | 'square5' | 'number' | 'ladder' | 'snake1' | 'snake2' | 'snake3' | 'yours' | 'player2' | 'player3' | 'player4' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'numbers' | 'scales' };
+  fiveDice: { colors: 'ground' | 'ink' | 'tray' | 'stitch' | 'paper' | 'print' | 'die' | 'pip' | 'highlight' | 'held'; show: 'ground' | 'grain' | 'gloss' | 'stitch' };
+  propertyTrade: { colors: 'ground' | 'ink' | 'board' | 'street' | 'stall' | 'corner' | 'print' | 'lamp' | 'clay' | 'teal' | 'lilac' | 'lime' | 'rose' | 'sky' | 'gold' | 'house' | 'tower' | 'yours' | 'player2' | 'player3' | 'player4' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'grain' | 'lamps' | 'awnings' };
   chess: { colors: 'ground' | 'ink' | 'frame' | 'lightSquare' | 'darkSquare' | 'vein' | 'white' | 'black' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'frame' | 'outline' };
   xiangqi: { colors: 'ground' | 'ink' | 'cloud' | 'board' | 'rod' | 'line' | 'river' | 'piece' | 'red' | 'black' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'rods' | 'river' };
   chineseCheckers: { colors: 'ground' | 'ink' | 'board' | 'inlay' | 'hole' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'gloss' | 'inlay' | 'goal' };
   fleetHunt: { colors: 'ground' | 'ink' | 'frame' | 'board' | 'chart' | 'ship' | 'fire' | 'miss' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'frame' | 'compass' | 'grid' };
   codeBreaker: { colors: 'ground' | 'ink' | 'board' | 'slot' | 'gem1' | 'gem2' | 'gem3' | 'gem4' | 'gem5' | 'gem6' | 'gem7' | 'gem8' | 'exact' | 'near' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'bolts' | 'facets' };
   pegSolitaire: { colors: 'ground' | 'ink' | 'board' | 'hole' | 'peg' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'groove' };
+  dominoes: { colors: 'ground' | 'ink' | 'table' | 'tile' | 'pip' | 'pin' | 'back' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'pin' };
+  numberTiles: { colors: 'ground' | 'ink' | 'weave' | 'tile' | 'sun' | 'sea' | 'leaf' | 'plum' | 'star' | 'rack' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' };
+  mahjongSolitaire: { colors: 'ground' | 'ink' | 'bamboo' | 'tile' | 'back' | 'pebbles' | 'pebbles2' | 'reeds' | 'stars' | 'arrows' | 'gem1' | 'gem2' | 'gem3' | 'blossom1' | 'blossom2' | 'blossom3' | 'blossom4' | 'moon' | 'gold' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' };
 }

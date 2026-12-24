@@ -19,9 +19,10 @@ import {
   useGameEvents,
   usePlayback,
   useRummy,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, Pop, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
-import { CARD_ASPECT, PlayingCard } from './cards';
+import { CARD_ASPECT, PlayingCard, CardSkin } from './cards';
 import { CardHand, Seat } from './crazyEights/table';
 import { useBoardRoom, useGameKeys } from './views';
 
@@ -38,7 +39,8 @@ export function RummyView({ state: real, dispatch, theme, labels, paused, ended 
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(TABLE_MAX, true);
   const t = rummyWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
 
   useGameKeys((e) => table.onKey(e.key), !paused && !ended);
 
@@ -206,39 +208,40 @@ export function RummyView({ state: real, dispatch, theme, labels, paused, ended 
   const facts: CSSProperties = { ...typeStyle(theme, theme.typography.caption), color: c.textMuted };
 
   const tableEl = (
-    <div
-      ref={room.board}
-      data-testid="rummy-table"
-      style={stack(theme.spacing.md, {
-        position: 'relative',
-        width: room.wide ? width : '100%',
-        maxWidth: TABLE_MAX,
-        boxSizing: 'border-box',
-        padding: theme.spacing.md,
-        borderRadius: theme.radii.lg,
-        background: mix(accent, c.surface, 0.88),
-        boxShadow: shadowCss(theme, 'md'),
-        alignItems: 'center',
-      })}
-    >
-      <Seat
-        testId="rummy-seat"
-        name={rummySeatName(1, labels)}
-        count={state.hands[1].length}
-        countLabel={fmt(labels, labels.a11yCardCount, { n: state.hands[1].length })}
-        active={otherActive}
-        warn={state.hands[1].length <= 2}
-        theme={theme}
-        accent={accent}
-      />
-      {meldsEl}
-      {piles}
-      {hand}
-      {buttons}
-      <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
-      <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '30%', left: '45%' }} />
-      <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
-    </div>
+    <CardSkin.Provider value={skin}>
+      <div
+        ref={room.board}
+        data-testid="rummy-table"
+        style={stack(theme.spacing.md, {
+          position: 'relative',
+          width: room.wide ? width : '100%',
+          maxWidth: TABLE_MAX,
+          boxSizing: 'border-box',
+          padding: theme.spacing.md,
+          borderRadius: theme.radii.lg,
+          ...(skin ? null : { background: mix(accent, c.surface, 0.88), boxShadow: shadowCss(theme, 'md') }),
+          alignItems: 'center',
+        })}
+      >
+        <Seat
+          testId="rummy-seat"
+          name={rummySeatName(1, labels)}
+          count={state.hands[1].length}
+          countLabel={fmt(labels, labels.a11yCardCount, { n: state.hands[1].length })}
+          active={otherActive}
+          warn={state.hands[1].length <= 2}
+          theme={theme}
+          accent={accent}
+        />
+        {meldsEl}
+        {piles}
+        {hand}
+        {buttons}
+        <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
+        <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '30%', left: '45%' }} />
+        <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
+      </div>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {

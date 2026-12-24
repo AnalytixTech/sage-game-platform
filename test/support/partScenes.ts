@@ -7,6 +7,12 @@ const points = { lines: 'M30 30L320 30M30 30L30 320M30 320L320 320', spots: '30 
 const board: Scene[number] = ['board', 350, 350, points];
 const pieces: Scene = [['piece', 40, 40, { mine: true }], ['piece', 40, 40, { mine: false }]];
 
+const cards: Scene = [...['AS', '8H', '10D', 'QC', 'KH'].map((c): Scene[number] => ['card', 60, 84, { rank: c.slice(0, -1), suit: c.slice(-1) }]), ['card', 60, 84, { rank: '4', suit: 'S', dim: true }], ['back', 60, 84]];
+const slots: Scene = [['slot', 60, 84, { on: false }], ['slot', 60, 84, { on: true }]];
+
+/** Colours that a game's view uses itself, for text and panels, so no drawing shows them. */
+export const VIEW_COLORS: Record<string, string[]> = { fiveDice: ['paper', 'print', 'held'], propertyTrade: ['print'] };
+
 export const PART_SCENES: Record<string, Scene> = {
   tsoroYematatu: [board, ...pieces],
   dara: [board, ...pieces],
@@ -27,4 +33,19 @@ export const PART_SCENES: Record<string, Scene> = {
   chineseCheckers: [['board', 350, 400, points], ...pieces],
   fleetHunt: [['board', 350, 350], ['ship', 140, 35, { down: false, sunk: false }], ['ship', 35, 105, { down: true, sunk: true }], ['miss', 30, 30], ['hit', 30, 30, { sunk: false }], ['hit', 30, 30, { sunk: true }], ['aim', 25, 25]],
   codeBreaker: [['board', 200, 350], ['row', 180, 30], ['hole', 28, 28], ...Array.from({ length: 8 }, (_, i): Scene[number] => ['gem', 30, 30, { i }]), ...['exact', 'near', 'none'].map((kind): Scene[number] => ['mark', 9, 9, { kind }])],
+  backgammon: [['board', 350, 300], ['piece', 26, 26, { mine: true }], ['piece', 26, 26, { mine: false }], ['piece', 26, 8, { mine: true, side: true }], ['die', 40, 40, { n: 5 }]],
+  ludo: [['board', 350, 350, { playing: '0 2' }], ...[0, 1, 2, 3].map((who): Scene[number] => ['pawn', 24, 30, { who, n: who + 1 }]), ['die', 40, 40, { n: 5 }]],
+  snakesLadders: [['board', 350, 350, { ladders: '6 25;40 59;63 81', snakes: '17 4;54 34;87 24' }], ...[0, 1, 2, 3].map((who): Scene[number] => ['pawn', 24, 30, { who }]), ['die', 40, 40, { n: 5 }]],
+  fiveDice: [['tray', 350, 120], ['die', 50, 50, { n: 5 }], ['die', 50, 50, { n: 6 }]],
+  propertyTrade: [['board', 350, 350], ...[0, 1, 2, 3, 4, 5, 6, 7].map((group): Scene[number] => ['space', 50, 40, { side: group % 4, group, closed: group === 3 }]), ['space', 50, 50, { corner: true }], ['house', 12, 12], ['house', 14, 16, { tower: true }], ...[0, 1, 2, 3].map((who): Scene[number] => ['pawn', 20, 26, { who }]), ['die', 40, 40, { n: 5 }]],
+  dominoes: [['table', 350, 200], ['tile', 40, 80, { a: 6, b: 3 }], ['tile', 80, 40, { a: 5, b: 0, glow: true }], ['back', 20, 40]],
+  numberTiles: [...[0, 1, 2, 3, 4].map((suit): Scene[number] => ['tile', 36, 48, { suit, n: suit + 3 }]), ['tile', 36, 48, { suit: 4, n: 0, star: true }], ['rack', 350, 120, { rows: 2, step: 58, top: 8 }]],
+  mahjongSolitaire: [...['pebbles', 'reeds', 'stars', 'arrows'].flatMap((kind): Scene => [1, 5, 9].map((rank) => ['tile', 40, 54, { kind, rank, depth: 4 }])), ...[1, 2, 3].map((rank): Scene[number] => ['tile', 40, 54, { kind: 'gems', rank, depth: 4 }]), ...[1, 2, 3, 4].flatMap((rank): Scene => ['blossoms', 'moons'].map((kind) => ['tile', 40, 54, { kind, rank, depth: 4, blocked: rank === 4, ring: rank === 3 }]))],
+  crazyEights: [...cards, ['disc', 200, 200]],
+  hearts: cards,
+  spades: cards,
+  rummy: cards,
+  solitaire: [...cards, ...slots],
+  spiderSolitaire: [...cards, ...slots],
+  freecell: [...cards, ...slots],
 };

@@ -23,6 +23,7 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useLand, useMotion } from '../ui';
 import { Die } from './dice';
@@ -70,6 +71,7 @@ const BoardArt = React.memo(function BoardArt({ theme, accent }: { theme: SageTh
 /** One checker; `slide` plays it in from where it came while a move plays back. */
 function Checker({ x, y, size, side, label, tray, slide }: { x: number; y: number; size: number; side: 0 | 1; label?: string | number; tray?: boolean; slide: { dx: number; dy: number; key: number } | null }) {
   const ref = useLand<HTMLDivElement>(true, { slide });
+  const skin = useSkin(BACKGAMMON_ID);
   const col = BACKGAMMON_CHECKER_COLOURS[side];
   const h = tray ? size * 0.3 : size;
   return (
@@ -84,9 +86,10 @@ function Checker({ x, y, size, side, label, tray, slide }: { x: number; y: numbe
         height: h,
         boxSizing: 'border-box',
         borderRadius: tray ? size * 0.08 : '50%',
-        background: col.fill,
-        border: `${Math.max(1, Math.round(size * 0.08))}px solid ${col.edge}`,
-        boxShadow: tray ? undefined : `inset 0 0 0 ${Math.max(1, Math.round(size * 0.14))}px ${alpha(col.edge, 0.25)}, 0 1px 2px ${alpha('#000000', 0.35)}`,
+        isolation: 'isolate',
+        background: skin ? 'none' : col.fill,
+        border: skin ? 'none' : `${Math.max(1, Math.round(size * 0.08))}px solid ${col.edge}`,
+        boxShadow: tray || skin ? undefined : `inset 0 0 0 ${Math.max(1, Math.round(size * 0.14))}px ${alpha(col.edge, 0.25)}, 0 1px 2px ${alpha('#000000', 0.35)}`,
         color: side === 0 ? '#3b3f4a' : '#f5efe2',
         fontSize: Math.round(size * 0.42),
         fontWeight: 700,
@@ -96,6 +99,7 @@ function Checker({ x, y, size, side, label, tray, slide }: { x: number; y: numbe
         zIndex: slide ? 3 : 1,
       }}
     >
+      {skin?.behind('piece', size, h, { mine: side === 0, side: !!tray })}
       {label}
     </div>
   );
@@ -118,7 +122,8 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   const { events, seq } = useGameEvents(state, backgammonEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, BACKGAMMON_ID);
+  const skin = useSkin(BACKGAMMON_ID);
+  const accent = skin ? c.primary : gameAccent(theme, BACKGAMMON_ID);
 
   const doRoll = useCallback(() => dispatch('ROLL', {}), [dispatch]);
   const doUndo = useCallback(() => dispatch('UNDO', {}), [dispatch]);
@@ -257,9 +262,9 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   );
 
   const board = width ? (
-    <div ref={room.board} data-testid="backgammon" role="group" aria-label={text.board} style={{ position: 'relative', width, height, flex: 'none', borderRadius: theme.radii.md, overflow: 'hidden', boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }}>
+    <div ref={room.board} data-testid="backgammon" role="group" aria-label={text.board} style={{ position: 'relative', width, height, flex: 'none', borderRadius: theme.radii.md, isolation: 'isolate', ...(skin ? null : { overflow: 'hidden', boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }) }}>
       <style>{CSS}</style>
-      <BoardArt theme={theme} accent={accent} />
+      {skin ? skin.behind('board', width, height) : <BoardArt theme={theme} accent={accent} />}
       {checkers}
       {hits}
       <FloatUp trigger={hit ? seq : null} text={hit ? '×' : ''} color={c.success} style={{ top: '45%', left: '45%' }} />
@@ -274,9 +279,9 @@ export function BackgammonView({ state: real, dispatch, theme, labels, paused, e
   const diceEl = (
     <div style={row(theme.spacing.sm, { alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center', flexWrap: 'wrap' })}>
       {dice.length ? (
-        dice.map((d, i) => <Die key={i} value={d.value} used={d.used} size={dice.length > 2 ? 36 : 44} theme={theme} rollKey={state.rolls} accent={moverColour} label={`${state.turn === 0 ? labels.you : labels.computer}: ${d.value}`} testId={`backgammon-die-${i}`} />)
+        dice.map((d, i) => <Die key={i} skin={skin} value={d.value} used={d.used} size={dice.length > 2 ? 36 : 44} theme={theme} rollKey={state.rolls} accent={moverColour} label={`${state.turn === 0 ? labels.you : labels.computer}: ${d.value}`} testId={`backgammon-die-${i}`} />)
       ) : (
-        <Die value={null} size={44} theme={theme} label={text.roll} testId="backgammon-die-0" />
+        <Die skin={skin} value={null} size={44} theme={theme} label={text.roll} testId="backgammon-die-0" />
       )}
       <Button label={text.roll} onClick={doRoll} disabled={!canRoll} testId="backgammon-roll" />
       <Button label={text.undo} onClick={doUndo} disabled={!canUndo} variant="secondary" compact testId="backgammon-undo" />

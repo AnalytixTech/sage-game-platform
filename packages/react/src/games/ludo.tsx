@@ -19,12 +19,15 @@ import {
   SageTheme,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { Die } from './dice';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
 
 const BOARD_MAX = 600;
+/** The rich design's names for the players' colours. */
+const PLAYER_SHADES = ['yours', 'player2', 'player3', 'player4'];
 const N = 15;
 
 /** A five-pointed star centred on (cx, cy), for the safe squares. */
@@ -89,7 +92,9 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
   const { events, seq } = useGameEvents(state, ludoEvents, 'move');
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
-  const accent = gameAccent(theme, LUDO_ID);
+  const skin = useSkin(LUDO_ID);
+  const accent = skin ? c.primary : gameAccent(theme, LUDO_ID);
+  const colourOf = (colour: number) => (skin ? skin.color(PLAYER_SHADES[colour]) : LUDO_COLOURS[colour]);
 
   const doRoll = useCallback(() => dispatch('ROLL', {}), [dispatch]);
   const doMove = useCallback((token: number) => dispatch('MOVE', { token }), [dispatch]);
@@ -116,7 +121,7 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
   const gained = findEvent(events, 'piecesCaptured');
   const lost = findEvent(events, 'piecesLost');
   const scored = findEvent(events, 'scored');
-  const moverColour = LUDO_COLOURS[state.colours[state.turn]];
+  const moverColour = colourOf(state.colours[state.turn]);
   const step = motion.reduced ? 0 : LUDO_MS.step;
 
   // Tokens sharing a square fan out a little so each can be seen and tapped.
@@ -153,9 +158,10 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
         height: size,
         borderRadius: '50%',
         padding: 0,
-        background: LUDO_COLOURS[colour],
-        border: `${Math.max(2, Math.round(size * 0.12))}px solid #ffffff`,
-        boxShadow: canMove ? `0 0 0 3px ${accent}, 0 2px 6px ${alpha('#000000', 0.35)}` : `0 1px 3px ${alpha('#000000', 0.35)}`,
+        isolation: 'isolate',
+        background: skin ? 'none' : LUDO_COLOURS[colour],
+        border: skin ? 'none' : `${Math.max(2, Math.round(size * 0.12))}px solid #ffffff`,
+        boxShadow: skin ? (canMove ? `0 0 0 2.5px ${accent}, 0 0 10px 3px ${alpha(accent, 0.8)}` : 'none') : canMove ? `0 0 0 3px ${accent}, 0 2px 6px ${alpha('#000000', 0.35)}` : `0 1px 3px ${alpha('#000000', 0.35)}`,
         transition: step ? `left ${step}ms ease-out, top ${step}ms ease-out, opacity ${LUDO_MS.capture}ms, transform ${LUDO_MS.capture}ms` : undefined,
         opacity: doomed ? 0.3 : 1,
         transform: doomed ? 'scale(0.6)' : canMove && !motion.reduced ? 'scale(1.08)' : undefined,
@@ -169,18 +175,20 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
       tokenEls.push(
         p === 0 ? (
           <button key={`k${p}-${t}`} type="button" data-testid={`ludo-token-${t}`} aria-label={name} disabled={!canMove} onClick={() => doMove(t)} style={{ ...style, fontSize: Math.round(size * 0.42), fontWeight: 700 }}>
-            {t + 1}
+            {skin ? skin.behind('pawn', size, size, { who: colour, n: t + 1 }) : t + 1}
           </button>
         ) : (
-          <div key={`k${p}-${t}`} role="img" aria-label={name} style={style} />
+          <div key={`k${p}-${t}`} role="img" aria-label={name} style={style}>
+            {skin?.behind('pawn', size, size, { who: colour })}
+          </div>
         )
       );
     });
   }
 
   const board = side ? (
-    <div ref={room.board} data-testid="ludo" role="group" aria-label={text.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, overflow: 'hidden', boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }}>
-      <LudoBoardArt theme={theme} playing={state.colours} />
+    <div ref={room.board} data-testid="ludo" role="group" aria-label={text.board} style={{ position: 'relative', width: side, height: side, flex: 'none', borderRadius: theme.radii.md, isolation: 'isolate', ...(skin ? null : { overflow: 'hidden', boxShadow: `0 2px 10px ${alpha('#000000', 0.18)}` }) }}>
+      {skin ? skin.behind('board', side, side, { playing: state.colours.join(' ') }) : <LudoBoardArt theme={theme} playing={state.colours} />}
       {tokenEls}
       <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.pieces}` : ''} color={c.success} style={{ top: '44%', left: '46%' }} />
       <FloatUp trigger={scored ? seq : null} text={scored ? '★' : ''} color={c.warning} style={{ top: '40%', left: '48%' }} />
@@ -192,7 +200,7 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
   const wide = room.wide;
   const dieEl = (
     <div style={row(theme.spacing.md, { alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center' })}>
-      <Die value={state.die} size={56} theme={theme} rollKey={state.rolls} accent={moverColour} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${ludoPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testId="ludo-die" />
+      <Die skin={skin} value={state.die} size={56} theme={theme} rollKey={state.rolls} accent={moverColour} onPress={canRoll ? doRoll : undefined} disabled={!canRoll} label={state.die ? `${ludoPlayerName(state, state.turn, labels)}: ${state.die}` : text.roll} testId="ludo-die" />
       <Button label={text.roll} onClick={doRoll} disabled={!canRoll} testId="ludo-roll" />
     </div>
   );
@@ -200,7 +208,7 @@ export function LudoView({ state: real, dispatch, theme, labels, paused, ended }
     <div style={stack(4)}>
       {state.colours.map((colour, p) => (
         <div key={p} style={row(8, { alignItems: 'center', fontWeight: state.turn === p ? 700 : 400, color: state.turn === p ? c.text : c.textMuted, ...typeStyle(theme, theme.typography.body) })}>
-          <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: LUDO_COLOURS[colour], flex: 'none' }} />
+          <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: colourOf(colour), flex: 'none' }} />
           <span style={{ flex: 1 }}>{ludoPlayerName(state, p, labels)}</span>
           <span>
             {ludoHomeCount(state.tokens[p])}/4

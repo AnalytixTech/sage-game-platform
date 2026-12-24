@@ -17,6 +17,7 @@ import {
   useDominoPick,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 import { PIPS } from './Dice';
@@ -68,6 +69,9 @@ export const DominoFace = memo(function DominoFace({
   glow?: boolean;
   dim?: boolean;
 }) {
+  const skin = useSkin(DOMINOES_ID);
+  const [w, h] = upright ? [unit, unit * 2] : [unit * 2, unit];
+  if (skin) return <View style={{ width: w, height: h, opacity: dim ? 0.55 : 1 }}>{hidden ? skin.draw('back', w, h) : skin.draw('tile', w, h, { a: first, b: second, glow })}</View>;
   return (
     <View
       style={{
@@ -108,6 +112,7 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
   const { events, seq } = useGameEvents(state, dominoesEvents, 'move');
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
+  const skin = useSkin(DOMINOES_ID);
   const accent = gameAccent(theme, DOMINOES_ID);
 
   const width = Math.max(240, room.width);
@@ -166,8 +171,9 @@ export function DominoesView({ state: real, dispatch, theme, labels, paused, end
     <View
       testID="dominoes-table"
       onLayout={room.onBoardLayout}
-      style={{ alignSelf: 'stretch', height: Math.max(unit * 3, snake.height * unit + 8), borderRadius: theme.radii.lg, backgroundColor: mix(accent, '#000000', 0.55), overflow: 'hidden' }}
+      style={{ alignSelf: 'stretch', height: Math.max(unit * 3, snake.height * unit + 8), borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, '#000000', 0.55), overflow: skin ? 'visible' : 'hidden' }}
     >
+      {skin?.behind('table', width, Math.max(unit * 3, snake.height * unit + 8))}
       <View style={{ position: 'absolute', left: Math.max(4, Math.round((width - snake.width * unit) / 2)), top: 4 }}>
         {snake.spots.map((s) => {
           const isEnd = (s.i === 0 && choosingEnds.includes('left')) || (s.i === shownLine.length - 1 && choosingEnds.includes('right'));

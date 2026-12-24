@@ -10,6 +10,34 @@ A colour marked *accent* takes the `accent` setting, and one marked *board* take
 
 This page is written by `tools/docs/graphics-reference.mjs`.
 
+## Backgammon
+
+**`backgammon`**: a leather case lined with felt.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#7f6542` |
+| `ink` | Text on the ground. | `#fff6e4` |
+| `board` | The leather. *board* | `#52290f` |
+| `stitch` | The stitching. | `#e6b566` |
+| `felt` | The lining. | `#154234` |
+| `lightPoint` | The light points. | `#d9b577` |
+| `darkPoint` | The dark points. | `#9c3b24` |
+| `yours` | The player's pieces. | `#f1e6cf` |
+| `theirs` | The other player's pieces. | `#33271f` |
+| `die` | The dice. | `#f3ead4` |
+| `pip` | The spots. | `#2a1a10` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffd166` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `stitch` | The stitching. |
+| `rings` | The rings turned into each piece. |
+| `numbers` | The numbers of the points. |
+
 ## Chess
 
 **`chess`**: a marble board in a brass frame.
@@ -86,6 +114,31 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `bolts` | The bolts. |
 | `facets` | The cut faces of the gems. |
 
+## Crazy Eights
+
+**`crazyEights`**: pop art, with cards that shout.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#ff4c94` |
+| `ink` | Text on the ground. | `#1b0512` |
+| `rays` | The rays behind the table. | `#ffd21f` |
+| `disc` | The disc under the piles. | `#19c8d8` |
+| `card` | The cards. | `#ffffff` |
+| `red` | Hearts and diamonds. | `#ff2d55` |
+| `black` | Spades and clubs. | `#111111` |
+| `back` | The backs of the cards. *accent* | `#6a2cff` |
+| `backPattern` | The pattern on the backs. | `#ffe14a` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#5a1bf0` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The rays and dots. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+| `disc` | The disc under the piles. |
+
 ## Dara
 
 **`dara`**: a sand tray on indigo cloth, sticks against stones.
@@ -109,6 +162,29 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `grain` | The texture of the materials. |
 | `gloss` | Highlights where the light catches. |
 | `frame` | The edge of the tray. |
+
+## Dominoes
+
+**`dominoes`**: ivory tiles on a table by the sea.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#174659` |
+| `ink` | Text on the ground. | `#fff7e0` |
+| `table` | The table. *board* | `#2f87a5` |
+| `tile` | The tiles. | `#f3e9d0` |
+| `pip` | The spots. | `#1d2a33` |
+| `pin` | The brass pin. | `#c79a3c` |
+| `back` | The backs. | `#d8c49a` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffb703` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The pattern on the ground. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `pin` | The brass pin. |
 
 ## Dots and Boxes
 
@@ -176,6 +252,30 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `border` | The inlaid border. |
 | `veins` | The veins in the stones. |
 
+## Five Dice
+
+**`fiveDice`**: a stitched leather tray and a paper score card.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#1f2a25` |
+| `ink` | Text on the ground. | `#fdf3dc` |
+| `tray` | The leather. *accent* | `#7a1b1a` |
+| `stitch` | The stitching. | `#d8a35f` |
+| `paper` | The score card. | `#fbf4e0` |
+| `print` | Text on the score card. | `#3f3020` |
+| `die` | The dice. | `#f6ebd2` |
+| `pip` | The spots. | `#3a0d0c` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ff8a72` |
+| `held` | The dice you keep. | `#ffd98a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `stitch` | The stitching. |
+
 ## Five in a Row
 
 **`fiveInARow`**: drops of ink on rice paper.
@@ -224,6 +324,30 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `compass` | The compass rose. |
 | `grid` | The lines between squares. |
 
+## FreeCell
+
+**`freecell`**: cut glass among mountains of ice.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#abdaec` |
+| `ink` | Text on the ground. | `#0b2c42` |
+| `ice` | The mountains and cracks. | `#ffffff` |
+| `card` | The cards. | `#fafdff` |
+| `red` | Hearts and diamonds. | `#d2263f` |
+| `black` | Spades and clubs. | `#163a55` |
+| `back` | The backs of the cards. | `#3d9cc4` |
+| `backPattern` | The pattern on the backs. | `#e8f8ff` |
+| `slot` | The empty places. | `#ffffff` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#0f6f9c` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The mountains and cracks. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+
 ## Go
 
 **`go`**: a kaya board, slate and shell.
@@ -248,6 +372,31 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `stars` | The dots that mark points on the board. |
 | `shell` | The lines in the white stones. |
 
+## Hearts
+
+**`hearts`**: rose velvet and gold.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#6f0f2e` |
+| `ink` | Text on the ground. | `#fff3ea` |
+| `gilt` | The gold heart. | `#d9a94f` |
+| `card` | The cards. | `#fff5ea` |
+| `red` | Hearts and diamonds. | `#b3123c` |
+| `black` | Spades and clubs. | `#2c1420` |
+| `back` | The backs of the cards. *accent* | `#7d0f33` |
+| `backPattern` | The pattern on the backs. | `#f1c879` |
+| `edging` | The thin line round each card. | `#e4c9a6` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffcf6b` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The hearts in the velvet. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+| `cardFrame` | The thin line round each card. |
+
 ## Hex
 
 **`hex`**: glazed ceramic tiles.
@@ -266,6 +415,68 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
 | `sides` | The coloured sides to join. |
 | `glaze` | The lit edge on each tile. |
+
+## Ludo
+
+**`ludo`**: a painted board on teal cloth.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#0e6b73` |
+| `ink` | Text on the ground. | `#ffffff` |
+| `board` | The wooden edge. *board* | `#e2a84e` |
+| `paper` | The painted middle. | `#fff6e2` |
+| `square` | The empty squares. | `#ecdcb6` |
+| `star` | The stars on the safe squares. | `#a87c34` |
+| `yours` | The player's pawns. *accent* | `#d92b2b` |
+| `player2` | The second player's pawns. | `#1f9d48` |
+| `player3` | The third player's pawns. | `#f4b400` |
+| `player4` | The fourth player's pawns. | `#1f6fe0` |
+| `die` | The dice. | `#f3ead4` |
+| `pip` | The spots. | `#2a1a10` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffd447` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The pattern on the ground. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `stars` | The stars on the safe squares. |
+| `numbers` | The numbers on the pawns. |
+
+## Mahjong Solitaire
+
+**`mahjongSolitaire`**: jade-backed tiles in a bamboo garden.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#8fb89a` |
+| `ink` | Text on the ground. | `#0d2c21` |
+| `bamboo` | The bamboo. | `#4c7a62` |
+| `tile` | The faces of the tiles. | `#f4eedb` |
+| `back` | The backs, seen at the edges. *accent* | `#1c8262` |
+| `pebbles` | The pebble tiles. | `#0f8a7c` |
+| `pebbles2` | The second colour on the pebble tiles. | `#1c6fb0` |
+| `reeds` | The reed tiles. | `#1f8a4d` |
+| `stars` | The star tiles. | `#c0392b` |
+| `arrows` | The arrow tiles. | `#28469e` |
+| `gem1` | The first gem. | `#d3303f` |
+| `gem2` | The second gem. | `#1c9a55` |
+| `gem3` | The third gem. | `#2a6fe0` |
+| `blossom1` | The first blossom. | `#e0508c` |
+| `blossom2` | The second blossom. | `#ec7a2c` |
+| `blossom3` | The third blossom. | `#8a55e0` |
+| `blossom4` | The fourth blossom. | `#1296b4` |
+| `moon` | The night behind the moons. | `#2f3f86` |
+| `gold` | The moons. | `#e8a918` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ff9d00` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The bamboo. |
+| `gloss` | Highlights where the light catches. |
 
 ## Morabaraba
 
@@ -314,6 +525,31 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `border` | The inlaid border. |
 | `rings` | The rings turned into each piece. |
 
+## Number Tiles
+
+**`numberTiles`**: cream tiles on a wooden rack.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#e4d7c0` |
+| `ink` | Text on the ground. | `#33240f` |
+| `weave` | The weave of the cloth. | `#a8946d` |
+| `tile` | The tiles. | `#f6f0e1` |
+| `sun` | The first colour of number. | `#c96f00` |
+| `sea` | The second colour of number. | `#0f6db8` |
+| `leaf` | The third colour of number. | `#1f7d37` |
+| `plum` | The fourth colour of number. | `#8f2585` |
+| `star` | The star tile. | `#1f2937` |
+| `rack` | The wooden rack. *board* | `#a1622f` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#8a2580` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The weave of the cloth. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+
 ## Peg Solitaire
 
 **`pegSolitaire`**: a round walnut board with brass pegs.
@@ -333,6 +569,46 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `grain` | The texture of the materials. |
 | `gloss` | Highlights where the light catches. |
 | `groove` | The groove round the edge. |
+
+## Property Trade
+
+**`propertyTrade`**: a night market under string lights.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#33205a` |
+| `ink` | Text on the ground. | `#fff3d6` |
+| `board` | The wooden edge. *board* | `#6a4a2a` |
+| `street` | The middle of the board. | `#352c50` |
+| `stall` | The spaces. | `#f6e6c6` |
+| `corner` | The corner spaces. | `#2c235a` |
+| `print` | Text on the spaces. | `#3a2412` |
+| `lamp` | The string lights. | `#ffcf5a` |
+| `clay` | The first group of awnings. | `#c85a1e` |
+| `teal` | The second group of awnings. | `#0f9d90` |
+| `lilac` | The third group of awnings. | `#8b5cf6` |
+| `lime` | The fourth group of awnings. | `#6fa816` |
+| `rose` | The fifth group of awnings. | `#db2777` |
+| `sky` | The sixth group of awnings. | `#1487cf` |
+| `gold` | The seventh group of awnings. | `#d99a10` |
+| `house` | The houses. | `#1f7a45` |
+| `tower` | The towers. | `#a3241f` |
+| `yours` | The player's pawns. *accent* | `#17a589` |
+| `player2` | The second player's pawns. | `#ef5b2b` |
+| `player3` | The third player's pawns. | `#e0a800` |
+| `player4` | The fourth player's pawns. | `#d63a94` |
+| `die` | The dice. | `#f1ebfb` |
+| `pip` | The spots. | `#40246b` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffc94d` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The rooftops and lights behind the board. |
+| `gloss` | Highlights where the light catches. |
+| `grain` | The texture of the materials. |
+| `lamps` | The string lights. |
+| `awnings` | The awnings over the spaces. |
 
 ## Reversi
 
@@ -354,6 +630,147 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `grain` | The texture of the materials. |
 | `gloss` | Highlights where the light catches. |
 | `lines` | The stitched lines. |
+
+## Rummy
+
+**`rummy`**: a raffia mat in the sun.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#f0cd8e` |
+| `ink` | Text on the ground. | `#3c2206` |
+| `mat` | The mat. | `#dba85c` |
+| `band` | The rings round the mat. | `#b23a24` |
+| `band2` | The ring between them. | `#1f6f5c` |
+| `card` | The cards. | `#fffbf0` |
+| `red` | Hearts and diamonds. | `#cf3a23` |
+| `black` | Spades and clubs. | `#214238` |
+| `back` | The backs of the cards. *accent* | `#1f6f5c` |
+| `backPattern` | The pattern on the backs. | `#d7f2d0` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#1f7f68` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The mat. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+
+## Snakes and Ladders
+
+**`snakesLadders`**: a sunny garden, glossy snakes and wooden ladders.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#a8dc7c` |
+| `ink` | Text on the ground. | `#12331a` |
+| `leaf` | The leaves. | `#1f7a47` |
+| `board` | The wooden edge. *board* | `#7a4a1c` |
+| `square1` | The first colour of square. | `#ffe1a6` |
+| `square2` | The second colour of square. | `#ffc9a3` |
+| `square3` | The third colour of square. | `#cfeab0` |
+| `square4` | The fourth colour of square. | `#b9e3e6` |
+| `square5` | The fifth colour of square. | `#f7c6d9` |
+| `number` | The numbers. | `#5a3818` |
+| `ladder` | The ladders. | `#dd9a3c` |
+| `snake1` | The first colour of snake. | `#d8452f` |
+| `snake2` | The second colour of snake. | `#7f46d6` |
+| `snake3` | The third colour of snake. | `#23985a` |
+| `yours` | The player's pawns. *accent* | `#e0368f` |
+| `player2` | The second player's pawns. | `#1c7fd6` |
+| `player3` | The third player's pawns. | `#ee8a12` |
+| `player4` | The fourth player's pawns. | `#0f8f63` |
+| `die` | The dice. | `#f4ecdb` |
+| `pip` | The spots. | `#c4312e` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffb347` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The leaves. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `numbers` | The numbers. |
+| `scales` | The marks on the snakes. |
+
+## Solitaire
+
+**`solitaire`**: a writing desk under a lamp.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#432818` |
+| `ink` | Text on the ground. | `#fdf0d5` |
+| `lamp` | The light of the lamp. | `#ffc36b` |
+| `card` | The cards. | `#fbf2dd` |
+| `red` | Hearts and diamonds. | `#a8322a` |
+| `black` | Spades and clubs. | `#2b2a33` |
+| `back` | The backs of the cards. *accent* | `#33507a` |
+| `backPattern` | The pattern on the backs. | `#f0ddb8` |
+| `edging` | The thin line round each card. | `#d9c496` |
+| `slot` | The empty places. | `#d9b27a` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffc766` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The wood and the light of the lamp. |
+| `grain` | The grain of the wood. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+| `cardFrame` | The thin line round each card. |
+
+## Spades
+
+**`spades`**: a jazz club at midnight.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#0d1648` |
+| `ink` | Text on the ground. | `#fbeecb` |
+| `gilt` | The gold lines. | `#d9ab50` |
+| `beam` | The spotlights. | `#8d9fff` |
+| `card` | The cards. | `#faf8f1` |
+| `red` | Hearts and diamonds. | `#b9222b` |
+| `black` | Spades and clubs. | `#0d1440` |
+| `back` | The backs of the cards. *accent* | `#0f1850` |
+| `backPattern` | The pattern on the backs. | `#d9ab50` |
+| `edging` | The thin line round each card. | `#c9a65a` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffd36e` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The spotlights and gold lines. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+| `cardFrame` | The thin line round each card. |
+
+## Spider Solitaire
+
+**`spiderSolitaire`**: a web in the moonlight.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#1f1a3c` |
+| `ink` | Text on the ground. | `#f1eeff` |
+| `web` | The web. | `#d6d0ff` |
+| `moon` | The moon. | `#efe8c6` |
+| `card` | The cards. | `#f0ecff` |
+| `red` | Hearts and diamonds. | `#b81a3e` |
+| `black` | Spades and clubs. | `#1b1735` |
+| `back` | The backs of the cards. *accent* | `#2a2350` |
+| `backPattern` | The pattern on the backs. | `#c9c2f2` |
+| `slot` | The empty places. | `#8f86c9` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffd76a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The web and the moon. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+| `moon` | The moon. |
 
 ## Tic-Tac-Toe
 

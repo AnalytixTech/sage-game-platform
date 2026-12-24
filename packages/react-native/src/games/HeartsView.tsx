@@ -18,9 +18,10 @@ import {
   useGameEvents,
   useHearts,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
-import { PlayingCard } from './Cards';
+import { PlayingCard, CardSkin } from './Cards';
 import { CardHand, Seat, SuitMark, TrickArea } from './CrazyEights/Table';
 
 const ID = 'game_hearts_001';
@@ -35,7 +36,8 @@ export function HeartsView({ state: real, dispatch, theme, labels, paused, ended
   const room = useBoardFit(TABLE_MAX, theme.spacing.lg, { sidePanel: true });
   const t = heartsWords(labels);
   const c = theme.colors;
-  const accent = gameAccent(theme, ID);
+  const skin = useSkin(ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, ID);
   const caption = typeStyle(theme, theme.typography.caption);
 
   const inner = room.width - theme.spacing.md * 2;
@@ -167,20 +169,22 @@ export function HeartsView({ state: real, dispatch, theme, labels, paused, ended
   );
 
   const tableEl = (
-    <View
-      testID="hearts-table"
-      onLayout={room.onBoardLayout}
-      style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.88), alignItems: 'center' }, shadowStyle(theme, 'md')]}
-    >
-      {top}
-      {middle}
-      {table.passing ? (
-        <Button label={fmt(labels, t.passButton, { who: seatName(heartsPassTarget(0, state.passDir)) })} onPress={table.pass} disabled={!table.canPass} compact testID="hearts-pass" />
-      ) : null}
-      {hand}
-      <FloatUp trigger={lost ? seq : null} text={lost ? `+${lost.points}` : ''} color={c.warning} style={{ bottom: '20%', left: '46%' }} />
-      <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
-    </View>
+    <CardSkin.Provider value={skin}>
+      <View
+        testID="hearts-table"
+        onLayout={room.onBoardLayout}
+        style={[{ width: room.width, gap: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.88), alignItems: 'center' }, skin ? null : shadowStyle(theme, 'md')]}
+      >
+        {top}
+        {middle}
+        {table.passing ? (
+          <Button label={fmt(labels, t.passButton, { who: seatName(heartsPassTarget(0, state.passDir)) })} onPress={table.pass} disabled={!table.canPass} compact testID="hearts-pass" />
+        ) : null}
+        {hand}
+        <FloatUp trigger={lost ? seq : null} text={lost ? `+${lost.points}` : ''} color={c.warning} style={{ bottom: '20%', left: '46%' }} />
+        <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
+      </View>
+    </CardSkin.Provider>
   );
 
   if (room.wide) {
