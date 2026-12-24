@@ -1,5 +1,5 @@
 import React, { CSSProperties, memo } from 'react';
-import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme } from '@sagegames/react-headless';
+import { alpha, defaultLabels, mix, PointPickModel, pointSize, SageLabels, SageTheme, Skin, useSkin, pointArt } from '@sagegames/react-headless';
 import { gradientCss, useLand } from '../ui';
 
 /**
@@ -20,6 +20,8 @@ export interface PointBoardProps {
   /** Words for screen readers; the provider's labels. */
   labels?: SageLabels;
   testId: string;
+  /** The game, for its rich drawings when the app has them. */
+  gameId: string;
   /** Where each point sits, from 0 to 1 across and down. */
   layout: ReadonlyArray<readonly [number, number]>;
   /** Lines drawn between points. */
@@ -55,6 +57,7 @@ interface PointProps {
   x: number;
   y: number;
   size: number;
+  skin: Skin | null;
   theme: SageTheme;
   source: boolean;
   picked: boolean;
@@ -70,9 +73,9 @@ interface PointProps {
   onTap: (point: number) => void;
 }
 
-const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, last, glow, doomed, slide, cursor, disabled, testId, onTap }: PointProps) {
+const Point = memo(function Point({ labels, point, label, cell, x, y, size, skin, theme, source, picked, target, last, glow, doomed, slide, cursor, disabled, testId, onTap }: PointProps) {
   const c = theme.colors;
-  const piece = Math.round(size * 0.74);
+  const piece = Math.round(size * (skin ? 0.8 : 0.74));
   const ring = picked ? c.primary : target && cell !== 0 ? c.danger : glow ? c.warning : doomed ? c.danger : source ? alpha(c.primary, 0.6) : 'transparent';
   const style: CSSProperties = {
     position: 'absolute',
@@ -114,15 +117,17 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
             height: piece,
             borderRadius: '50%',
             boxSizing: 'border-box',
-            background: cell > 0 ? gradientCss([c.primary, c.primaryAlt]) : PEARL,
-            border: `2px solid ${alpha('#000000', cell > 0 ? 0.25 : 0.18)}`,
-            boxShadow: `0 0 0 ${ring === 'transparent' ? 0 : 3}px ${ring}, 0 3px 0 ${alpha('#000000', 0.35)}`,
+            background: skin ? 'none' : cell > 0 ? gradientCss([c.primary, c.primaryAlt]) : PEARL,
+            border: skin ? 'none' : `2px solid ${alpha('#000000', cell > 0 ? 0.25 : 0.18)}`,
+            boxShadow: skin ? (ring === 'transparent' ? 'none' : `0 0 0 3px ${ring}, 0 0 12px 3px ${alpha(ring, 0.45)}`) : `0 0 0 ${ring === 'transparent' ? 0 : 3}px ${ring}, 0 3px 0 ${alpha('#000000', 0.35)}`,
             transform: picked ? 'translateY(-3px) scale(1.06)' : 'none',
             opacity: doomed ? 0.55 : 1,
             transition: 'opacity 240ms',
           }}
-        />
-      ) : (
+        >
+          {skin?.draw('piece', piece, piece, { mine: cell > 0 })}
+        </span>
+      ) : skin && !target ? null : (
         <span
           aria-hidden
           style={{
@@ -138,8 +143,9 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
   );
 });
 
-export function PointBoard({ labels = defaultLabels, testId, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
+export function PointBoard({ labels = defaultLabels, testId, gameId, layout, lines, cells, pick, last, glow, doomed, slide, width, aspect, accent, theme, disabled, name, boardRef, children }: PointBoardProps) {
   const c = theme.colors;
+  const skin = useSkin(gameId);
   const height = Math.round(width * aspect);
   // Room around the edge so pieces on the outer points aren't clipped.
   const size = pointSize(layout, width, height);
@@ -153,14 +159,18 @@ export function PointBoard({ labels = defaultLabels, testId, layout, lines, cell
       ref={boardRef}
       data-testid={`${testId}-board`}
       role="grid"
-      style={{ position: 'relative', width, height, borderRadius: theme.radii.lg, background: mix(accent, c.surface, 0.86), userSelect: 'none', flex: 'none' }}
+      style={{ position: 'relative', width, height, borderRadius: theme.radii.lg, background: skin ? 'none' : mix(accent, c.surface, 0.86), userSelect: 'none', flex: 'none', isolation: 'isolate' }}
     >
       <style>{POINT_CSS}</style>
-      <svg width={width} height={height} aria-hidden style={{ position: 'absolute', inset: 0 }}>
-        {lines.map(([a, b], i) => (
-          <line key={i} x1={px(a)} y1={py(a)} x2={px(b)} y2={py(b)} stroke={mix(accent, c.text, 0.35)} strokeWidth={3} strokeLinecap="round" />
-        ))}
-      </svg>
+      {skin ? (
+        skin.behind('board', width, height, { ...pointArt(lines, layout.length, px, py), cell: Math.round(size) })
+      ) : (
+        <svg width={width} height={height} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+          {lines.map(([a, b], i) => (
+            <line key={i} x1={px(a)} y1={py(a)} x2={px(b)} y2={py(b)} stroke={mix(accent, c.text, 0.35)} strokeWidth={3} strokeLinecap="round" />
+          ))}
+        </svg>
+      )}
       {layout.map((_, p) => (
         <Point
           key={p}
@@ -171,6 +181,7 @@ export function PointBoard({ labels = defaultLabels, testId, layout, lines, cell
           x={px(p)}
           y={py(p)}
           size={size}
+          skin={skin}
           theme={theme}
           source={pick.path.length === 0 && pick.sources.has(p) && cells[p] !== 0}
           picked={pick.path[0] === p && pick.path.length > 0 && cells[p] !== 0}

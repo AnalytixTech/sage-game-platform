@@ -5,7 +5,7 @@ import { allGames, ayo, GamePreview, SageGameProvider } from '@sagegames/react-n
 import { drawRich } from '../../../test/support/richBoards';
 
 /** What react-native-svg can draw, of the tags the art uses. It ignores the rest without a word. */
-const DRAWN = new Set(['svg', 'defs', 'g', 'path', 'rect', 'circle', 'ellipse', 'linearGradient', 'radialGradient', 'stop', 'clipPath']);
+const DRAWN = new Set(['svg', 'defs', 'g', 'path', 'rect', 'circle', 'ellipse', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'text']);
 
 const load = async (withSvg: boolean) => {
   vi.resetModules();

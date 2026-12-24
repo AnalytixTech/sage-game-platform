@@ -22,6 +22,8 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  pointArt,
+  useSkin,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientCss, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -66,6 +68,7 @@ interface PointProps {
 const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, cursor, disabled, slide, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.8);
+  const skin = useSkin(CHINESE_CHECKERS_GAME_ID);
   const pieceRef = useLand<HTMLSpanElement>(cell !== 0, { from: cell > 0 ? 'below' : 'above', slide });
   const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   const ring = picked ? c.primary : source ? alpha(c.primary, 0.55) : 'transparent';
@@ -106,13 +109,15 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
             height: piece,
             borderRadius: '50%',
             boxSizing: 'border-box',
-            background: cell > 0 ? gradientCss([c.primary, c.primaryAlt]) : PEARL,
-            border: `2px solid ${alpha('#000000', cell > 0 ? 0.25 : 0.2)}`,
-            boxShadow: `0 0 0 ${ring === 'transparent' ? 0 : 2}px ${ring}, 0 2px 0 ${alpha('#000000', 0.35)}`,
+            background: skin ? 'none' : cell > 0 ? gradientCss([c.primary, c.primaryAlt]) : PEARL,
+            border: skin ? 'none' : `2px solid ${alpha('#000000', cell > 0 ? 0.25 : 0.2)}`,
+            boxShadow: skin && ring === 'transparent' ? 'none' : `0 0 0 ${ring === 'transparent' ? 0 : 2}px ${ring}${skin ? '' : `, 0 2px 0 ${alpha('#000000', 0.35)}`}`,
             transform: picked ? 'translateY(-2px) scale(1.08)' : 'none',
           }}
-        />
-      ) : (
+        >
+          {skin?.draw('piece', piece, piece, { mine: cell > 0 })}
+        </span>
+      ) : skin && !target ? null : (
         <span
           aria-hidden
           style={{
@@ -142,6 +147,7 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, CHINESE_CHECKERS_GAME_ID);
+  const skin = useSkin(CHINESE_CHECKERS_GAME_ID);
   const width = boardWidth(room, CC_BOARD_ASPECT);
   const height = Math.round(width * CC_BOARD_ASPECT);
   const unit = width / 14;
@@ -157,9 +163,11 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
   const line = mix(accent, c.text, 0.4);
 
   const board = (
-    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="cc-board" style={{ position: 'relative', width, height, flex: 'none', userSelect: 'none' }}>
+    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="cc-board" style={{ position: 'relative', width, height, flex: 'none', userSelect: 'none', isolation: 'isolate' }}>
+      {skin?.behind('board', width, height, { spots: pointArt([], CC_COORDS.length, px, py).spots })}
       <style>{POINT_CSS}</style>
       <svg width={width} height={height} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+        <g style={{ display: skin ? 'none' : undefined }}>
         <polygon
           points={cornersPx(
             [
@@ -219,6 +227,7 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
         {ccRuns.map(([a, b], i) => (
           <line key={i} x1={px(a)} y1={py(a)} x2={px(b)} y2={py(b)} stroke={alpha(line, 0.28)} strokeWidth={1} />
         ))}
+        </g>
         {cpuPath ? (
           <polyline
             points={cpuPath.map((p) => `${px(p)},${py(p)}`).join(' ')}

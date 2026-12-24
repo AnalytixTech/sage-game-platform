@@ -1,0 +1,47 @@
+/** What each colour and part is, for graphics-reference.mjs. A game's own words win over the shared ones. */
+export const WORDS = {
+  colors: {
+    ground: 'What the game stands on. The header, stats and messages take their colours from it.',
+    ink: 'Text on the ground.',
+    highlight: 'What you can play, what is chosen, and buttons.',
+    board: 'The board.',
+    frame: 'The frame round the board.',
+    line: 'The lines.',
+    inlay: 'The inlaid lines.',
+    hole: 'The holes.',
+    yours: "The player's pieces.",
+    theirs: "The other player's pieces.",
+  },
+  show: {
+    ground: 'The ground. Without it the game stands on your own background, with your theme\'s text.',
+    pattern: 'The pattern on the ground.',
+    grain: 'The texture of the materials.',
+    gloss: 'Highlights where the light catches.',
+    frame: 'The frame.',
+    border: 'The inlaid border.',
+    rings: 'The rings turned into each piece.',
+    stars: 'The dots that mark points on the board.',
+  },
+};
+
+export const GAMES = {
+  tsoroYematatu: { title: 'Tsoro Yematatu', about: 'lines scratched in sandstone, and river stones.', colors: { board: 'The slab.', line: 'The scratched lines.' }, show: { holes: 'The hollows at each point.' } },
+  dara: { title: 'Dara', about: 'a sand tray on indigo cloth, sticks against stones.', colors: { cloth: 'The pattern dyed on the cloth.', board: 'The sand.', frame: 'The tray.', yours: "The player's sticks.", theirs: "The other player's stones." }, show: { pattern: 'The dyed pattern.', frame: 'The edge of the tray.' } },
+  morabaraba: { title: 'Morabaraba', about: 'a cowhide on grass, and two herds.', colors: { grass: 'The blades of grass.', board: 'The hide.', patch: 'The patches on the hide.', yours: "The player's cows.", theirs: "The other player's cows.", horn: 'The horns.' }, show: { pattern: 'The blades of grass.', patches: 'The patches on the hide.' } },
+  fanorona: { title: 'Fanorona', about: 'rosewood with brass lines, marble against onyx.', show: { veins: 'The veins in the stones.' } },
+  nineMensMorris: { title: "Nine Men's Morris", about: 'engraved slate, copper against pewter.' },
+  tsoro: { title: 'Tsoro', about: 'holes scooped in red earth, played with pebbles.', colors: { board: 'The earth.', yours: "The player's pebbles.", theirs: "The other player's pebbles." }, show: { line: 'The line between the two sides.' } },
+  pegSolitaire: { title: 'Peg Solitaire', about: 'a round walnut board with brass pegs.', colors: { peg: 'The pegs.' }, show: { groove: 'The groove round the edge.' } },
+  ticTacToe: { title: 'Tic-Tac-Toe', about: 'chalk on a school board.', colors: { board: 'The blackboard.', chalk: 'The chalk lines.', yours: 'The crosses.', theirs: 'The rings.' }, show: { dust: 'The gaps and dust in the chalk.' } },
+  fiveInARow: { title: 'Five in a Row', about: 'drops of ink on rice paper.', colors: { wash: 'The painted hills behind the paper.', board: 'The paper.', yours: "The player's ink.", theirs: "The other player's ink." }, show: { pattern: 'The painted hills.' } },
+  dropFour: { title: 'Drop Four', about: 'an enamel frame and resin discs.', colors: { board: 'The frame.', hole: 'Behind the empty holes.' }, show: { rims: 'The lit rim of each hole.', feet: 'The feet the frame stands on.' } },
+  reversi: { title: 'Reversi', about: 'emerald leather and two-faced discs.', colors: { board: 'The leather.' }, show: { lines: 'The stitched lines.' } },
+  go: { title: 'Go', about: 'a kaya board, slate and shell.', colors: { mat: 'The seams of the mat.', black: 'The black stones.', white: 'The white stones.' }, show: { pattern: 'The seams of the mat.', shell: 'The lines in the white stones.' } },
+  hex: { title: 'Hex', about: 'glazed ceramic tiles.', colors: { tile: 'The empty tiles.', yours: "The player's tiles and sides.", theirs: "The other player's tiles and sides." }, show: { sides: 'The coloured sides to join.', glaze: 'The lit edge on each tile.' } },
+  dotsBoxes: { title: 'Dots and Boxes', about: 'crayons in an exercise book.', colors: { paper: 'The page.', ruling: 'The squares printed on the page.', margin: 'The margin line.', dots: 'The dots.', yours: "The player's crayon.", theirs: "The other player's crayon." }, show: { grain: 'Paper texture, and gaps in the crayon.', ruling: 'The printed squares.', margin: 'The margin line.' } },
+  chess: { title: 'Chess', about: 'a marble board in a brass frame.', colors: { lightSquare: 'The light squares.', darkSquare: 'The dark squares.', vein: 'The veins in the marble.', white: 'The white pieces.', black: 'The black pieces.' }, show: { grain: 'The veins in the marble.', outline: 'The line round each piece.' } },
+  xiangqi: { title: 'Xiangqi', about: 'a silk scroll and wooden discs.', colors: { cloud: 'The clouds on the ground.', board: 'The silk.', rod: 'The rods of the scroll.', river: 'The river.', piece: 'The wood of the pieces.', red: 'The red characters.', black: 'The black characters.', highlight: 'What you can play, the ends of the rods, and buttons.' }, show: { pattern: 'The clouds.', rods: 'The rods.', river: 'The waves in the river.' } },
+  chineseCheckers: { title: 'Chinese Checkers', about: 'a lacquer star and glass marbles.', colors: { inlay: 'The gold edge.', yours: "The player's marbles, and their goal.", theirs: "The other player's marbles." }, show: { inlay: 'The gold edge.', goal: 'The tint on your goal.' } },
+  fleetHunt: { title: 'Fleet Hunt', about: 'a brass-framed sea chart at night.', colors: { board: 'The sea.', chart: 'The lines of the chart.', ship: 'The ships.', fire: 'Hits.', miss: 'Misses.', highlight: 'Where you are aiming, and buttons.' }, show: { compass: 'The compass rose.', grid: 'The lines between squares.' } },
+  codeBreaker: { title: 'Code Breaker', about: 'a steel vault and cut gems.', colors: { slot: 'The empty places.', gem1: 'The first gem.', gem2: 'The second gem.', gem3: 'The third gem.', gem4: 'The fourth gem.', gem5: 'The fifth gem.', gem6: 'The sixth gem.', gem7: 'The seventh gem.', gem8: 'The eighth gem.', exact: 'The mark for the right gem in the right place.', near: 'The mark for the right gem in the wrong place.' }, show: { bolts: 'The bolts.', facets: 'The cut faces of the gems.' } },
+};

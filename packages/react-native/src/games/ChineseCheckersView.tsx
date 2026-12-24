@@ -23,6 +23,8 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  pointArt,
+  useSkin,
 } from '@sagegames/react-headless';
 import { FloatUp, gradientStyle, Land, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -70,6 +72,7 @@ interface PointProps {
 const Point = memo(function Point({ labels, point, label, cell, x, y, size, theme, source, picked, target, disabled, slide, onTap }: PointProps) {
   const c = theme.colors;
   const piece = Math.round(size * 0.8);
+  const skin = useSkin(CHINESE_CHECKERS_GAME_ID);
   const dot = target ? Math.max(9, size * 0.42) : Math.max(4, size * 0.24);
   const who = cell === 0 ? labels.a11yEmpty : cell > 0 ? labels.a11yYourPiece : labels.a11yComputerPiece;
   return (
@@ -91,14 +94,16 @@ const Point = memo(function Point({ labels, point, label, cell, x, y, size, them
                 width: piece,
                 height: piece,
                 borderRadius: piece / 2,
-                borderWidth: picked || source ? 2.5 : 1.5,
+                borderWidth: picked || source ? 2.5 : skin ? 0 : 1.5,
                 borderColor: picked ? c.primary : source ? alpha(c.primary, 0.7) : alpha('#000000', cell > 0 ? 0.25 : 0.2),
                 transform: [{ translateY: picked ? -2 : 0 }, { scale: picked ? 1.08 : 1 }],
               },
-              cell > 0 ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
+              skin ? null : cell > 0 ? gradientStyle([c.primary, c.primaryAlt]) : { backgroundColor: PEARL },
             ]}
-          />
-        ) : (
+          >
+            {skin ? <View style={{ position: 'absolute', left: picked || source ? -2.5 : 0, top: picked || source ? -2.5 : 0 }}>{skin.draw('piece', piece, piece, { mine: cell > 0 })}</View> : null}
+          </View>
+        ) : skin && !target ? null : (
           <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: target ? alpha(c.primary, 0.85) : alpha(c.text, 0.28) }} />
         )}
       </Land>
@@ -119,6 +124,7 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, CHINESE_CHECKERS_GAME_ID);
+  const skin = useSkin(CHINESE_CHECKERS_GAME_ID);
   const width = fitWidth(room, CC_BOARD_ASPECT);
   const height = Math.round(width * CC_BOARD_ASPECT);
   const unit = width / 14;
@@ -138,7 +144,8 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
   const board = (
     <View testID="cc-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height }}>
       {/* The star: a disc under every point, overlapping into one shape, tinted at your goal (top) and start (bottom). */}
-      {CC_COORDS.map((_, p) => (
+      {skin?.behind('board', width, height, { spots: pointArt([], CC_COORDS.length, px, py).spots })}
+      {(skin ? [] : CC_COORDS).map((_, p) => (
         <View
           key={`f${p}`}
           pointerEvents="none"
@@ -153,7 +160,7 @@ export function ChineseCheckersView({ state: real, dispatch, theme, labels, paus
           }}
         />
       ))}
-      {ccRuns.map(([a, b], i) => (
+      {(skin ? [] : ccRuns).map(([a, b], i) => (
         <Segment key={`l${i}`} x1={px(a)} y1={py(a)} x2={px(b)} y2={py(b)} color={line} thickness={1} />
       ))}
       {cpuPath ? cpuPath.slice(1).map((p, i) => <Segment key={`m${i}`} x1={px(cpuPath[i])} y1={py(cpuPath[i])} x2={px(p)} y2={py(p)} color={alpha(c.text, 0.4)} thickness={2} />) : null}

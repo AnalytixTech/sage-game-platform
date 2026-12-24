@@ -8,7 +8,11 @@ import { AYO_FOOT, ayoLayout, seedSpots, Sowing, sowingStep, stillBoard } from '
 import { draughtsLayout } from '../src/designs/draughts';
 import { whotFan, whotSizes } from '../src/designs/whot';
 import { statesDuringPlay } from '../../../test/support/autoplay';
+import { PART_SCENES } from '../../../test/support/partScenes';
 import { drawRich } from '../../../test/support/richBoards';
+
+/** Finishes a design has nothing for. */
+const NO_FINISH: Record<string, string[]> = { hex: ['corners'], chineseCheckers: ['corners'], pegSolitaire: ['corners'] };
 
 const games = Object.values(richArt.games);
 const draw = (gameId: string, config?: GraphicsConfig, room?: Record<string, unknown>) => drawRich(richArt, gameId, config, room);
@@ -33,12 +37,14 @@ describe.each(games.map((g) => [g.key, g] as const))('%s', (key, game) => {
     expect(draw(game.gameId, own({ show: { [name]: false } }))).not.toBe(plain);
   });
 
-  it.each(['shading', 'grain', 'shine', 'shadow', 'corners'].filter((f) => !(key === 'whot' && f === 'shine')))('can turn down: %s', (finish) => {
+  // Not every design has something for each finish: a round board has no corners, and a glass one no grain.
+  const without: Record<string, string[]> = { whot: ['shine'], ...NO_FINISH };
+  it.each(['shading', 'grain', 'shine', 'shadow', 'corners'].filter((f) => !without[key]?.includes(f) && !(f === 'grain' && !('grain' in game.show)) && !(f === 'shine' && game.Part && !('gloss' in game.show))))('can turn down: %s', (finish) => {
     expect(draw(game.gameId, own({ [finish]: 0 }))).not.toBe(plain);
   });
 
   it('takes an accent, and a material when it has a wooden board', () => {
-    expect(draw(game.gameId, { accent: '#1d8f6d' })).not.toBe(plain);
+    if (game.accents.length) expect(draw(game.gameId, { accent: '#1d8f6d' })).not.toBe(plain);
     if (game.boards.length) for (const boards of ['ebony', 'stone', 'night'] as const) expect(draw(game.gameId, { boards })).not.toBe(plain);
     expect(resolveLook(game, { boards: 'iroko' }, richArt.materials).grain).toBe(1);
   });
@@ -49,10 +55,15 @@ describe.each(games.map((g) => [g.key, g] as const))('%s', (key, game) => {
   });
 });
 
+it.each(games.filter((g) => g.Part).map((g) => [g.key, g] as const))('%s: every part of the design is in the tests, and none is unknown', (key, game) => {
+  expect([...new Set(PART_SCENES[key].map(([part]) => part))].sort()).toEqual([...game.partNames!].sort());
+});
+
 it('the design guide lists every colour and part, and no others', () => {
-  const guide = fs.readFileSync(path.resolve(__dirname, '../../../docs/DESIGN_GUIDE.md'), 'utf8');
-  for (const { key, colors, show } of games) {
-    const section = guide.split(`**\`${key}\`**`)[1].split(/\n\*\*`|\nWithout `react-native-svg`/)[0];
+  const read = (name: string) => fs.readFileSync(path.resolve(__dirname, '../../../docs', name), 'utf8');
+  const guides = { Board: read('DESIGN_GUIDE.md'), Part: read('GRAPHICS_REFERENCE.md') };
+  for (const { key, colors, show, Board } of games) {
+    const section = guides[Board ? 'Board' : 'Part'].split(`**\`${key}\`**`)[1].split(/\n## |\n\*\*`|\nWithout `react-native-svg`/)[0];
     const [, colorTable, showTable] = section.split(/\| `(?:colors|show)` \|/);
     const names = (table: string) => [...table.matchAll(/^\| `(\w+)` \|/gm)].map(([, name]) => name);
     expect(names(colorTable)).toEqual(Object.keys(colors));

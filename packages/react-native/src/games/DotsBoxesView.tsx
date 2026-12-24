@@ -19,6 +19,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pop, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -46,6 +47,7 @@ interface LineProps {
 }
 
 const Line = memo(function Line({ line, value, x, y, w, h, thick, across, theme, accent, label, open, last, disabled, onTap }: LineProps) {
+  const skin = useSkin(DOTS_ID);
   const ink = value > 0 ? accent : value < 0 ? CPU_INK : alpha(theme.colors.text, 0.1);
   return (
     <Pressable
@@ -58,7 +60,9 @@ const Line = memo(function Line({ line, value, x, y, w, h, thick, across, theme,
       style={{ position: 'absolute', left: x, top: y, width: w, height: h, alignItems: 'center', justifyContent: 'center' }}
     >
       <Pop trigger={last ? value : 0} style={{ width: across ? '100%' : thick, height: across ? thick : '100%' }}>
-        <View style={{ width: '100%', height: '100%', borderRadius: thick, backgroundColor: ink }} />
+        <View style={{ width: '100%', height: '100%', borderRadius: thick, backgroundColor: skin && value !== 0 ? 'transparent' : ink }}>
+          {skin && value !== 0 ? <View style={{ position: 'absolute', left: across ? -thick : 0, top: across ? 0 : -thick }}>{skin.draw('line', across ? w + thick * 2 : thick, across ? thick : h + thick * 2, { mine: value > 0, seed: line % 5 })}</View> : null}
+        </View>
       </Pop>
     </Pressable>
   );
@@ -80,6 +84,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, DOTS_ID);
+  const skin = useSkin(DOTS_ID);
   const width = fitWidth(room);
   const margin = Math.max(14, Math.round(width * 0.06));
   const step = (width - margin * 2) / n;
@@ -94,7 +99,8 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
   const lineWho = (v: number) => (v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : text.a11yOpen);
 
   const board = (
-    <View testID="dots-boxes-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.lg, backgroundColor: mix(accent, c.surface, 0.9) }}>
+    <View testID="dots-boxes-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width, height: width, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(accent, c.surface, 0.9) }}>
+      {skin?.behind('board', width)}
       {state.boxes.map((v, b) => {
         const r = Math.floor(b / n);
         const col = b % n;
@@ -109,7 +115,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
           >
             {v !== 0 ? (
               <Pop trigger={v}>
-                <View style={{ width: side, height: side, borderRadius: theme.radii.md, backgroundColor: alpha(v > 0 ? accent : CPU_INK, 0.42) }} />
+                {skin ? skin.draw('box', step - thick * 1.6, step - thick * 1.6, { mine: v > 0, seed: b % 4 }) : <View style={{ width: side, height: side, borderRadius: theme.radii.md, backgroundColor: alpha(v > 0 ? accent : CPU_INK, 0.42) }} />}
               </Pop>
             ) : null}
           </View>
@@ -146,8 +152,10 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
         <View
           key={`d${d}`}
           pointerEvents="none"
-          style={{ position: 'absolute', left: margin + (d % (n + 1)) * step - dot / 2, top: margin + Math.floor(d / (n + 1)) * step - dot / 2, width: dot, height: dot, borderRadius: dot, backgroundColor: c.text }}
-        />
+          style={{ position: 'absolute', left: margin + (d % (n + 1)) * step - dot / 2, top: margin + Math.floor(d / (n + 1)) * step - dot / 2, width: dot, height: dot, borderRadius: dot, backgroundColor: skin ? 'transparent' : c.text }}
+        >
+          {skin?.draw('dot', dot)}
+        </View>
       ))}
     </View>
   );

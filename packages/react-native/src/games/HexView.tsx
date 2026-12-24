@@ -16,10 +16,12 @@ import {
   usePlayback,
   usePointPick,
   fmt,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
 
+const HEX_GAME_ID = 'game_hex_001';
 const BOARD_MAX = 640;
 /** Your stones and edges, and the computer's. */
 const HEX_YOU = '#e4573d';
@@ -44,6 +46,9 @@ interface CellProps {
 const Cell = memo(function Cell({ cell, value, x, y, w, label, last, chain, disabled, tile, onTap }: CellProps) {
   const stone = Math.round(w * 0.74);
   const base = value > 0 ? HEX_YOU : HEX_CPU;
+  const skin = useSkin(HEX_GAME_ID);
+  const tall = (w * 2) / Math.sqrt(3);
+  const up = (w - tall) / 2;
   return (
     <Pressable
       testID={`hex-cell-${cell}`}
@@ -59,12 +64,19 @@ const Cell = memo(function Cell({ cell, value, x, y, w, label, last, chain, disa
         width: w - 1,
         height: w - 1,
         borderRadius: w,
-        backgroundColor: last ? mix(tile, '#ffffff', 0.3) : tile,
+        backgroundColor: skin ? 'transparent' : last ? mix(tile, '#ffffff', 0.3) : tile,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {value !== 0 ? (
+      {skin ? <View style={{ position: 'absolute', left: 0, top: up }}>{skin.draw('tile', w, tall)}</View> : null}
+      {value !== 0 && skin ? (
+        <View style={{ position: 'absolute', left: 0, top: up }}>
+          <Land present from="above">
+            <Pulse active={chain}>{skin.draw('tile', w, tall, { who: value > 0 ? 'you' : 'cpu', glow: chain || last })}</Pulse>
+          </Land>
+        </View>
+      ) : value !== 0 ? (
         <Land present from="above">
           <Pulse active={chain}>
             <View
@@ -99,6 +111,7 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
   useGameEvents(state, hexEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const width = fitWidth(room);
+  const skin = useSkin(HEX_GAME_ID);
   const pad = Math.max(8, Math.round(width * 0.03));
   const w = Math.max(14, Math.floor((width - pad * 2) / (n + (n - 1) / 2)));
   const step = w * ROW_STEP;
@@ -135,7 +148,7 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
 
   const board = (
     <View testID="hex-board" accessibilityLabel={fmt(labels, text.a11yBoard, { cpu: labels.computer })} onLayout={room.onBoardLayout} style={{ width: boardW, height: boardH }}>
-      {edges}
+      {skin ? <View style={{ position: 'absolute', left: 0, top: 0 }}>{skin.draw('board', boardW, boardH, { n, cell: w, pad, up: 1 })}</View> : edges}
       {state.board.map((v, cell) => {
         const { x, y } = at(cell);
         const who = v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : labels.a11yEmpty;

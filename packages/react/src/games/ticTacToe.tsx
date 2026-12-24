@@ -15,6 +15,8 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  Skin,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -40,6 +42,7 @@ interface SquareProps {
   cell: number;
   value: number;
   size: number;
+  skin: Skin | null;
   theme: SageTheme;
   accent: string;
   label: string;
@@ -51,7 +54,7 @@ interface SquareProps {
   onTap: (cell: number) => void;
 }
 
-const Square = memo(function Square({ cell, value, size, theme, accent, label, open, cursor, glow, last, disabled, onTap }: SquareProps) {
+const Square = memo(function Square({ cell, value, size, skin, theme, accent, label, open, cursor, glow, last, disabled, onTap }: SquareProps) {
   const c = theme.colors;
   const ref = useLand<HTMLSpanElement>(value !== 0, { from: value > 0 ? 'below' : 'above' });
   const style: CSSProperties = {
@@ -60,8 +63,8 @@ const Square = memo(function Square({ cell, value, size, theme, accent, label, o
     padding: 0,
     border: 'none',
     borderRadius: theme.radii.md,
-    background: glow ? alpha(c.warning, 0.28) : last ? mix(accent, c.surface, 0.8) : c.surface,
-    boxShadow: cursor ? `inset 0 0 0 3px ${c.focus}` : `inset 0 0 0 1px ${alpha(c.text, 0.08)}`,
+    background: glow ? alpha(c.warning, 0.28) : last ? (skin ? alpha('#ffffff', 0.07) : mix(accent, c.surface, 0.8)) : skin ? 'transparent' : c.surface,
+    boxShadow: cursor ? `inset 0 0 0 3px ${c.focus}` : skin ? 'none' : `inset 0 0 0 1px ${alpha(c.text, 0.08)}`,
     display: 'grid',
     placeItems: 'center',
     cursor: open && !disabled ? 'pointer' : 'default',
@@ -72,7 +75,7 @@ const Square = memo(function Square({ cell, value, size, theme, accent, label, o
       {value !== 0 ? (
         <span ref={ref} style={{ display: 'grid' }}>
           <Pulse active={glow}>
-            <TicTacToeMark side={value as 1 | -1} color={value > 0 ? accent : mix(c.text, accent, 0.2)} size={Math.round(size * 0.78)} />
+            {skin ? skin.draw('mark', size * 0.8, size * 0.8, { mine: value > 0 }) : <TicTacToeMark side={value as 1 | -1} color={value > 0 ? accent : mix(c.text, accent, 0.2)} size={Math.round(size * 0.78)} />}
           </Pulse>
         </span>
       ) : null}
@@ -95,6 +98,7 @@ export function TicTacToeView({ state: real, dispatch, theme, labels, paused, en
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, TTT_ID);
+  const skin = useSkin(TTT_ID);
   const width = boardWidth(room);
   const gap = Math.max(6, Math.round(width * 0.025));
   const size = Math.floor((width - gap * 4) / 3);
@@ -111,14 +115,16 @@ export function TicTacToeView({ state: real, dispatch, theme, labels, paused, en
       role="grid"
       aria-label={text.a11yBoard}
       data-testid="tic-tac-toe-board"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(3, ${size}px)`, gap, padding: gap, borderRadius: theme.radii.lg, background: mix(accent, c.surface, 0.82), flex: 'none' }}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(3, ${size}px)`, gap, padding: gap, borderRadius: theme.radii.lg, background: skin ? 'none' : mix(accent, c.surface, 0.82), flex: 'none', position: 'relative', isolation: 'isolate' }}
     >
+      {skin?.behind('board', size * 3 + gap * 4)}
       {state.board.map((v, cell) => (
         <Square
           key={cell}
           cell={cell}
           value={v}
           size={size}
+          skin={skin}
           theme={theme}
           accent={accent}
           label={`${ticTacToeCellName(cell)}, ${who(v)}`}

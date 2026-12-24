@@ -97,6 +97,7 @@ export function PegSolitaireView({ state: real, dispatch, theme, labels, paused,
       <PointBoard
         labels={labels}
         testId="peg-solitaire"
+        gameId={PEG_SOLITAIRE_GAME_ID}
         boardRef={room.board}
         layout={shape.layout}
         lines={shape.lines}

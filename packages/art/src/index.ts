@@ -6,7 +6,7 @@
  */
 import type { ArtPack } from '@sagegames/react-headless';
 import { makePack } from './pack';
-import { Ground } from './web/Art';
+import { Art, Ground, PAINT } from './web/Art';
 import { AyoBoard } from './web/ayo';
 import { DraughtsBoard } from './web/draughts';
 import { WhotGround, WhotTable } from './web/whot';
@@ -15,6 +15,6 @@ export const richArt: ArtPack = /* @__PURE__ */ makePack({
   ayo: { Board: AyoBoard, Ground },
   draughts: { Board: DraughtsBoard, Ground },
   whot: { Board: WhotTable, Ground: WhotGround },
-});
+}, { Art, paint: PAINT });
 
 export { materials } from './materials';

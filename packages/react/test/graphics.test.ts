@@ -13,7 +13,7 @@ describe('rich graphics on the web', () => {
       expect(preview(gameId)).not.toContain('game-table');
       expect(preview(gameId, { level: 'classic', art: richArt })).toBe(preview(gameId));
       expect(preview(gameId, { level: 'rich', art: richArt })).toContain('game-table');
-      expect(preview(gameId, { level: 'rich', art: richArt, games: { ayo: { show: { ground: false } }, draughts: { show: { ground: false } }, whot: { show: { ground: false } } } })).not.toContain('game-table');
+      expect(preview(gameId, { level: 'rich', art: richArt, games: { [richArt.games[gameId].key]: { show: { ground: false } } } })).not.toContain('game-table');
     }
   });
 

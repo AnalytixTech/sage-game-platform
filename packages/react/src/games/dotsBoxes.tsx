@@ -18,6 +18,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pop, Stat, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -49,6 +50,7 @@ interface LineProps {
 const Line = memo(function Line({ line, value, x, y, w, h, thick, across, theme, accent, label, open, cursor, last, disabled, onTap }: LineProps) {
   const c = theme.colors;
   const motion = useMotion();
+  const skin = useSkin(DOTS_ID);
   const ink = value > 0 ? accent : value < 0 ? CPU_INK : 'transparent';
   const style: CSSProperties = {
     position: 'absolute',
@@ -70,14 +72,16 @@ const Line = memo(function Line({ line, value, x, y, w, h, thick, across, theme,
     width: across ? '100%' : thick,
     height: across ? thick : '100%',
     borderRadius: thick,
-    background: value !== 0 ? ink : alpha(c.text, 0.1),
-    boxShadow: last ? `0 0 0 2px ${alpha(ink, 0.35)}` : 'none',
+    background: skin && value !== 0 ? 'none' : value !== 0 ? ink : alpha(c.text, skin ? 0.08 : 0.1),
+    boxShadow: last && !skin ? `0 0 0 2px ${alpha(ink, 0.35)}` : 'none',
     transformOrigin: 'center',
     animation: value !== 0 && last && !motion.reduced ? `sg-pop ${Math.max(1, motion.ms('base'))}ms ease-out` : undefined,
   };
   return (
     <button type="button" className="sg-dots-line" data-testid={`dots-line-${line}`} aria-label={label} tabIndex={-1} disabled={disabled || !open} onClick={() => onTap(line)} style={style}>
-      <span aria-hidden className="sg-dots-bar" style={bar} />
+      <span aria-hidden className="sg-dots-bar" style={bar}>
+        {skin && value !== 0 ? <span style={{ display: 'block', margin: across ? `0 ${-thick}px` : `${-thick}px 0` }}>{skin.draw('line', across ? w + thick * 2 : thick, across ? thick : h + thick * 2, { mine: value > 0, seed: line % 5 })}</span> : null}
+      </span>
     </button>
   );
 });
@@ -102,6 +106,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, DOTS_ID);
+  const skin = useSkin(DOTS_ID);
   const width = boardWidth(room);
   const margin = Math.max(14, Math.round(width * 0.06));
   const step = (width - margin * 2) / n;
@@ -116,7 +121,8 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
   const lineWho = (v: number) => (v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : text.a11yOpen);
 
   const board = (
-    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="dots-boxes-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.lg, background: mix(accent, c.surface, 0.9), flex: 'none', userSelect: 'none' }}>
+    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="dots-boxes-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.lg, background: skin ? 'none' : mix(accent, c.surface, 0.9), flex: 'none', userSelect: 'none', isolation: 'isolate' }}>
+      {skin?.behind('board', width)}
       <style>{HOVER_CSS}</style>
       {state.boxes.map((v, b) => {
         const r = Math.floor(b / n);
@@ -132,7 +138,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
           >
             {v !== 0 ? (
               <Pop trigger={v}>
-                <span aria-hidden style={{ display: 'block', width: (step - thick) * 0.78, height: (step - thick) * 0.78, borderRadius: theme.radii.md, background: alpha(v > 0 ? accent : CPU_INK, 0.42) }} />
+                {skin ? skin.draw('box', step - thick * 1.6, step - thick * 1.6, { mine: v > 0, seed: b % 4 }) : <span aria-hidden style={{ display: 'block', width: (step - thick) * 0.78, height: (step - thick) * 0.78, borderRadius: theme.radii.md, background: alpha(v > 0 ? accent : CPU_INK, 0.42) }} />}
               </Pop>
             ) : null}
           </div>
@@ -170,8 +176,10 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
         <span
           key={`d${d}`}
           aria-hidden
-          style={{ position: 'absolute', left: margin + (d % (n + 1)) * step - dot / 2, top: margin + Math.floor(d / (n + 1)) * step - dot / 2, width: dot, height: dot, borderRadius: '50%', background: c.text, pointerEvents: 'none' }}
-        />
+          style={{ position: 'absolute', left: margin + (d % (n + 1)) * step - dot / 2, top: margin + Math.floor(d / (n + 1)) * step - dot / 2, width: dot, height: dot, borderRadius: '50%', background: skin ? 'none' : c.text, pointerEvents: 'none' }}
+        >
+          {skin?.draw('dot', dot)}
+        </span>
       ))}
     </div>
   );

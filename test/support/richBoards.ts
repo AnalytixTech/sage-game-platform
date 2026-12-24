@@ -6,6 +6,7 @@ import { draughtsRules, DraughtsState } from '@sagegames/game-draughts';
 import { whotRules, WhotState } from '@sagegames/game-whot';
 import { ArtPack, defaultLabels, GraphicsConfig, lookTheme, presets, resolveLook, useAyo, useDraughts, useWhot } from '@sagegames/react-headless';
 import { statesDuringPlay } from './autoplay';
+import { PART_SCENES } from './partScenes';
 
 const motion = { reduced: false, celebrations: true, ms: () => 100, spring: { friction: 10, tension: 100 } } as never;
 const still = { busy: false, by: null, slide: null, doomed: new Set<number>(), key: 0 };
@@ -41,5 +42,9 @@ export function drawRich(pack: ArtPack, gameId: string, config: GraphicsConfig =
   const art = pack.games[gameId];
   const look = resolveLook(art, { ...config, art: pack });
   const common = { look, animation: 'full', motion, theme: lookTheme(presets.arcade, look), labels: defaultLabels, width: 358, height: 700, wide: false, disabled: false, ...room };
-  return renderToStaticMarkup(h('div', { style: { color: common.theme.colors.text } }, h(art.Ground as never, { look } as never), h(SCENES[gameId] as never, { ...common, Board: art.Board } as never)));
+  const { text, primary } = common.theme.colors;
+  const board = art.Board
+    ? [h(SCENES[gameId] as never, { key: 'board', ...common, Board: art.Board } as never)]
+    : PART_SCENES[art.key].map(([name, w, tall, o = {}], i) => h(art.Part as never, { key: i, look, name, w, h: tall, o, behind: false } as never));
+  return renderToStaticMarkup(h('div', { style: { color: text, borderColor: primary } }, h(art.Ground as never, { look } as never), ...board));
 }

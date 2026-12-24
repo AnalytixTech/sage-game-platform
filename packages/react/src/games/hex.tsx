@@ -16,11 +16,13 @@ import {
   usePlayback,
   usePointPick,
   fmt,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
 import { boardWidth, GridShell, levelName } from './ticTacToe/shell';
 
+const HEX_GAME_ID = 'game_hex_001';
 const BOARD_MAX = 640;
 /** Your stones and edges, and the computer's. */
 export const HEX_YOU = '#e4573d';
@@ -31,6 +33,8 @@ const TALL = 2 / Math.sqrt(3);
 
 /** A stone: warm for you, cool for the computer. */
 export function HexStone({ side, size }: { side: 1 | -1; size: number }) {
+  const skin = useSkin(HEX_GAME_ID);
+  if (skin) return skin.draw('tile', size, size * TALL, { who: side === 1 ? 'you' : 'cpu' });
   const base = side === 1 ? HEX_YOU : HEX_CPU;
   return (
     <span
@@ -66,6 +70,7 @@ interface CellProps {
 const Cell = memo(function Cell({ cell, value, x, y, w, theme, label, cursor, last, chain, disabled, tile, onTap }: CellProps) {
   const land = useLand<HTMLSpanElement>(value !== 0, { from: 'above' });
   const h = w * TALL;
+  const skin = useSkin(HEX_GAME_ID);
   const style: CSSProperties = {
     position: 'absolute',
     left: x,
@@ -75,13 +80,29 @@ const Cell = memo(function Cell({ cell, value, x, y, w, theme, label, cursor, la
     padding: 0,
     border: 'none',
     clipPath: HEX_SHAPE,
-    background: cursor ? theme.colors.focus : last ? mix(tile, '#ffffff', 0.3) : tile,
+    background: skin ? (cursor ? alpha(theme.colors.focus, 0.45) : 'transparent') : cursor ? theme.colors.focus : last ? mix(tile, '#ffffff', 0.3) : tile,
     display: 'grid',
     placeItems: 'center',
     cursor: value === 0 && !disabled ? 'pointer' : 'default',
     touchAction: 'manipulation',
   };
   const inner = Math.max(4, w - 4);
+  if (skin) {
+    // The button keeps the hexagon's shape for taps; the tile is drawn beside it, so its edge and its landing aren't cut off.
+    return (
+      <>
+        <span aria-hidden style={{ position: 'absolute', left: x, top: y, width: w, height: h, pointerEvents: 'none' }}>
+          {skin.behind('tile', w, h)}
+          {value !== 0 ? (
+            <span ref={land} style={{ display: 'block', position: 'relative' }}>
+              <Pulse active={chain}>{skin.draw('tile', w, h, { who: value > 0 ? 'you' : 'cpu', glow: chain || last })}</Pulse>
+            </span>
+          ) : null}
+        </span>
+        <button type="button" className="sg-hex-cell" data-testid={`hex-cell-${cell}`} aria-label={label} tabIndex={-1} disabled={disabled || value !== 0} onClick={() => onTap(cell)} style={style} />
+      </>
+    );
+  }
   return (
     <button type="button" className="sg-hex-cell" data-testid={`hex-cell-${cell}`} aria-label={label} tabIndex={-1} disabled={disabled || value !== 0} onClick={() => onTap(cell)} style={style}>
       <span aria-hidden style={{ position: 'absolute', inset: cursor ? 3 : 1.5, clipPath: HEX_SHAPE, background: value === 0 && cursor ? tile : 'transparent' }} />
@@ -123,6 +144,7 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
   }, !paused && !ended);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const width = boardWidth(room);
+  const skin = useSkin(HEX_GAME_ID);
   const pad = Math.max(10, Math.round(width * 0.035));
   // The slanted board is n + (n - 1) / 2 cells wide.
   const w = Math.max(14, Math.floor((width - pad * 2) / (n + (n - 1) / 2)));
@@ -161,10 +183,11 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
       role="grid"
       aria-label={fmt(labels, text.a11yBoard, { cpu: labels.computer })}
       data-testid="hex-board"
-      style={{ position: 'relative', width: boardW, height: boardH, flex: 'none', userSelect: 'none' }}
+      style={{ position: 'relative', width: boardW, height: boardH, flex: 'none', userSelect: 'none', isolation: 'isolate' }}
     >
       <style>{HOVER_CSS}</style>
-      <svg aria-hidden width={boardW} height={boardH} style={{ position: 'absolute', inset: 0 }}>
+      {skin?.behind('board', boardW, boardH, { n, cell: w, pad })}
+      <svg aria-hidden width={boardW} height={boardH} style={{ position: 'absolute', inset: 0, display: skin ? 'none' : undefined }}>
         <g strokeWidth={edge} strokeLinecap="round" fill="none">
           <line x1={tl.x - w / 2} y1={tl.y - out} x2={tr.x + w / 2} y2={tr.y - out} stroke={HEX_YOU} />
           <line x1={bl.x - w / 2} y1={bl.y + out} x2={br.x + w / 2} y2={br.y + out} stroke={HEX_YOU} />

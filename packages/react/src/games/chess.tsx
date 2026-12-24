@@ -20,6 +20,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pop, row, Stat, typeStyle, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -31,6 +32,8 @@ const PROMO_KINDS = [5, 4, 3, 2];
 
 /** A chess piece drawn from the shared silhouettes. */
 export function ChessPiece({ piece, size }: { piece: number; size: number }) {
+  const skin = useSkin(CHESS_ID);
+  if (skin) return skin.draw('piece', size, size, { kind: Math.abs(piece), white: piece > 0 });
   return <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden style={{ display: 'block' }} dangerouslySetInnerHTML={{ __html: chessPieceSvg(piece, piece > 0) }} />;
 }
 
@@ -148,11 +151,12 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, CHESS_ID);
+  const skin = useSkin(CHESS_ID);
   const width = boardWidth(room);
   const cell = width / 8;
   const disabled = off || pick.locked || !!promo;
-  const light = mix(accent, '#f1e7d3', 0.84);
-  const dark = mix(accent, '#9a7752', 0.62);
+  const light = skin ? skin.color('lightSquare') : mix(accent, '#f1e7d3', 0.84);
+  const dark = skin ? skin.color('darkSquare') : mix(accent, '#9a7752', 0.62);
   const last = state.lastMoves[state.lastMoves.length - 1];
   const checkSq = state.check && !state.over ? state.board.indexOf(6 * state.side) : -1;
   const status = promo ? text.pickPromotion : pb.busy ? labels.computerMoving : chessStatus(state, labels);
@@ -165,7 +169,8 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
   };
 
   const board = (
-    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="chess-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.sm, overflow: 'hidden', flex: 'none', userSelect: 'none', boxShadow: `0 0 0 2px ${alpha(dark, 0.9)}` }}>
+    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="chess-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.sm, overflow: skin ? 'visible' : 'hidden', flex: 'none', userSelect: 'none', boxShadow: skin ? 'none' : `0 0 0 2px ${alpha(dark, 0.9)}`, isolation: 'isolate' }}>
+      {skin?.behind('board', width)}
       <style>{HOVER_CSS}</style>
       {state.board.map((piece, sq) => {
         const { x, y, col, r } = pos(sq);
@@ -179,7 +184,7 @@ export function ChessView({ state: real, dispatch, theme, labels, paused, ended 
             x={x}
             y={y}
             size={cell}
-            shade={isLight ? light : dark}
+            shade={skin ? 'transparent' : isLight ? light : dark}
             ink={isLight ? dark : light}
             theme={theme}
             label={chessSquareLabel(text, labels, sq, piece)}

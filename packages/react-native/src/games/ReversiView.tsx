@@ -18,6 +18,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Land, Pop, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -42,6 +43,7 @@ interface SquareProps {
 const Square = memo(function Square({ cell, value, size, theme, label, open, last, doomed, disabled, felt, onTap }: SquareProps) {
   const c = theme.colors;
   const disc = Math.round(size * 0.8);
+  const skin = useSkin(REVERSI_ID);
   return (
     <Pressable
       testID={`rev-sq-${cell}`}
@@ -50,7 +52,7 @@ const Square = memo(function Square({ cell, value, size, theme, label, open, las
       accessibilityState={{ disabled: disabled || !open }}
       disabled={disabled || !open}
       onPress={() => onTap(cell)}
-      style={{ width: size, height: size, borderRadius: 2, backgroundColor: last ? mix(felt, '#ffffff', 0.14) : felt, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: 2, backgroundColor: last ? (skin ? alpha('#ffffff', 0.16) : mix(felt, '#ffffff', 0.14)) : skin ? 'transparent' : felt, alignItems: 'center', justifyContent: 'center' }}
     >
       {value !== 0 ? (
         <Land present={value !== 0} from={value > 0 ? 'below' : 'above'}>
@@ -61,11 +63,13 @@ const Square = memo(function Square({ cell, value, size, theme, label, open, las
                   width: disc,
                   height: disc,
                   borderRadius: disc,
-                  backgroundColor: value > 0 ? '#1b1a22' : '#f1ede4',
-                  borderWidth: doomed ? 3 : 1,
+                  backgroundColor: skin ? 'transparent' : value > 0 ? '#1b1a22' : '#f1ede4',
+                  borderWidth: doomed ? 3 : skin ? 0 : 1,
                   borderColor: doomed ? c.warning : alpha('#000000', 0.35),
                 }}
-              />
+              >
+                {skin ? <View style={{ position: 'absolute', left: doomed ? -3 : 0, top: doomed ? -3 : 0 }}>{skin.draw('piece', disc, disc, { mine: value > 0 })}</View> : null}
+              </View>
             </Pulse>
           </Pop>
         </Land>
@@ -88,6 +92,7 @@ export function ReversiView({ state: real, dispatch, theme, labels, paused, ende
   useGameEvents(state, reversiEvents, 'move');
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const accent = gameAccent(theme, REVERSI_ID);
+  const skin = useSkin(REVERSI_ID);
   const width = fitWidth(room);
   const gap = Math.max(1, Math.round(width / 260));
   const pad = Math.max(4, Math.round(width * 0.025));
@@ -105,8 +110,9 @@ export function ReversiView({ state: real, dispatch, theme, labels, paused, ende
       testID="reversi-board"
       accessibilityLabel={text.a11yBoard}
       onLayout={room.onBoardLayout}
-      style={{ width: size * REVERSI_SIZE + gap * (REVERSI_SIZE - 1) + pad * 2, flexDirection: 'row', flexWrap: 'wrap', gap, padding: pad, borderRadius: theme.radii.lg, backgroundColor: mix(felt, '#000000', 0.45) }}
+      style={{ width: size * REVERSI_SIZE + gap * (REVERSI_SIZE - 1) + pad * 2, flexDirection: 'row', flexWrap: 'wrap', gap, padding: pad, borderRadius: theme.radii.lg, backgroundColor: skin ? 'transparent' : mix(felt, '#000000', 0.45) }}
     >
+      {skin?.behind('board', size * REVERSI_SIZE + gap * (REVERSI_SIZE - 1) + pad * 2, undefined, { pad })}
       {state.board.map((v, cell) => {
         const open = pick.sources.has(cell);
         return (

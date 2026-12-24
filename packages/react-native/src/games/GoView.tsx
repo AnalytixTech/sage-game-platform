@@ -21,6 +21,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, FloatUp, Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -48,6 +49,7 @@ interface PointProps {
 const Point = memo(function Point({ point, colour, x, y, size, theme, label, open, last, danger, dead, doomed, area, disabled, onTap }: PointProps) {
   const c = theme.colors;
   const stone = Math.round(size * 0.92);
+  const skin = useSkin(GO_GAME_ID);
   const mark = Math.max(4, Math.round(stone * 0.3));
   const square =
     area !== 0 ? <View style={{ position: 'absolute', width: mark, height: mark, backgroundColor: area > 0 ? '#111317' : '#f4f5f7', borderWidth: 1, borderColor: 'rgba(0,0,0,0.4)' }} /> : null;
@@ -81,13 +83,14 @@ const Point = memo(function Point({ point, colour, x, y, size, theme, label, ope
                 height: stone,
                 borderRadius: stone,
                 opacity: doomed ? 0.4 : dead ? 0.45 : 1,
-                backgroundColor: colour > 0 ? '#16181d' : '#eef0f3',
-                borderWidth: 1,
+                backgroundColor: skin ? 'transparent' : colour > 0 ? '#16181d' : '#eef0f3',
+                borderWidth: skin ? 0 : 1,
                 borderColor: alpha('#000000', 0.3),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
+              {skin?.behind('piece', stone, stone, { black: colour > 0 })}
               {last ? <View style={{ width: mark, height: mark, borderRadius: mark, borderWidth: 2, borderColor: colour > 0 ? '#ffffff' : '#16181d' }} /> : null}
               {dead ? square : null}
             </View>
@@ -115,6 +118,7 @@ export function GoView({ state: real, dispatch, theme, labels, paused, ended }: 
   const room = useBoardFit(BOARD_MAX, theme.spacing.lg, { sidePanel: true });
   const c = theme.colors;
   const accent = gameAccent(theme, GO_GAME_ID);
+  const skin = useSkin(GO_GAME_ID);
   const width = fitWidth(room);
   const cell = width / size;
   const at = (i: number) => cell / 2 + i * cell;
@@ -137,15 +141,16 @@ export function GoView({ state: real, dispatch, theme, labels, paused, ended }: 
       testID="go-board"
       accessibilityLabel={fmt(labels, text.a11yBoard, { size })}
       onLayout={room.onBoardLayout}
-      style={{ width, height: width, borderRadius: theme.radii.md, backgroundColor: mix(accent, '#e3bd7a', 0.7) }}
+      style={{ width, height: width, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : mix(accent, '#e3bd7a', 0.7) }}
     >
-      {Array.from({ length: size }, (_, i) => (
+      {skin?.behind('board', width, width, { n: size, stars: stars.join(' ') })}
+      {Array.from({ length: skin ? 0 : size }, (_, i) => (
         <React.Fragment key={i}>
           <View style={{ position: 'absolute', left: at(0), top: at(i) - 0.5, width: span, height: 1, backgroundColor: ink }} />
           <View style={{ position: 'absolute', top: at(0), left: at(i) - 0.5, height: span, width: 1, backgroundColor: ink }} />
         </React.Fragment>
       ))}
-      {stars.map((p) => {
+      {(skin ? [] : stars).map((p) => {
         const r = Math.max(2, cell * 0.1);
         return <View key={`s${p}`} style={{ position: 'absolute', left: at(p % size) - r, top: at(Math.floor(p / size)) - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: ink }} />;
       })}

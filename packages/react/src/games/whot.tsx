@@ -165,6 +165,7 @@ function CardBack({ width, accent }: { width: number; accent: string }) {
 export function WhotView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<WhotState>) {
   const motion = useMotion();
   const graphics = useGraphics(WHOT_ID);
+  const RichBoard = graphics?.art.Board;
 
   // Your card and each computer turn after it, played back one at a time.
   const pb = usePlayback(real, whotFrames, motion.reduced);
@@ -361,9 +362,9 @@ export function WhotView({ state: real, dispatch, theme, labels, paused, ended }
     </div>
   );
 
-  const tableEl = graphics ? (
+  const tableEl = graphics && RichBoard ? (
     <div ref={room.board} style={{ position: 'relative', maxWidth: '100%' }}>
-      <graphics.art.Board state={state} model={table} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={room.height} wide={room.wide} disabled={disabled} marketLabel={marketLabel} />
+      <RichBoard state={state} model={table} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={room.height} wide={room.wide} disabled={disabled} marketLabel={marketLabel} />
       <FloatUp trigger={picked ? seq : null} text={picked ? `+${picked.cards}` : ''} color={c.warning} style={{ bottom: '18%', right: '12%' }} />
     </div>
   ) : (

@@ -19,6 +19,7 @@ import {
   xiangqiPointLabel,
   xiangqiStatus,
   xiangqiText,
+  useSkin,
 } from '@sagegames/react-headless';
 import { row, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -29,6 +30,8 @@ const BOARD_MAX = 560;
 
 /** A round xiangqi piece with its character. */
 export function XiangqiPiece({ piece, size }: { piece: number; size: number }) {
+  const skin = useSkin(XIANGQI_ID);
+  if (skin) return skin.draw('piece', size, size, { face: xiangqiPieceFace(piece), red: piece > 0 });
   const ink = piece > 0 ? XIANGQI_INK.red : XIANGQI_INK.black;
   return (
     <span
@@ -137,6 +140,7 @@ export function XiangqiView({ state: real, dispatch, theme, labels, paused, ende
   useGameKeys((e) => pick.onKey(e.key), !paused && !ended);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const accent = gameAccent(theme, XIANGQI_ID);
+  const skin = useSkin(XIANGQI_ID);
   const width = boardWidth(room, 10 / 9);
   const cell = width / 9;
   const height = cell * 10;
@@ -161,9 +165,10 @@ export function XiangqiView({ state: real, dispatch, theme, labels, paused, ende
   const waves = Array.from({ length: 4 }, (_, i) => `M${at(0.5 + i * 2)} ${at(4.5)}q${cell * 0.25} ${-cell * 0.18} ${cell * 0.5} 0t${cell * 0.5} 0`).join('');
 
   const board = (
-    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="xiangqi-board" style={{ position: 'relative', width, height, borderRadius: theme.radii.md, background: wood, flex: 'none', userSelect: 'none' }}>
+    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="xiangqi-board" style={{ position: 'relative', width, height, borderRadius: theme.radii.md, background: skin ? 'none' : wood, flex: 'none', userSelect: 'none', isolation: 'isolate' }}>
       <style>{HOVER_CSS}</style>
-      <svg width={width} height={height} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+      {skin?.behind('board', width, height)}
+      <svg width={width} height={height} aria-hidden style={{ position: 'absolute', inset: 0, display: skin ? 'none' : undefined }}>
         <path d={lines.join('')} stroke={ink} strokeWidth={1.2} fill="none" />
         <path d={waves} stroke={alpha('#4a3018', 0.35)} strokeWidth={1.5} fill="none" strokeLinecap="round" />
       </svg>

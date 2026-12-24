@@ -20,6 +20,7 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, Pop, row, Shake, stack, Stat, typeStyle } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -28,6 +29,8 @@ const CODE_BREAKER_ID = 'game_code_breaker_001';
 const BOARD_MAX = 420;
 
 function Gem({ colour, size, theme }: { colour: number | null; size: number; theme: SageTheme }) {
+  const skin = useSkin(CODE_BREAKER_ID);
+  if (skin && colour === null) return skin.draw('hole', size * 0.92);
   const c = theme.colors;
   if (colour === null)
     return <span aria-hidden style={{ width: size * 0.42, height: size * 0.42, borderRadius: '50%', background: alpha(c.textMuted, 0.35) }} />;
@@ -38,8 +41,10 @@ function Gem({ colour, size, theme }: { colour: number | null; size: number; the
         width: size * 0.8,
         height: size * 0.8,
         borderRadius: '50%',
-        background: `radial-gradient(circle at 35% 30%, ${mix(CODE_BREAKER_HEX[colour], '#ffffff', 0.45)}, ${CODE_BREAKER_HEX[colour]} 60%)`,
-        boxShadow: `0 2px 0 ${alpha('#000000', 0.3)}`,
+        background: skin ? 'none' : `radial-gradient(circle at 35% 30%, ${mix(CODE_BREAKER_HEX[colour], '#ffffff', 0.45)}, ${CODE_BREAKER_HEX[colour]} 60%)`,
+        boxShadow: skin ? 'none' : `0 2px 0 ${alpha('#000000', 0.3)}`,
+        position: 'relative',
+        isolation: 'isolate',
         display: 'grid',
         placeItems: 'center',
         color: colour === 6 ? '#3b2f12' : '#ffffff',
@@ -47,6 +52,7 @@ function Gem({ colour, size, theme }: { colour: number | null; size: number; the
         lineHeight: 1,
       }}
     >
+      {skin?.behind('gem', size * 0.8, size * 0.8, { i: colour })}
       {CODE_BREAKER_SYMBOLS[colour]}
     </span>
   );
@@ -56,6 +62,7 @@ function Gem({ colour, size, theme }: { colour: number | null; size: number; the
 function Marks({ exact, near, length, size, theme }: { exact: number; near: number; length: number; size: number; theme: SageTheme }) {
   const accent = gameAccent(theme, CODE_BREAKER_ID);
   const d = Math.max(7, Math.round(size * 0.24));
+  const skin = useSkin(CODE_BREAKER_ID);
   const marks = [...Array(exact).fill('x'), ...Array(near).fill('n'), ...Array(length - exact - near).fill('.')];
   return (
     <span aria-hidden style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(length / 2)}, ${d}px)`, gap: 3, alignContent: 'center' }}>
@@ -65,12 +72,14 @@ function Marks({ exact, near, length, size, theme }: { exact: number; near: numb
           style={{
             width: d,
             height: d,
-            transform: 'rotate(45deg) scale(0.8)',
+            transform: skin ? 'none' : 'rotate(45deg) scale(0.8)',
             boxSizing: 'border-box',
-            background: m === 'x' ? accent : 'transparent',
-            border: m === '.' ? `1px solid ${alpha(theme.colors.textMuted, 0.3)}` : `2px solid ${m === 'x' ? accent : theme.colors.text}`,
+            background: m === 'x' && !skin ? accent : 'transparent',
+            border: skin ? 'none' : m === '.' ? `1px solid ${alpha(theme.colors.textMuted, 0.3)}` : `2px solid ${m === 'x' ? accent : theme.colors.text}`,
           }}
-        />
+        >
+          {skin?.draw('mark', d, d, { kind: m === 'x' ? 'exact' : m === 'n' ? 'near' : 'none' })}
+        </span>
       ))}
     </span>
   );
@@ -136,12 +145,18 @@ export function CodeBreakerView({ state, dispatch, theme, labels, paused, ended 
   const byHeight = room.height ? (room.height - 16) / (rows + 0.6) : 40;
   const width = room.width || BOARD_MAX;
   const gem = Math.max(26, Math.min(48, byHeight, (width - 24) / (state.length + 2.6)));
+  const skin = useSkin(CODE_BREAKER_ID);
+  const rowW = gem * (state.length + 2.1);
+  const boardW = rowW + 16;
+  const boardH = gem * rows + 4 * (rows - 1) + 22;
   const rowStyle = (current: boolean): React.CSSProperties => ({
     display: 'grid',
     gridTemplateColumns: `${gem * 0.7}px repeat(${state.length}, ${gem}px) ${gem * 1.4}px`,
     alignItems: 'center',
     justifyItems: 'center',
     height: gem,
+    position: 'relative',
+    isolation: 'isolate',
     borderRadius: theme.radii.md,
     background: current ? alpha(accent, 0.16) : 'transparent',
     boxShadow: current ? `inset 0 0 0 2px ${alpha(accent, 0.6)}` : 'none',
@@ -149,7 +164,8 @@ export function CodeBreakerView({ state, dispatch, theme, labels, paused, ended 
   const num = (n: number) => <span style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>{n}</span>;
 
   const board = (
-    <div ref={room.board} data-testid="code-breaker-board" style={stack(4, { padding: 8, borderRadius: theme.radii.lg, background: mix(accent, c.surface, 0.88), flex: 'none', position: 'relative' })}>
+    <div ref={room.board} data-testid="code-breaker-board" style={stack(4, { padding: 8, borderRadius: theme.radii.lg, background: skin ? 'none' : mix(accent, c.surface, 0.88), flex: 'none', position: 'relative', isolation: 'isolate' })}>
+      {skin?.behind('board', boardW, boardH)}
       {Array.from({ length: state.maxGuesses }, (_, r) => {
         const g = state.guesses[r];
         const current = !state.over && r === state.guesses.length;
@@ -212,7 +228,7 @@ export function CodeBreakerView({ state, dispatch, theme, labels, paused, ended 
               <Gem colour={state.code[i]} size={gem} theme={theme} />
             </Pop>
           ) : (
-            <span key={i} aria-hidden style={{ width: gem * 0.8, height: gem * 0.8, borderRadius: '50%', background: alpha(c.text, 0.12), display: 'grid', placeItems: 'center', color: c.textMuted }}>
+            <span key={i} aria-hidden style={{ width: gem * 0.8, height: gem * 0.8, borderRadius: '50%', background: skin ? 'none' : alpha(c.text, 0.12), display: 'grid', placeItems: 'center', color: c.textMuted }}>
               ?
             </span>
           )

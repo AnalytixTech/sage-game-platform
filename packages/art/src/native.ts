@@ -4,11 +4,11 @@
  */
 import type { ArtPack } from '@sagegames/react-headless';
 import { makePack } from './pack';
-import { Ground, problem } from './native/Art';
+import { Art, Ground, PAINT, problem } from './native/Art';
 import { AyoBoard } from './native/ayo';
 import { DraughtsBoard } from './native/draughts';
 import { WhotTable } from './native/whot';
 
-export const richArt: ArtPack = /* @__PURE__ */ makePack({ ayo: { Board: AyoBoard, Ground }, draughts: { Board: DraughtsBoard, Ground }, whot: { Board: WhotTable, Ground } }, problem);
+export const richArt: ArtPack = /* @__PURE__ */ makePack({ ayo: { Board: AyoBoard, Ground }, draughts: { Board: DraughtsBoard, Ground }, whot: { Board: WhotTable, Ground } }, { Art, paint: PAINT, problem });
 
 export { materials } from './materials';

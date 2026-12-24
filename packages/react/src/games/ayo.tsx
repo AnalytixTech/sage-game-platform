@@ -130,6 +130,7 @@ function Store({ seeds, label, size, theme, color, popKey, bar }: { seeds: numbe
 export function AyoView({ state: real, dispatch, theme, labels, paused, ended }: GameViewProps<AyoState>) {
   const motion = useMotion();
   const graphics = useGraphics(AYO_ID);
+  const RichBoard = graphics?.art.Board;
 
   // Your sowing and the computer's reply, played back seed by seed.
   const pb = usePlayback(real, ayoBoardFrames, motion.reduced);
@@ -185,9 +186,9 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     </div>
   );
 
-  const boardEl = graphics ? (
+  const boardEl = graphics && RichBoard ? (
     <div ref={room.board} style={{ position: 'relative', maxWidth: '100%' }}>
-      <graphics.art.Board state={state} model={board} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={Math.max(BOARD_MIN, room.height)} wide={room.wide} disabled={disabled} />
+      <RichBoard state={state} model={board} playback={pb} look={graphics.look} animation={graphics.animation} motion={motion} theme={theme} labels={labels} width={room.width} height={Math.max(BOARD_MIN, room.height)} wide={room.wide} disabled={disabled} />
       <FloatUp trigger={youGain ? seq : null} text={youGain ? `+${youGain.seeds}` : ''} color={c.success} style={compact ? { bottom: 40 } : { top: '8%', right: pit }} />
     </div>
   ) : (

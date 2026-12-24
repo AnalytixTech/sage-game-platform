@@ -17,6 +17,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -27,7 +28,9 @@ const BOARD_MAX = 640;
 const STARS = new Set([3, 7, 11].flatMap((r) => [3, 7, 11].map((c) => r * FIAR_SIZE + c)));
 
 /** A stone: dark for you, light for the computer, with a soft shine. */
-export function FiveInARowStone({ side, size }: { side: 1 | -1; size: number }) {
+export function FiveInARowStone({ side, size, seed = 0 }: { side: 1 | -1; size: number; seed?: number }) {
+  const skin = useSkin(FIAR_ID);
+  if (skin) return skin.draw('piece', size, size, { mine: side === 1, seed: seed % 3 });
   return (
     <span
       aria-hidden
@@ -85,7 +88,7 @@ const Point = memo(function Point({ point, value, x, y, size, theme, label, open
       {value !== 0 ? (
         <span ref={ref} style={{ display: 'grid', placeItems: 'center', position: 'relative' }}>
           <Pulse active={glow}>
-            <FiveInARowStone side={value as 1 | -1} size={stone} />
+            <FiveInARowStone side={value as 1 | -1} size={stone} seed={point} />
           </Pulse>
           {last || glow ? (
             <span aria-hidden style={{ position: 'absolute', width: Math.max(4, stone * 0.28), height: Math.max(4, stone * 0.28), borderRadius: '50%', background: glow ? c.warning : value > 0 ? '#ffffff' : '#15181d', opacity: 0.85 }} />
@@ -112,6 +115,7 @@ export function FiveInARowView({ state: real, dispatch, theme, labels, paused, e
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const c = theme.colors;
   const accent = gameAccent(theme, FIAR_ID);
+  const skin = useSkin(FIAR_ID);
   const width = boardWidth(room);
   const cell = width / FIAR_SIZE;
   const at = (i: number) => cell / 2 + i * cell;
@@ -126,9 +130,10 @@ export function FiveInARowView({ state: real, dispatch, theme, labels, paused, e
   const ink = alpha('#3b2a14', 0.75);
 
   const board = (
-    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="five-in-a-row-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.md, background: wood, flex: 'none', userSelect: 'none' }}>
+    <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="five-in-a-row-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.md, background: skin ? 'none' : wood, flex: 'none', userSelect: 'none', isolation: 'isolate' }}>
       <style>{HOVER_CSS}</style>
-      <svg width={width} height={width} aria-hidden style={{ position: 'absolute', inset: 0 }}>
+      {skin?.behind('board', width, width, { n: FIAR_SIZE })}
+      <svg width={width} height={width} aria-hidden style={{ position: 'absolute', inset: 0, display: skin ? 'none' : undefined }}>
         {Array.from({ length: FIAR_SIZE }, (_, i) => (
           <g key={i}>
             <line x1={at(0)} y1={at(i)} x2={at(FIAR_SIZE - 1)} y2={at(i)} stroke={ink} strokeWidth={1} />

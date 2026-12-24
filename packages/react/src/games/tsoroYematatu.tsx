@@ -58,6 +58,7 @@ export function TsoroYematatuView({ state: real, dispatch, theme, labels, paused
     <PointBoard
       labels={labels}
       testId="tsoro"
+      gameId={TSORO_ID}
       boardRef={room.board}
       layout={TSORO_LAYOUT}
       lines={SEGMENTS}
