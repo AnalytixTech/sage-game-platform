@@ -11,7 +11,7 @@
 | Prop | Type | |
 | --- | --- | --- |
 | `games` | `GamePlugin[]` | Usually `allGames`. Pass a subset to offer fewer games, or replace a game's `View`. |
-| `baseUrl` | `string` | The SageGames API origin. |
+| `baseUrl` | `string` | The SageGames API origin. Always set it: without one the SDK uses the live SageGames server and warns once in development. |
 | `theme` | `SageTheme \| PartialTheme` | A preset, `createTheme(...)`, or a partial theme. Default `arcadeTheme`. |
 | `themeOverrides` | `PartialTheme` | Deep overrides on top of `theme`. |
 | `labels` | `Partial<SageLabels>` | Rewording and translations. |
@@ -39,10 +39,36 @@
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
 | `GameCatalog` | `onSelectGame`, `category` |
 | `GamePreview` | `plugin`, `seed`, `config`: plays locally, not verified (demos, tutorials) |
-| `LeaderboardList` | `session`, and `highlightUserRank` (React Native) or `highlightRank` (web), only needed with a server older than 2.6.1. It shows the top 10, marks the player's row and adds it below when they are further down; `unrankedReason` (from the result) says why this player's score isn't there |
+| `LeaderboardList` | `session`, or `board` / `loadBoard` for a board [outside a game](#a-leaderboard-outside-a-game-27); `periods`, `period`, `you`, `refreshKey`. Also `highlightUserRank` (React Native) or `highlightRank` (web), only needed with a server older than 2.6.1. It shows the top 10, marks the player's row and adds it below when they are further down; `unrankedReason` (from the result) says why this player's score isn't there |
 | `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose` |
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.
+
+### A leaderboard outside a game (2.7)
+
+A session only exists while someone plays. To show a board on a profile, a home screen or in a chat, let your backend fetch `GET /v2/leaderboards/:gameId` with its API key and pass it on. With `loadBoard`, the list shows tabs for today, this week and all time, and asks for each one when the player opens it:
+
+```tsx
+<LeaderboardList
+  loadBoard={(period) => fetch(`/api/leaderboard/game_ayo_001?period=${period}`).then((r) => {
+    if (!r.ok) throw new Error('No leaderboard');
+    return r.json();
+  })}
+  you={me.id}
+/>
+```
+
+- `board`: a board you already have. Alone, it is drawn as it is, with no tabs; with `loadBoard`, it is shown first while a fresh one loads.
+- `periods`: the tabs and their order, for example `['this_month', 'all_time']`. `[]` hides them.
+- `period`: the tab to start on. All time unless you say otherwise.
+- `you`: the player's own `externalUserId`, to mark their row. To show it when they are outside the page too, add `?externalUserId=` to the request on your backend.
+- `refreshKey`: change it to fetch again.
+
+If `loadBoard` throws or rejects, the player sees that the board couldn't be loaded, with Try again. Never call the SageGames API with your key from the app itself.
+
+### Names and pictures (2.7)
+
+Leaderboards, lobbies, standings, brackets and Play a friend show each player's `avatarUrl` when [your backend sent one](DEVELOPER_GUIDE.md#names-and-pictures), and their initials when it didn't or the picture can't load. A player with no name is "Player" (the `player` label), never their id. In your own `LeaderboardRow`, use `entry.avatarUrl` or `ui.Avatar` with `name` and `url`.
 
 ### If a game crashes (2.6.1)
 

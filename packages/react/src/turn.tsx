@@ -1,7 +1,7 @@
 import React, { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { REACTIONS, TurnMatchView } from '@sagegames/types';
 import { MatchSeat, RemoteRuntime } from '@sagegames/core';
-import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
+import { changedRules, CrashGuard, CrashSafe, fmt, friendLabels, gameAccent, GamePlugin, OnCrash, optionName, playerName, useFeedback, useRuntimeDispatch, useRuntimeSnapshot, useSage, useTurnGame } from '@sagegames/react-headless';
 import { BoardDirection, Avatar, Body, Button, Card, Chip, Confetti, FadeSlide, Loading, Pop, row, SageStyles, stack, typeStyle } from './ui';
 import { CrashView } from './crash';
 
@@ -55,11 +55,11 @@ function Friendly(props: TurnGameProps & CrashGuard) {
     if (yourTurn) feedback('tap');
   }, [yourTurn, feedback]);
 
-  const playerName = (seat: 0 | 1) => match?.players[seat].displayName ?? match?.players[seat].externalUserId ?? labels.opponent;
+  const nameOfSeat = (seat: 0 | 1) => (match ? playerName(labels, match.players[seat]) : labels.opponent);
   const gameLabels = useMemo(
-    () => friendLabels(labels, state.watching ? (match ? playerName(1) : null) : opponent?.displayName ?? opponent?.externalUserId),
+    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponent?.displayName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labels, opponent?.displayName, opponent?.externalUserId, state.watching, match?.matchId]
+    [labels, opponent?.displayName, state.watching, match?.matchId]
   );
 
   let body: ReactNode = null;
@@ -79,24 +79,24 @@ function Friendly(props: TurnGameProps & CrashGuard) {
     const loser = match.winner === 0 ? 1 : 0;
     const status = !over
       ? state.watching
-        ? fmt(labels, labels.turnTheirs, { name: playerName(match.turn!) })
+        ? fmt(labels, labels.turnTheirs, { name: nameOfSeat(match.turn!) })
         : match.yourTurn
           ? labels.turnYours
-          : fmt(labels, labels.turnWaiting, { name: playerName((1 - match.seat!) as 0 | 1) })
+          : fmt(labels, labels.turnWaiting, { name: nameOfSeat((1 - match.seat!) as 0 | 1) })
       : match.winner === 'draw'
         ? labels.turnDraw
         : match.ending === 'resigned'
-          ? fmt(labels, labels.turnResigned, { name: playerName(loser) })
+          ? fmt(labels, labels.turnResigned, { name: nameOfSeat(loser) })
           : match.ending === 'timeout'
-            ? fmt(labels, labels.turnTimedOut, { name: playerName(loser) })
+            ? fmt(labels, labels.turnTimedOut, { name: nameOfSeat(loser) })
             : g.outcome === 'won'
               ? labels.turnYouWon
-              : fmt(labels, labels.turnYouLost, { name: playerName(match.winner as 0 | 1) });
+              : fmt(labels, labels.turnYouLost, { name: nameOfSeat(match.winner as 0 | 1) });
     const askedByThem = !!match.rematch && !asking;
     body = (
       <div style={stack(theme.spacing.md)}>
         <div style={row(10, { alignItems: 'center', justifyContent: 'space-between' })}>
-          <SeatTag name={state.watching ? playerName(1) : opponent?.displayName ?? opponent?.externalUserId ?? labels.opponent} active={!over && (state.watching ? match.turn === 1 : !match.yourTurn)} />
+          <SeatTag url={state.watching ? match.players[1].avatarUrl : opponent?.avatarUrl} name={state.watching ? nameOfSeat(1) : opponent?.displayName?.trim() || labels.opponent} active={!over && (state.watching ? match.turn === 1 : !match.yourTurn)} />
           <div style={row(6, { alignItems: 'center' })}>
             {state.watching && <Chip label={labels.watchingLabel} tone="accent" />}
             {state.watchers > 0 && <Chip label={fmt(labels, labels.watchersCount, { n: state.watchers })} />}
@@ -123,7 +123,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
           <Board runtime={state.runtime} plugin={plugin} labels={gameLabels} over={over} />
           <Reactions reactions={state.reactions} />
         </div>
-        <SeatTag name={state.watching ? playerName(0) : me?.displayName ?? me?.externalUserId ?? ''} active={!over && (state.watching ? match.turn === 0 : match.yourTurn)} you={!state.watching} />
+        <SeatTag url={state.watching ? match.players[0].avatarUrl : me?.avatarUrl} name={state.watching ? nameOfSeat(0) : playerName(labels, me)} active={!over && (state.watching ? match.turn === 0 : match.yourTurn)} you={!state.watching} />
         <div role="group" aria-label="Reactions" style={row(4, { justifyContent: 'center', flexWrap: 'wrap' })}>
           {REACTIONS.map((e) => (
             <button key={e} type="button" onClick={() => g.react(e)} aria-label={`React ${e}`} style={{ fontSize: 22, background: 'transparent', border: 'none', cursor: 'pointer', padding: 4 }}>
@@ -136,7 +136,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
             <Confetti fire={g.outcome === 'won' ? match.matchId : null} />
             {props.onRematch && !state.watching && (
               <Button
-                label={askedByThem ? fmt(labels, labels.rematchWaiting, { name: playerName((1 - match.seat!) as 0 | 1) }) : labels.rematch}
+                label={askedByThem ? fmt(labels, labels.rematchWaiting, { name: nameOfSeat((1 - match.seat!) as 0 | 1) }) : labels.rematch}
                 icon="refresh"
                 loading={asking}
                 onClick={async () => {
@@ -156,7 +156,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
           !state.watching &&
           (confirmResign ? (
             <Card style={stack(theme.spacing.sm)}>
-              <Body center>{fmt(labels, labels.resignConfirm, { name: opponent?.displayName ?? opponent?.externalUserId ?? labels.opponent })}</Body>
+              <Body center>{fmt(labels, labels.resignConfirm, { name: opponent?.displayName?.trim() || labels.opponent })}</Body>
               <div style={row(8)}>
                 <Button variant="ghost" label={labels.close} onClick={() => setConfirmResign(false)} style={{ flex: 1 }} />
                 <Button label={labels.resign} onClick={() => (setConfirmResign(false), g.resign())} style={{ flex: 1 }} />
@@ -190,11 +190,11 @@ function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function SeatTag({ name, active, you }: { name: string; active: boolean; you?: boolean }) {
+function SeatTag({ name, url, active, you }: { name: string; url?: string | null; active: boolean; you?: boolean }) {
   const { theme, labels } = useSage();
   return (
     <div style={row(8, { alignItems: 'center', opacity: active ? 1 : 0.7 })}>
-      <Avatar name={name || '?'} size={30} />
+      <Avatar name={name} url={url} size={30} />
       <span style={{ ...typeStyle(theme, theme.typography.body), fontWeight: active ? 700 : 400 }}>{name}</span>
       {you && <Chip label={labels.you} tone="primary" />}
       {active && <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: theme.colors.success }} />}

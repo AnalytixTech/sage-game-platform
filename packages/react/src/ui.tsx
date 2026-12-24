@@ -1,5 +1,5 @@
-import React, { CSSProperties, ReactNode } from 'react';
-import { alpha, gameArt, gameGlyph, isColor, SageTheme, SCRIPT_FONTS, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import React, { CSSProperties, ReactNode, useState } from 'react';
+import { alpha, gameArt, gameGlyph, isColor, pictureOf, SageTheme, SCRIPT_FONTS, touchTarget, TypeToken, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
 import { Icon, IconName } from './icons';
 import { FadeSlide, Pop, Pulse, useMotion } from './motion';
 
@@ -290,14 +290,21 @@ export function Badge({ children, color, textColor, size = 28 }: { children: Rea
   );
 }
 
-export function Avatar({ name, size = 36, color }: { name: string; size?: number; color?: string }) {
+/** A player's picture, or coloured initials without one (or when it can't be loaded). */
+export function Avatar({ name, size = 36, color, url }: { name: string; size?: number; color?: string; url?: string | null }) {
   const { theme } = useSage();
+  const [broken, setBroken] = useState<string | null>(null);
+  const picture = pictureOf(url);
   const initials = name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?';
   const palette = Object.values(theme.colors.gameAccents);
   const bg = color ?? palette[[...name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % palette.length];
   return (
     <span aria-hidden style={{ width: size, height: size, flex: 'none', borderRadius: '50%', background: bg, color: '#fff', display: 'inline-grid', placeItems: 'center', fontSize: size * 0.38, ...font(theme, 'bold') }}>
-      {initials}
+      {picture && picture !== broken ? (
+        <img src={picture} alt="" width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(picture)} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
+      ) : (
+        initials
+      )}
     </span>
   );
 }

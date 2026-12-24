@@ -100,7 +100,7 @@ import { MatchLauncher } from '@sagegames/react-native'; // or '@sagegames/react
 | `POST /v2/matches/:id/tokens` | `{ externalUserId }` → a seat token for a seated player. |
 | `POST /v2/matches/:id/players` | `{ externalUserId, displayName? }` → take a seat in an open lobby, then return its token. Errors: `invite_only`, `match_full`, `match_started`. |
 
-The `match.finished` webhook carries `{ matchId, gameId, contextId, standings, finishedAt }`. Each standing has `rank`, `externalUserId`, `displayName`, `status` (`finished`, `forfeited`…), `score`, `completed` and `finishedMs`. Matches created with a test key send no webhooks.
+The `match.finished` webhook carries `{ matchId, gameId, contextId, standings, finishedAt }`. Each standing has `rank`, `externalUserId`, `displayName`, `status` (`finished`, `forfeited`…), `score`, `completed` and `finishedMs`. A lobby that runs out, or a match cut off by a server restart, sends `match.cancelled` or `match.aborted` if you [turn them on](WEBHOOKS.md#events-you-turn-on). Matches created with a test key send no webhooks.
 
 ## Limits
 
@@ -160,7 +160,7 @@ await sage.post('/v2/tournaments', {
 - **League:** everyone plays everyone once, a round at a time. A win is 3 points and a draw 1.
 - A game not finished by the round's deadline is settled on time: the player who was due to move loses.
 - `POST /v2/tournaments/:id/seats { externalUserId }` gives a player's seat token for their current game, for `TurnGame`. In the app, `client.tournament(sessionId)` reads the tournament a game belongs to.
-- Webhooks: `tournament.round_started` and `tournament.finished` (see [Webhooks](WEBHOOKS.md)).
+- Webhooks: `tournament.round_started` and `tournament.finished`, and `match.turn` if you [turn it on](WEBHOOKS.md#events-you-turn-on).
 
 ### Bracket screen
 

@@ -47,6 +47,8 @@ export interface LeaderboardRowSlotProps {
   rank: number;
   name: string;
   score: number;
+  /** The player's picture, if your backend gave one. */
+  avatarUrl?: string | null;
   isYou: boolean;
   /** Position in the list (for staggered animation). */
   index: number;

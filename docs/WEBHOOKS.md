@@ -14,10 +14,29 @@ Test keys never send webhooks, so staging traffic can't trigger real rewards.
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `completedAt`, `matchId` (for battle seats), `challengeId` (daily or beat my score), `ranked` (counts on the game's leaderboard), `casual` (it counts, but as a [casual score](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard)), `unrankedReason` (`practice`, `hidden_information`, `flagged`, `late`, `challenge`, `rejected`, or `null` when ranked), `progress` (XP, level, streak and new badges; `null` for practice, flagged and rejected games) |
+| `session.completed` | A game (solo or a battle seat) was verified or rejected | `sessionId`, `gameId`, `externalUserId`, `displayName`, `contextId`, `status`, `valid`, `score`, `durationMs`, `result`, `flags`, `rejectCode`, `endedBy` (`completed`, `quit` or `timeout`; `null` when rejected), `completedAt`, `matchId` (for battle seats), `challengeId` (daily or beat my score), `ranked` (counts on the game's leaderboard), `casual` (it counts, but as a [casual score](DEVELOPER_GUIDE.md#which-scores-reach-a-leaderboard)), `unrankedReason` (`practice`, `hidden_information`, `flagged`, `late`, `challenge`, `rejected`, or `null` when ranked), `progress` (XP, level, streak and new badges; `null` for practice, flagged and rejected games) |
 | `match.finished` | A battle ended | `matchId`, `gameId`, `contextId`, `standings[]` (`rank`, `externalUserId`, `displayName`, `status`, `score`, `completed`, `finishedMs`), `finishedAt` |
 | `tournament.round_started` | A tournament round began | `tournamentId`, `round`, `dueAt` (when the round's games end on time), `games[]` (`matchId`, `players`: the first moves first) |
 | `tournament.finished` | A tournament ended | `tournamentId`, `gameId`, `name`, `format`, `winner`, `standings[]` (as in GET /v2/tournaments/{tournamentId}), `finishedAt` |
+
+### Events you turn on
+
+These are off until you tick them in your app's **Webhook** section, so a receiver written before they existed never gets a type it doesn't know.
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `match.turn` | A Play a friend game is waiting for a player's move: when the game starts, after each move, and once more as a reminder if you ask for one | `matchId`, `kind`, `gameId`, `contextId`, `tournamentId`, `turn` (`externalUserId`, `displayName`, `seat`), `opponent` (`externalUserId`, `displayName`), `seq` (moves so far), `deadline` (when the player to move loses on time, or `null`), `reminder` |
+| `match.created` | A match your backend didn't create: a player asked for a rematch, or a drawn knockout game is played again | `matchId`, `kind`, `gameId`, `contextId` (the same as the first game's), `tournamentId`, `rematchOf` (the earlier match), `players[]` (`externalUserId`, `displayName`, `seat`; the first moves first), `turnTimeoutSec`, `createdAt` |
+| `match.cancelled` | A battle's lobby ran out before enough players were ready | `matchId`, `kind`, `gameId`, `contextId`, `tournamentId`, `rematchOf`, `players[]` (`externalUserId`, `displayName`, `status`), `reason` (`lobby_expired`), `cancelledAt` |
+| `match.aborted` | A match was cut off part way and has no result | The same, with `abortedAt` and `reason`: `server_restart`, `rules_changed` (the game's rules were updated while it was being played) or `tournament_cancelled` |
+
+**Reminders.** Set **Remind players before time runs out** in the same section to a number of minutes. When a player still hasn't moved that long before their `deadline`, `match.turn` is sent again with `reminder: true`, once per move. Reminders are checked every 30 seconds. If the whole time for a move is shorter than the reminder, none is sent.
+
+**Good to know**
+
+- `match.turn` is for telling the player it's their move, for example with a push notification. By the time it arrives they may have moved: treat a higher `seq` for the same `matchId` as newer, and ignore older ones.
+- A tournament round's deadline isn't in `match.turn` when the game itself has no turn limit. It comes as `dueAt` in `tournament.round_started`.
+- A game that ends (someone wins, resigns or runs out of time) sends `match.finished`, not one of these.
 
 Every request body is an envelope:
 
@@ -31,7 +50,7 @@ Every request body is an envelope:
     "sessionId": "sess_…", "gameId": "game_word_search_001",
     "externalUserId": "user_1", "displayName": "Ada", "contextId": "group:abc",
     "status": "verified", "valid": true, "score": 1250, "durationMs": 84000,
-    "result": { "wordsFound": 5, "totalWords": 5 }, "flags": [], "rejectCode": null,
+    "result": { "wordsFound": 5, "totalWords": 5 }, "flags": [], "rejectCode": null, "endedBy": "completed",
     "completedAt": "2026-09-24T12:00:04.000Z", "matchId": null,
     "ranked": true, "casual": false, "unrankedReason": null
   }
@@ -102,7 +121,7 @@ def sagegames():
 
 - A delivery succeeds when your endpoint answers **2xx** within 10 seconds.
 - Failures are retried with backoff: after 30 seconds, then 1, 2, 4 minutes… up to 6 hours between tries, for up to 10 attempts.
-- Deliveries can arrive more than once and out of order. Use `data.sessionId` (or `data.matchId`) to make your handler idempotent.
+- Deliveries can arrive more than once and out of order. Use the `Sage-Delivery` header, which stays the same on every retry, to make your handler idempotent.
 - The portal's **Webhook** section lists recent deliveries with their status, attempts and last error.
 
 ## Rotate the secret

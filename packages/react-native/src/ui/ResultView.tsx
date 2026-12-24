@@ -1,32 +1,57 @@
-import React, { useEffect, useState } from 'react';
-import { StyleProp, Text, View, ViewStyle } from 'react-native';
+import React, { ReactNode, useEffect, useState } from 'react';
+import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { CompletionResult, SessionChallenge, SessionCredentials, UnrankedReason } from '@sagegames/types';
-import { alpha, boardNote, boardRows, formatDuration, unrankedReasonOf, useFeedback, useLeaderboard, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
-import { Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
+import { alpha, boardNote, boardRows, BoardSource, formatDuration, periodLabel, unrankedReasonOf, useBoard, useFeedback, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { Avatar, Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
 import { TileArt } from './TileArt';
 import { ChallengeCard, ProgressCard, ShareButton } from './ProgressViews';
 
 const MEDAL = ['medal1', 'medal2', 'medal3'] as const;
 
+/**
+ * A leaderboard: a player's session's (`session`), or one your backend fetched, for showing outside
+ * a game (`board`, or `loadBoard` for tabs by period).
+ */
 export function LeaderboardList({
-  session,
   highlightUserRank,
   unrankedReason,
-}: {
-  session: SessionCredentials;
+  ...source
+}: BoardSource & {
   /** Only used with older servers: newer ones say which row is the player's. */
   highlightUserRank?: number | null;
   /** Why this player's result isn't on the board (`result.unrankedReason`), so the board can say so. */
   unrankedReason?: UnrankedReason | null;
 }) {
   const { theme, labels } = useSage();
-  const { board, error, loading, reload } = useLeaderboard(session, { scope: 'context', limit: 10 });
+  const { board, error, loading, reload, periods, period, setPeriod } = useBoard(source);
   const CustomRow = useSlot('LeaderboardRow');
   const rowStyle = useSlotStyle<StyleProp<ViewStyle>>('leaderboardRow');
   const c = theme.colors;
+  const withTabs = (body: ReactNode) =>
+    periods.length < 2 ? (
+      <>{body}</>
+    ) : (
+      <View style={{ gap: theme.spacing.sm }}>
+        <View accessibilityLabel={labels.boardPeriod} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: theme.radii.pill, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          {periods.map((p) => (
+            <Pressable
+              key={p}
+              accessibilityRole="button"
+              accessibilityState={{ selected: p === period }}
+              onPress={() => setPeriod(p)}
+              hitSlop={6}
+              style={{ borderRadius: theme.radii.pill, paddingHorizontal: 14, paddingVertical: 9, flexShrink: 1, backgroundColor: p === period ? c.primary : 'transparent' }}
+            >
+              <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.caption), { color: p === period ? c.onPrimary : c.textMuted, letterSpacing: 0, fontWeight: '700' }]}>{periodLabel(labels, p)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {body}
+      </View>
+    );
   if (!board) {
-    if (!error || loading) return <Body muted>{labels.loading}</Body>;
-    return (
+    if (!error || loading) return withTabs(<Body muted>{labels.loading}</Body>);
+    return withTabs(
       <View accessibilityRole="alert" testID="sage-board-error" style={{ gap: theme.spacing.sm }}>
         <Body muted>{labels.boardFailed}</Body>
         <Button variant="ghost" label={labels.tryAgain} onPress={reload} />
@@ -34,17 +59,20 @@ export function LeaderboardList({
     );
   }
   const note = boardNote(labels, board, unrankedReason);
-  if (board.entries.length === 0) return <Body muted>{note}</Body>;
-  return (
+  if (board.entries.length === 0) return withTabs(<Body muted>{note}</Body>);
+  const rows = boardRows(labels, board, highlightUserRank);
+  // Initials only stand in for missing pictures: a board where nobody has one stays plain.
+  const pictures = rows.some((r) => r.avatarUrl);
+  return withTabs(
     <View style={{ gap: 4 }}>
       {board.casual && <Chip label={labels.casualBoard} style={{ alignSelf: 'flex-start' }} />}
-      {boardRows(labels, board, highlightUserRank).map((e, k) => {
+      {rows.map((e, k) => {
         const me = e.isYou;
         const gap = e.apart ? { borderTopWidth: 1, borderTopColor: c.border, marginTop: 4, paddingTop: 8 } : undefined;
         if (CustomRow) {
           return (
             <View key={e.key} testID={me ? 'sage-board-you' : undefined} style={gap}>
-              <CustomRow rank={e.rank} name={e.name} score={e.score} isYou={me} index={k} />
+              <CustomRow rank={e.rank} name={e.name} score={e.score} avatarUrl={e.avatarUrl} isYou={me} index={k} />
             </View>
           );
         }
@@ -71,6 +99,7 @@ export function LeaderboardList({
                   <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, fontSize: 14 }]}>{e.rank}</Text>
                 )}
               </View>
+              {pictures && <Avatar name={e.name} url={e.avatarUrl} size={28} />}
               <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.body), { flex: 1, color: c.text, fontWeight: me ? '700' : '400' }]}>
                 {e.name}
               </Text>

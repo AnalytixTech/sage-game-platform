@@ -1,3 +1,6 @@
+import type { EndedBy } from './api';
+import type { RulesOption } from './rules';
+
 export type Platform = 'web' | 'ios' | 'android';
 
 export type GameCategory =
@@ -32,6 +35,16 @@ export interface Game<TConfig = Record<string, unknown>> {
   icon?: string;
   supportedPlatforms: Platform[];
   configuration?: TConfig;
+  /** From GET /v2/games. Two people can play one shared game (Play a friend, tournaments). */
+  friendPlay?: boolean;
+  /** Can be raced in an online battle. */
+  battles?: boolean;
+  /** Whether solo scores reach leaderboards: yes, only as casual scores, or no. */
+  soloRanking?: 'yes' | 'casual' | 'no';
+  /** What a player can choose before playing (with an app's key: only what that app allows). */
+  options?: RulesOption[];
+  /** The oldest SDK release that can play this game. */
+  minSdkVersion?: string;
 }
 
 /**
@@ -193,6 +206,8 @@ export interface LeaderboardEntry {
   rank: number;
   externalUserId: string;
   username?: string;
+  /** The player's picture, if the host gave one. */
+  avatarUrl?: string | null;
   score: number;
   achievedAt: string;
   gameId: string;
@@ -241,7 +256,16 @@ export interface PlayerStats {
  * Webhooks: POSTed to the tenant's webhook URL with a Sage-Signature header
  * (t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" keyed with the webhook secret>).
  */
-export type WebhookEventType = 'session.completed' | 'match.finished';
+export type WebhookEventType =
+  | 'session.completed'
+  | 'match.finished'
+  | 'tournament.round_started'
+  | 'tournament.finished'
+  // Off until the app turns them on in the portal.
+  | 'match.turn'
+  | 'match.created'
+  | 'match.cancelled'
+  | 'match.aborted';
 
 export interface WebhookEnvelope<TData = unknown> {
   id: string;
@@ -265,6 +289,58 @@ export interface SessionCompletedData {
   flags: string[];
   rejectCode: string | null;
   completedAt: string;
+  /** How play ended; null when the result was rejected. */
+  endedBy?: EndedBy | null;
+}
+
+/** Someone in a match webhook. */
+export interface WebhookPlayer {
+  externalUserId: string;
+  displayName: string | null;
+}
+
+/** match.turn: whose move it is. Sent again with `reminder: true` when time is running out. */
+export interface MatchTurnData {
+  matchId: string;
+  kind: 'turns';
+  gameId: string;
+  contextId: string | null;
+  tournamentId: string | null;
+  turn: WebhookPlayer & { seat: 0 | 1 };
+  opponent: WebhookPlayer;
+  /** Moves made so far. */
+  seq: number;
+  /** When the player to move loses on time (ISO); null for no limit. */
+  deadline: string | null;
+  reminder: boolean;
+}
+
+/** match.created: a player asked for a rematch, or a drawn knockout game is played again. */
+export interface MatchCreatedData {
+  matchId: string;
+  kind: 'turns';
+  gameId: string;
+  contextId: string | null;
+  tournamentId: string | null;
+  rematchOf: string | null;
+  /** In seat order: the first moves first. */
+  players: (WebhookPlayer & { seat: number })[];
+  turnTimeoutSec: number | null;
+  createdAt: string;
+}
+
+/** match.cancelled (the lobby ran out) and match.aborted (cut off part way): no result is kept. */
+export interface MatchEndedEarlyData {
+  matchId: string;
+  kind: 'race' | 'turns';
+  gameId: string;
+  contextId: string | null;
+  tournamentId: string | null;
+  rematchOf: string | null;
+  players: (WebhookPlayer & { status: string })[];
+  reason: 'lobby_expired' | 'server_restart' | 'rules_changed' | 'tournament_cancelled';
+  cancelledAt?: string;
+  abortedAt?: string;
 }
 
 export * from './rules';

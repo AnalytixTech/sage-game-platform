@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LeaderboardEntry } from '@sagegames/types';
-import { boardNote, boardRows, defaultLabels, unrankedReasonOf } from '../src';
+import { Leaderboard, LeaderboardEntry } from '@sagegames/types';
+import { boardNote, boardRows, defaultLabels, periodLabel, pictureOf, playerName, unrankedReasonOf, withYou } from '../src';
 
 const entry = (rank: number, externalUserId: string, username?: string): LeaderboardEntry => ({ rank, externalUserId, username, score: 100 - rank, achievedAt: '', gameId: 'g' });
 const entries: LeaderboardEntry[] = [{ rank: 1, externalUserId: 'a', score: 1, achievedAt: '', gameId: 'g' }];
@@ -61,5 +61,35 @@ describe('leaderboard rows', () => {
   it('never shows an id as a name', () => {
     const rows = boardRows(defaultLabels, { entries: [entry(1, 'user_8f2c'), entry(2, 'user_1a', '')], you: entry(9, 'user_me') });
     expect(rows.map((r) => r.name)).toEqual(['Player', 'Player', 'You']);
+  });
+});
+
+describe('boards outside a game', () => {
+  const board = { gameId: 'g', period: 'all_time', totalPlayers: 2, entries: [entry(1, 'a', 'Amara'), entry(2, 'b', 'Bayo')] } as Leaderboard;
+
+  it('marks the player looking, unless the server already said who that is', () => {
+    expect(withYou(board, 'b').you?.externalUserId).toBe('b');
+    expect(withYou(board, 'z').you).toBeNull();
+    expect(withYou(board, null)).toBe(board);
+    const said = { ...board, you: board.entries[0] };
+    expect(withYou(said, 'b')).toBe(said);
+  });
+
+  it('names every period', () => {
+    expect((['today', 'daily', 'this_week', 'weekly', 'this_month', 'monthly', 'all_time'] as const).map((p) => periodLabel(defaultLabels, p))).toEqual([
+      'Today', 'Today', 'This week', 'This week', 'This month', 'This month', 'All time',
+    ]);
+  });
+});
+
+describe('names and pictures', () => {
+  it('uses the name, or Player, and never an id', () => {
+    expect(playerName(defaultLabels, { displayName: ' Ada ' })).toBe('Ada');
+    for (const none of [{ displayName: '  ' }, { displayName: null }, {}, null, undefined]) expect(playerName(defaultLabels, none)).toBe('Player');
+  });
+
+  it('only shows pictures from web addresses', () => {
+    expect(pictureOf('https://x.test/a.png')).toBe('https://x.test/a.png');
+    for (const bad of ['javascript:alert(1)', 'data:image/svg+xml,x', 'file:///etc/passwd', '/a.png', '', null, undefined]) expect(pictureOf(bad)).toBeNull();
   });
 });

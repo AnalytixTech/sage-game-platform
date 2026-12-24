@@ -3,6 +3,7 @@
  * rules. Pure and synchronous, so it can run in the API process or in a replay worker thread.
  */
 import { replay, ReplayRejected } from '@sagegames/engine';
+import { EndedBy } from '@sagegames/types';
 import { rulesFor } from '../catalog';
 
 export interface ReplayJob {
@@ -21,6 +22,8 @@ export interface Verdict {
   result: unknown;
   flags: string[];
   rejectCode: string | null;
+  /** How play ended: the game was finished, the player left early, or time ran out. */
+  endedBy?: EndedBy | null;
 }
 
 /** Runs a replay somewhere (this thread or a worker) and resolves with the verdict. */
@@ -38,6 +41,7 @@ export function judgeJob(job: ReplayJob): Verdict {
       result: outcome.result,
       flags: outcome.flags,
       rejectCode: null,
+      endedBy: outcome.expired || (!outcome.over && (job.log as { reason?: unknown }).reason === 'timeout') ? 'timeout' : outcome.over ? 'completed' : 'quit',
     };
   } catch (err) {
     if (!(err instanceof ReplayRejected)) throw err;

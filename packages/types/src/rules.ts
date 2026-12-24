@@ -183,6 +183,8 @@ export interface ReplayOutcome<TState = unknown, TResult = unknown> {
   score: number;
   result: TResult;
   over: boolean;
+  /** Play stopped at the time limit, with the game itself unfinished. */
+  expired?: boolean;
   /** Active play time in ms (pauses removed). */
   activeMs: number;
   flags: string[];

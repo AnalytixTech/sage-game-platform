@@ -10,17 +10,22 @@ import { listResults } from '../services/results';
 import { deleteQuizBank, getQuizBank, listQuizBanks, quizBankBody, saveQuizBank } from '../services/quizBanks';
 import { catalogHandlers } from './catalogHandlers';
 import { challengeShareUrl, challengeView, createFriendChallenge, dailyChallenge, hostChallengeBoard, sessionChallenge } from '../services/challenges';
+import { TurnHub } from '../realtime/TurnHub';
+import { deletePlayer, exportPlayer } from '../services/players';
 import { playerProgress } from '../services/progress';
+import { TurnOptions } from '../services/turns';
+import { avatarUrl, displayName, getProfile, updateProfile } from '../services/profiles';
 import { casualBoards } from '../services/ranking';
 import { COMPLETE_GRACE_MS, completeSession, createSession, LATE_WINDOW_MS, loadCompletion, playPayload, startSession } from '../services/sessions';
 
 const id = z.string().trim().min(1).max(128);
 const jsonObject = z.record(z.string(), z.unknown());
 
-const createSessionBody = z.object({
+const createSessionBody = (production: boolean) => z.object({
   gameId: z.string().trim().min(1).max(64),
   externalUserId: id,
-  displayName: z.string().trim().max(64).optional(),
+  displayName: displayName.optional(),
+  avatarUrl: avatarUrl(production).nullable().optional(),
   contextId: id.optional(),
   config: jsonObject.optional(),
   metadata: jsonObject.optional(),
@@ -41,9 +46,14 @@ const boardQuery = z.object({
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });
 
-export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): Router {
+export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>, turns: TurnHub, turnOptions: TurnOptions = {}): Router {
   const router = Router();
   const isTest = ctx.config.env === 'test';
+  const production = ctx.config.env === 'production';
+  const sessionBody = createSessionBody(production);
+  const profileBody = z
+    .object({ displayName: displayName.min(1).nullable().optional(), avatarUrl: avatarUrl(production).nullable().optional() })
+    .refine((b) => b.displayName !== undefined || b.avatarUrl !== undefined, 'Send displayName, avatarUrl or both');
   const limiter = (max: number, keyFrom?: (token: string | undefined, ip: string) => string) =>
     rateLimit({
       windowMs: 60_000,
@@ -55,6 +65,8 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
       message: { error: 'Too many requests', code: 'rate_limited' },
     });
   const hostLimit = limiter(600, (auth, ip) => auth ?? ip);
+  /** Reading or deleting everything about a player is slow, and rare. */
+  const dataLimit = limiter(60, (auth, ip) => auth ?? ip);
   const playerLimit = limiter(120);
   const completeLimit = limiter(30);
 
@@ -63,7 +75,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
   const catalog = catalogHandlers(ctx);
   router.get('/games', auth.optionalHost, catalog.list);
   router.get('/games/:gameId/thumbnail.svg', catalog.thumbnail);
-  router.get('/games/:gameId', catalog.get);
+  router.get('/games/:gameId', auth.optionalHost, catalog.get);
 
   // ---- Host (server-to-server, API key) ----
 
@@ -72,7 +84,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      const body = parse(createSessionBody, req.body);
+      const body = parse(sessionBody, req.body);
       res.status(201).json(await createSession(ctx, res.locals.host, body));
     })
   );
@@ -132,23 +144,64 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      const query = parse(boardQuery, req.query);
+      // With externalUserId, the board also says where that player stands (`you`).
+      const query = parse(boardQuery.extend({ externalUserId: id.optional() }), req.query);
       const host: HostAuth = res.locals.host;
+      const filter = {
+        tenantId: host.tenantId,
+        gameId: req.params.gameId,
+        period: query.period,
+        contextId: query.contextId,
+        timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
+        casualBoards: await casualBoards(ctx.db, host.tenantId),
+      };
       res.json(
-        await leaderboard(
-          ctx.db,
-          {
-            tenantId: host.tenantId,
-            gameId: req.params.gameId,
-            period: query.period,
-            contextId: query.contextId,
-            timeZone: query.timeZone ?? (await appTimeZone(ctx.db, host.tenantId)),
-            casualBoards: await casualBoards(ctx.db, host.tenantId),
-          },
-          query,
-          ctx.now()
-        )
+        query.externalUserId
+          ? await leaderboardFor(ctx.db, filter, query.externalUserId, query, ctx.now())
+          : await leaderboard(ctx.db, filter, query, ctx.now())
       );
+    })
+  );
+
+  // ---- Players (host): their current name and picture ----
+
+  router.get(
+    '/users/:externalUserId',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await getProfile(ctx.db, res.locals.host, parse(id, req.params.externalUserId)));
+    })
+  );
+
+  router.patch(
+    '/users/:externalUserId',
+    hostLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      const externalUserId = parse(id, req.params.externalUserId);
+      res.json(await updateProfile(ctx.db, res.locals.host, externalUserId, parse(profileBody, req.body), ctx.now()));
+    })
+  );
+
+  /** Everything held about a player, to hand to them. */
+  router.get(
+    '/users/:externalUserId/export',
+    dataLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(await exportPlayer(ctx, res.locals.host, parse(id, req.params.externalUserId)));
+    })
+  );
+
+  /** Delete a player. Games they shared stay in the other players' history, without their id or name. */
+  router.delete(
+    '/users/:externalUserId',
+    dataLimit,
+    auth.requireHost,
+    asyncHandler(async (req, res) => {
+      res.json(await deletePlayer(ctx, res.locals.host, parse(id, req.params.externalUserId), { ...turnOptions, changed: (matchId) => turns.changed(matchId) }));
     })
   );
 
@@ -177,7 +230,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     hostLimit,
     auth.requireHost,
     asyncHandler(async (req, res) => {
-      res.json(challengeView(await dailyChallenge(ctx, res.locals.host, req.params.gameId)));
+      res.json(await challengeView(ctx.db, await dailyChallenge(ctx, res.locals.host, req.params.gameId)));
     })
   );
 
@@ -308,7 +361,7 @@ export function v2Routes(ctx: AppContext, auth: ReturnType<typeof createAuth>): 
     asyncHandler(async (_req, res) => {
       const s: SessionRow = res.locals.session;
       const c = await createFriendChallenge(ctx, s);
-      res.status(201).json(challengeView(c, await challengeShareUrl(ctx, c)));
+      res.status(201).json(await challengeView(ctx.db, c, await challengeShareUrl(ctx, c)));
     })
   );
 

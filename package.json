@@ -19,7 +19,7 @@
     "test:battle": "node tools/playground/battle.mjs .ui-shots/battle && node tools/playground/battle.mjs .ui-shots/battle-web sdk=web",
     "typecheck:examples": "tsc -p tools/playground/tsconfig.examples.json",
     "docs:check": "node tools/docs/check-docs.mjs",
-    "test:portal": "node tools/portal-preview/shoot.mjs .ui-shots/portal"
+    "test:portal": "node tools/portal-preview/shoot.mjs .ui-shots/portal && node tools/portal-preview/overflow.mjs"
   },
   "dependencies": {
     "@types/express": "^5.0.6",

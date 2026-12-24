@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import { GamePlayerStats, Leaderboard, LeaderboardEntry, LeaderboardPeriod, PlayerStats } from '@sagegames/types';
 import { Db } from '../db/db';
 import { periodStart } from './periods';
-import { soloRanking } from './ranking';
+import { Profile, profilesOf, shownName } from './profiles';
+import { soloRanking } from '../catalog';
 
 export { periodStart } from './periods';
 
@@ -41,10 +42,16 @@ export function invalidateBoards(tenantId: string, gameId: string): void {
   generations.set(k, (generations.get(k) ?? 0) + 1);
 }
 
+/** A player's name or picture changed, or they were deleted: every board of the app is stale. */
+export function invalidateTenantBoards(tenantId: string): void {
+  invalidateBoards(tenantId, '*');
+}
+
 async function cached<T>(db: object, tenantId: string, gameId: string, key: string, now: number, load: () => Promise<T>): Promise<T> {
   let cache = caches.get(db);
   if (!cache) caches.set(db, (cache = new Map()));
-  const gen = generations.get(genKey(tenantId, gameId)) ?? 0;
+  // Both counts only go up, so their sum changes whenever either does.
+  const gen = (generations.get(genKey(tenantId, gameId)) ?? 0) + (generations.get(genKey(tenantId, '*')) ?? 0);
   const hit = cache.get(key);
   if (hit && hit.gen === gen && now - hit.at < CACHE_TTL_MS && now >= hit.at) return hit.value as T;
   const value = await load();
@@ -88,29 +95,14 @@ interface BoardRow {
   total: number;
 }
 
-/** The name each player gave most recently, in any game (a name set with an old best score goes stale). */
-async function latestNames(q: Db, tenantId: string, players: string[]): Promise<Map<string, string>> {
-  if (players.length === 0) return new Map();
-  const { rows } = await sql<{ external_user_id: string; display_name: string }>`
-    select external_user_id, display_name
-      from (
-        select external_user_id, display_name,
-               row_number() over (partition by external_user_id order by created_at desc, id desc) as recency
-          from ${sql.table('sagegames_game_sessions')}
-         where tenant_id = ${tenantId}
-           and is_test = ${false}
-           and external_user_id in (${sql.join(players)})
-           and display_name is not null
-           and display_name <> ''
-      ) named
-     where recency = 1`.execute(q);
-  return new Map(rows.map((r) => [r.external_user_id, r.display_name]));
-}
+/** Names and pictures for a board (test keys' results never reach one). */
+const boardProfiles = (q: Db, tenantId: string, players: string[]) => profilesOf(q, { tenantId, isTest: false }, players);
 
-const boardEntry = (gameId: string, names: Map<string, string>, r: Omit<BoardRow, 'total'>): LeaderboardEntry => ({
+const boardEntry = (gameId: string, profiles: Map<string, Profile>, r: Omit<BoardRow, 'total'>): LeaderboardEntry => ({
   rank: Number(r.rank),
   externalUserId: r.external_user_id,
-  username: names.get(r.external_user_id),
+  username: shownName(profiles.get(r.external_user_id)?.displayName, null) ?? undefined,
+  avatarUrl: profiles.get(r.external_user_id)?.avatarUrl ?? null,
   score: Number(r.score),
   achievedAt: r.completed_at.toISOString(),
   gameId,
@@ -131,7 +123,7 @@ async function playerEntry(q: Db, filter: BoardFilter, externalUserId: string, n
     with best as (${best}),
          ranked as (select external_user_id, score, completed_at, rank() over (order by score desc) as ${sql.id('rank')} from best)
     select external_user_id, score, completed_at, ${sql.id('rank')} from ranked where external_user_id = ${externalUserId}`.execute(q);
-  return rows[0] ? boardEntry(filter.gameId, await latestNames(q, filter.tenantId, [externalUserId]), rows[0]) : null;
+  return rows[0] ? boardEntry(filter.gameId, await boardProfiles(q, filter.tenantId, [externalUserId]), rows[0]) : null;
 }
 
 export async function leaderboard(
@@ -170,7 +162,7 @@ async function computeBoard(
     total = Number(count.rows[0]?.total ?? 0);
   }
 
-  const names = await latestNames(q, filter.tenantId, rows.map((r) => r.external_user_id));
+  const profiles = await boardProfiles(q, filter.tenantId, rows.map((r) => r.external_user_id));
 
   return {
     gameId: filter.gameId,
@@ -180,7 +172,7 @@ async function computeBoard(
     totalPlayers: total,
     soloRanking: solo,
     casual: solo === 'casual',
-    entries: rows.map((r) => boardEntry(filter.gameId, names, r)),
+    entries: rows.map((r) => boardEntry(filter.gameId, profiles, r)),
   };
 }
 

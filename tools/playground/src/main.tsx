@@ -12,13 +12,14 @@
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
  *   ?view=launcher&crash=<n|always>             the game's view throws until it has been reported n times
  *   ?view=launcher&board=<casual|hidden|practice|fails|ties|outside> the leaderboard on the result screen, by kind (see mockBoard)
+ *   ?view=board&from=<load|given>                a leaderboard outside a game, from a pretend backend (window.boardAsked lists its requests)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { View } from 'react-native';
 import { replay } from '@sagegames/engine';
-import { CompletionResult, Leaderboard, PlayInfo } from '@sagegames/types';
+import { CompletionResult, Leaderboard, LeaderboardPeriod, PlayInfo } from '@sagegames/types';
 import {
   allGames,
   arcadeTheme,
@@ -32,6 +33,7 @@ import {
   presets,
   GameLauncher,
   GamePreview,
+  LeaderboardList,
   MatchLauncher,
   memoryMatch,
   quizMaster,
@@ -221,7 +223,35 @@ function mockFetch(gameId: string): typeof fetch {
 const sampleTournament = sampleTournaments[(params.get('t') ?? 'semis') as keyof typeof sampleTournaments] ?? sampleTournaments.semis;
 const sampleYou = params.get('you') ?? 'chidi';
 
+/** ?view=board: what a host's own backend would pass on. The week fails until window.boardWorks. */
+const asked: LeaderboardPeriod[] = [];
+(window as unknown as { boardAsked: typeof asked }).boardAsked = asked;
+const DOT = (fill: string) => `${window.location.origin}/avatar-${fill}.svg`;
+function hostBoard(period: LeaderboardPeriod): Leaderboard {
+  const entry = (rank: number, externalUserId: string, username: string | undefined, score: number, avatarUrl: string | null = null) => ({ rank, externalUserId, username, score, avatarUrl, achievedAt: '', gameId: 'game_ayo_001' });
+  const base = { gameId: 'game_ayo_001', period, totalPlayers: 60, soloRanking: 'yes' as const, casual: false };
+  if (period === 'today') return { ...base, totalPlayers: 0, entries: [] };
+  if (period === 'this_week') return { ...base, entries: [entry(1, 'u_bayo', 'Bayo', 320), entry(2, 'u_ada', 'Ada', 300, DOT('ok'))] };
+  return { ...base, entries: [entry(1, 'u_amara', 'Amara Okafor-Williams of the very long name', 1450, DOT('ok')), entry(2, 'u_bayo', 'Bayo', 900, DOT('missing')), entry(3, 'u_7f3a9c', undefined, 610)], you: entry(47, 'u_ada', 'Ada', 120, DOT('ok')) };
+}
+const loadBoard = async (period: LeaderboardPeriod) => {
+  asked.push(period);
+  await new Promise((r) => setTimeout(r, 150));
+  if (period === 'this_week' && !(window as unknown as { boardWorks?: boolean }).boardWorks) throw new Error('Something went wrong');
+  return hostBoard(period);
+};
+const hostBoardProps = params.get('from') === 'given' ? { board: hostBoard('all_time') } : { loadBoard, you: 'u_ada' };
+
 function WebApp() {
+  if (view === 'board') {
+    return (
+      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+        <div style={{ maxWidth: 480, margin: '0 auto', padding: 16, boxSizing: 'border-box', minHeight: '100vh', background: theme.colors.background }}>
+          <Web.LeaderboardList {...hostBoardProps} />
+        </div>
+      </Web.SageGameProvider>
+    );
+  }
   if (view === 'tournament') {
     return (
       <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
@@ -355,6 +385,15 @@ function App() {
   if (view === 'auto') return <AutoApp />;
   if (view === 'battle') return <BattleApp />;
   if (web) return <WebApp />;
+  if (view === 'board') {
+    return (
+      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+        <View style={{ padding: 16, minHeight: '100%' as unknown as number, backgroundColor: theme.colors.background }}>
+          <LeaderboardList {...hostBoardProps} />
+        </View>
+      </SageGameProvider>
+    );
+  }
   if (view === 'tournament') {
     return (
       <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>

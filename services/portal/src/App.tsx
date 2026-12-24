@@ -4,7 +4,7 @@ import { AccountPage, AuthPage, AuthMode, ResetPasswordPage, VerifyEmailPage } f
 import { AppsPage } from './pages/Apps';
 import { AcceptInvitePage } from './pages/Invite';
 import { AppDetailPage, SECTIONS } from './pages/AppDetail';
-import { Link, useRoute } from './router';
+import { Link, navigate, useRoute } from './router';
 import { Avatar, BrandLockup, BrandMark, Icon, Skeleton, ToastProvider } from './ui';
 
 const DocsApp = lazy(() => import('./docs/DocsApp'));
@@ -194,6 +194,16 @@ function Shell({
             <Avatar name={email} size={32} />
           </Link>
         </div>
+        {appId && (
+          <label className="section-picker">
+            <span className="sr-only">App section</span>
+            <select value={section} onChange={(e) => navigate(`/apps/${appId}/${e.target.value}`)}>
+              {SECTIONS.map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {appId && (
           <nav className="section-tabs" aria-label="App sections">
             {SECTIONS.map(([id, label, icon]) => (

@@ -13,6 +13,8 @@ export interface CreateSessionV2Request {
   gameId: string;
   externalUserId: string;
   displayName?: string;
+  /** The player's picture (https), shown beside their name on boards and in lobbies. */
+  avatarUrl?: string | null;
   /** Host-defined grouping for leaderboards, e.g. "dm:123" or "group:42". */
   contextId?: string;
   config?: Record<string, unknown>;
@@ -45,6 +47,9 @@ export interface CreateSessionV2Response extends SessionCredentials {
  * - 'test': played with a test key.
  */
 export type UnrankedReason = 'practice' | 'hidden_information' | 'flagged' | 'late' | 'challenge' | 'rejected' | 'test';
+
+/** How play ended: the game was finished, the player left early, or time ran out. */
+export type EndedBy = 'completed' | 'quit' | 'timeout';
 
 /** GET /v2/sessions/:id/play: everything the SDK needs to build the game locally. */
 export interface PlayInfo {
@@ -148,7 +153,7 @@ export interface ChallengeView {
   day: string | null;
   /** Beat my score: the score to beat. */
   targetScore: number | null;
-  createdBy: { externalUserId: string; displayName: string | null } | null;
+  createdBy: { externalUserId: string; displayName: string | null; avatarUrl?: string | null } | null;
   config: Record<string, unknown>;
   expiresAt: string | null;
   /**
@@ -162,6 +167,7 @@ export interface ChallengeEntry {
   rank: number;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   score: number;
   durationMs: number;
   completedAt: string;
@@ -178,6 +184,13 @@ export interface SessionChallenge extends ChallengeBoard {
   you: ChallengeEntry | null;
   /** Beat my score: whether this game beat the target (null before it ends). */
   beat: boolean | null;
+}
+
+/** GET and PATCH /v2/users/:externalUserId: a player's current name and picture. */
+export interface PlayerProfile {
+  externalUserId: string;
+  displayName: string | null;
+  avatarUrl: string | null;
 }
 
 export interface ApiErrorBody {
@@ -206,6 +219,7 @@ export interface TournamentView {
     rank: number;
     externalUserId: string;
     displayName: string | null;
+    avatarUrl?: string | null;
     seed: number;
     points: number;
     wins: number;

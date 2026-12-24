@@ -1,15 +1,20 @@
 import crypto from 'crypto';
 import { Db, json } from '../db/db';
 
-export type WebhookEvent = 'session.completed' | 'match.finished' | 'tournament.round_started' | 'tournament.finished';
+/** Events added after apps were already receiving webhooks: sent only to apps that turn them on. */
+export const OPTIONAL_EVENTS = ['match.turn', 'match.created', 'match.cancelled', 'match.aborted'] as const;
+export type OptionalEvent = (typeof OPTIONAL_EVENTS)[number];
+
+export type WebhookEvent = 'session.completed' | 'match.finished' | 'tournament.round_started' | 'tournament.finished' | OptionalEvent;
 
 /**
- * Queue an event for the tenant (no-op when the tenant has no webhook URL). Call inside the business transaction.
+ * Queue an event for the tenant (no-op when the tenant has no webhook URL, or hasn't turned an optional event on). Call inside the business transaction.
  * `now` is the app clock (not the database's), so it's due on the same clock the dispatcher checks.
  */
 export async function enqueueWebhook(q: Db, tenantId: string, event: WebhookEvent, data: unknown, now: Date): Promise<void> {
-  const tenant = await q.selectFrom('sagegames_tenants').select('webhook_url').where('id', '=', tenantId).executeTakeFirst();
+  const tenant = await q.selectFrom('sagegames_tenants').select(['webhook_url', 'webhook_events']).where('id', '=', tenantId).executeTakeFirst();
   if (!tenant?.webhook_url) return;
+  if ((OPTIONAL_EVENTS as readonly string[]).includes(event) && !tenant.webhook_events?.includes(event)) return;
   await q
     .insertInto('sagegames_webhook_deliveries')
     .values({ tenant_id: tenantId, event_type: event, payload: json(data), created_at: now, next_attempt_at: now })

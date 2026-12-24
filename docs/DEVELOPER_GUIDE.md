@@ -124,7 +124,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 | `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |
 | `GameCatalog` | List of games the app can play. `onSelectGame(game)`. |
 | `GamePreview` | Plays a game locally with no session, for demos and tutorials. Scores aren't submitted. |
-| `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). |
+| `LeaderboardList` / `useLeaderboard(session, { scope })` | Leaderboard for a session's context (`scope: 'context'`, the default) or the whole app (`'game'`). `LeaderboardList` also shows boards [outside a game](SDK_REFERENCE.md#a-leaderboard-outside-a-game-27). |
 | `useLauncher(options)` | Build your own launcher UI on top of the same flow. |
 | `useGames()` | Catalog data. |
 | `allGames`, `quizMaster`, `memoryMatch`, `sudoku`, `wordSearch`, `wordRush` | Game plugins (rules + view). Pass a subset to `games` to offer fewer games. |
@@ -208,13 +208,55 @@ curl -X PUT $API/v2/quiz-banks/relocation -H "Authorization: Bearer $KEY" -H "Co
 | `POST /v2/sessions` | Start a game (see above). |
 | `GET /v2/sessions/:id` | Session status, metadata and verified result. |
 | `GET /v2/results?externalUserId=&gameId=&contextId=&since=&limit=` | Recent results, for rewards and history. |
-| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=` | Best verified score per player, with their latest `displayName`. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
+| `GET /v2/leaderboards/:gameId?contextId=&period=&limit=&offset=&externalUserId=` | Best verified score per player, with their latest `displayName` and `avatarUrl`. With `externalUserId`, that player's own row comes back as `you`, even outside the page. `period`: `all_time`, `today`, `this_week` and `this_month` (in the app's time zone, set in the portal), or the rolling `daily`, `weekly` and `monthly`. |
 | `GET /v2/users/:externalUserId/stats` | Totals and per-game stats. |
 | `GET /v2/users/:externalUserId/progress` | Streak, XP level, personal bests and badges. |
 | `GET /v2/challenges/daily/:gameId`, `GET /v2/challenges/:challengeId/leaderboard` | Today's daily challenge and a challenge's board. |
 | `/v2/matches` (`kind: "turns"`), `/v2/tournaments` | Play a friend and tournaments. See [Play a friend](BATTLES.md#play-a-friend). |
 | `PUT/GET/DELETE /v2/quiz-banks/:bankId`, `GET /v2/quiz-banks` | Custom question banks. |
-| `GET /v2/games` | Catalog (public; with a key, only your app's games). |
+| `GET`, `PATCH /v2/users/:externalUserId` | A player's name and picture. See [Names and pictures](#names-and-pictures). |
+| `GET /v2/users/:externalUserId/export`, `DELETE /v2/users/:externalUserId` | Everything held about a player, and deleting it. See [Exporting and deleting a player](#exporting-and-deleting-a-player). |
+| `GET /v2/games`, `GET /v2/games/:gameId` | The catalogue (public; with a key, only your app's games and settings). See [The catalogue](#the-catalogue). |
+
+### Names and pictures
+
+Send `displayName` and `avatarUrl` when you create a session, a match or a tournament, and the newest one is used everywhere: leaderboards, lobbies, standings, brackets and Play a friend. When a player changes them in your app, tell the platform:
+
+```ts
+await fetch(`${SAGE_URL}/v2/users/${encodeURIComponent(user.id)}`, {
+  method: 'PATCH',
+  headers: { Authorization: `Bearer ${process.env.SAGEGAMES_API_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ displayName: 'Ada', avatarUrl: 'https://cdn.myapp.ng/ada.jpg' }),
+});
+```
+
+A field you leave out stays as it is, and `null` clears it. `avatarUrl` must be an `https` address that other players' devices can load, so don't send one that needs a sign-in or expires. A player with no picture gets their initials, and one with no name is shown as "Player".
+
+### Exporting and deleting a player
+
+`GET /v2/users/:externalUserId/export` returns one JSON file with the player's profile, sessions, results, moves, stats, progress, challenges, matches, tournaments and queued webhooks.
+
+`DELETE /v2/users/:externalUserId` removes all of that. It can't be undone.
+
+- **Shared games stay for the other player.** In matches and tournaments the deleted player's id is replaced by a random `deleted_...` one, with no name or picture. The answer gives you that id as `replacedWith`.
+- **Games in progress:** they resign their Play a friend games first, so opponents aren't left waiting. In a league, their remaining games end at the round's deadline.
+- **During a battle** the answer is `409` with the code `player_busy`. Try again when it has ended.
+- **`contextId` is kept as you sent it.** If you put a user id in it (`dm:ada:ben`), it stays in the other player's match. Use an id of your own chat instead.
+- A test key only touches test data, and a live key only live data. Webhooks already delivered to your server are yours to delete.
+
+If you create a session for the same id later, they start again as a new player.
+
+### The catalogue
+
+Each game in `GET /v2/games` says what it can do, so your app can build its own menus:
+
+| Field | |
+| --- | --- |
+| `friendPlay` | Two people can play it on one board (Play a friend, tournaments). |
+| `battles` | It can be raced in an online battle. |
+| `soloRanking` | `yes`, `casual` or `no`: whether solo scores reach leaderboards. With your key it follows your casual scores setting. |
+| `options` | The levels, rules and switches players can choose. With your key, only what your app allows. |
+| `minSdkVersion` | The oldest SDK that has the game. Hide games newer than the SDK in your app. |
 
 ### Daily challenges, practice and progress
 
@@ -245,7 +287,7 @@ The setting applies to stored results at once, so earlier scores appear when you
 
 Boards return `soloRanking` (`yes`, `casual` or `no`) and `casual`. With `no`, the SDK says that solo scores don't go on the board instead of inviting the player to be first.
 
-Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
+Webhooks (`session.completed`, `match.finished`, `tournament.round_started`, `tournament.finished`, and the [ones you turn on](WEBHOOKS.md#events-you-turn-on) such as `match.turn`) are signed with `Sage-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Verify the signature against the raw body. The example backend has a ready-made verifier.
 
 **v1:** `/v1/*` still works for SDK 1.x apps, but its client-reported scores are stored as unverified and never ranked. Move to v2.
 

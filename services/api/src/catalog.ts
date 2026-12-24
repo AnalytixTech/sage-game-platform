@@ -60,6 +60,7 @@ import { wordLadderRules } from '@sagegames/game-word-ladder';
 import { xiangqiRules } from '@sagegames/game-xiangqi';
 // </modern-games:imports>
 import { Db, json, onConflictUpdate } from './db/db';
+import { allowedChoices, splitGameSettings } from './services/options';
 
 export interface CatalogEntry {
   game: Omit<Game, 'id'>;
@@ -844,6 +845,11 @@ export async function syncCatalog(q: Db, now: Date = new Date()): Promise<void> 
   }
 }
 
+/** Whether solo results of a game reach its board: always, only as casual scores, or never. */
+export function soloRanking(gameId: string, casualBoards: boolean): 'yes' | 'casual' | 'no' {
+  return rulesFor(gameId)?.soloRanked !== false ? 'yes' : casualBoards ? 'casual' : 'no';
+}
+
 export interface GameRow {
   id: string;
   slug: string;
@@ -859,10 +865,43 @@ export interface GameRow {
 }
 
 /**
- * A catalog row as the API returns it. `baseUrl` (the API's public address) makes the thumbnail an
- * absolute link to the game's tile picture; without it the link is relative.
+ * The first SDK release published with each game's current rules. A new game, or a new rules
+ * version, adds the release it ships in here (a test checks that every game is listed).
  */
-export function toGame(row: GameRow, baseUrl = ''): Game & { rulesVersion: number } {
+const FIRST_SDK: Record<string, string[]> = {
+  '2.1.0': ['game_memory_001', 'game_quiz_001', 'game_sudoku_001', 'game_word_001', 'game_word_search_001'],
+  '2.3.0': [
+    'game_ayo_001', 'game_dara_001', 'game_draughts_001', 'game_fanorona_001', 'game_morabaraba_001', 'game_tsoro_001', 'game_tsoro_yematatu_001', 'game_whot_001',
+  ],
+  '2.5.0': [
+    'game_backgammon_001', 'game_chess_001', 'game_chinese_checkers_001', 'game_code_breaker_001',
+    'game_crazy_eights_001', 'game_crossword_001', 'game_cryptogram_001', 'game_dominoes_001',
+    'game_dots_boxes_001', 'game_drop_four_001', 'game_five_dice_001', 'game_five_in_a_row_001',
+    'game_fleet_hunt_001', 'game_freecell_001', 'game_go_001', 'game_guess_five_001', 'game_hangman_001',
+    'game_hearts_001', 'game_hex_001', 'game_kakuro_001', 'game_letter_hive_001', 'game_ludo_001',
+    'game_mahjong_solitaire_001', 'game_math_cage_001', 'game_mine_field_001', 'game_nine_mens_morris_001',
+    'game_nonogram_001', 'game_number_merge_001', 'game_number_tiles_001', 'game_peg_solitaire_001',
+    'game_property_trade_001', 'game_reversi_001', 'game_rummy_001', 'game_sliding_puzzle_001',
+    'game_snakes_ladders_001', 'game_solitaire_001', 'game_spades_001', 'game_spider_solitaire_001',
+    'game_tangram_001', 'game_tic_tac_toe_001', 'game_unscramble_001', 'game_word_grid_001', 'game_word_ladder_001',
+    'game_xiangqi_001',
+  ],
+};
+const MIN_SDK = new Map(Object.entries(FIRST_SDK).flatMap(([version, ids]) => ids.map((id) => [id, version] as const)));
+
+/** What an app's settings change about a game's listing. */
+export interface GameSettings {
+  casualBoards: boolean;
+  allowedConfigurations: Record<string, unknown> | null;
+}
+
+/**
+ * A catalog row as the API returns it. `baseUrl` (the API's public address) makes the thumbnail an
+ * absolute link to the game's tile picture; without it the link is relative. With an app's
+ * `settings`, the choices and solo ranking are as its players get them.
+ */
+export function toGame(row: GameRow, baseUrl = '', settings?: GameSettings): Game & { rulesVersion: number } {
+  const rules = rulesFor(row.id);
   return {
     id: row.id,
     slug: row.slug,
@@ -875,5 +914,10 @@ export function toGame(row: GameRow, baseUrl = ''): Game & { rulesVersion: numbe
     thumbnail: row.thumbnail ?? (gameTileSvg(row.id) ? `${baseUrl}/v2/games/${row.id}/thumbnail.svg` : undefined),
     supportedPlatforms: row.supported_platforms,
     rulesVersion: row.rules_version,
+    friendPlay: !!rules?.versus,
+    battles: !!rules?.race,
+    soloRanking: soloRanking(row.id, settings?.casualBoards ?? false),
+    options: rules ? allowedChoices(rules, splitGameSettings(settings?.allowedConfigurations).limits) : [],
+    minSdkVersion: MIN_SDK.get(row.id),
   };
 }

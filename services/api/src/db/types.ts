@@ -61,6 +61,10 @@ export interface TenantsTable {
   challenge_url: string | null;
   /** "Show casual scores on leaderboards": solo results of games with hidden information count. */
   casual_boards: Generated<boolean>;
+  /** The optional webhook events the app turned on (OPTIONAL_EVENTS); null for none. */
+  webhook_events: Json<string[]> | null;
+  /** Minutes before a Play a friend turn runs out to send a match.turn reminder; null for none. */
+  turn_reminder_min: number | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -172,6 +176,15 @@ export interface GameResultsTable {
   progress: Json<unknown> | null;
 }
 
+export interface PlayerProfilesTable {
+  tenant_id: string;
+  external_user_id: string;
+  is_test: boolean;
+  display_name: string | null;
+  avatar_url: string | null;
+  updated_at: Timestamp;
+}
+
 export interface PlayerStatsTable {
   tenant_id: string;
   external_user_id: string;
@@ -234,6 +247,10 @@ export interface MatchesTable {
   tournament_id: string | null;
   winner_session_id: string | null;
   allow_spectators: Generated<boolean>;
+  /** Turn games with a clock: when the player to move loses on time. */
+  turn_due_at: Timestamp | null;
+  /** The reminder for this turn was sent. */
+  turn_reminded: Generated<boolean>;
 }
 
 export interface MatchMovesTable {
@@ -384,6 +401,7 @@ export interface Database {
   sagegames_session_logs: SessionLogsTable;
   sagegames_game_results: GameResultsTable;
   sagegames_player_stats: PlayerStatsTable;
+  sagegames_player_profiles: PlayerProfilesTable;
   sagegames_quiz_banks: QuizBanksTable;
   sagegames_webhook_deliveries: WebhookDeliveriesTable;
   sagegames_matches: MatchesTable;

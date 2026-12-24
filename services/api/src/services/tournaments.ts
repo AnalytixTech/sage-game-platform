@@ -12,7 +12,9 @@ import { AppContext, HostAuth } from '../http/context';
 import { HttpError } from '../http/errors';
 import { enqueueWebhook } from '../webhooks/outbox';
 import { rulesFor } from '../catalog';
-import { mintPlayerToken } from './matches';
+import { matchAborted } from './matchEvents';
+import { mintPlayerToken, PlayerInput } from './matches';
+import { profilesOf, saveProfiles, shownName } from './profiles';
 import { resolveGame } from './sessions';
 import { createTurnMatch, endTurnGameOnTime, TurnFinishedHook, TurnMatchRow } from './turns';
 
@@ -75,6 +77,7 @@ export interface TournamentPlayerView {
   rank: number;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl: string | null;
   seed: number;
   points: number;
   wins: number;
@@ -125,7 +128,7 @@ export interface CreateTournamentInput {
   roundHours?: number;
   /** Start by itself at this time (players can join until then). */
   startsAt?: string;
-  players?: { externalUserId: string; displayName?: string }[];
+  players?: PlayerInput[];
 }
 
 const hostOf = (t: TournamentRow): HostAuth => ({ tenantId: t.tenant_id, isTest: t.is_test, keyId: null });
@@ -158,7 +161,10 @@ async function closeOpenGames(q: Db, tournamentId: string, now: Date): Promise<v
   for (const g of open) {
     await q.updateTable('sagegames_tournament_games').set({ status: 'forfeit', finished_at: now }).where('id', '=', g.id).execute();
     if (g.match_id) {
-      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now }).where('id', '=', g.match_id).where('status', '=', 'in_progress').execute();
+      const match = await forUpdate(q, q.selectFrom('sagegames_matches').selectAll().where('id', '=', g.match_id)).executeTakeFirst();
+      if (match?.status !== 'in_progress') continue;
+      await q.updateTable('sagegames_matches').set({ status: 'aborted', finished_at: now, turn_due_at: null }).where('id', '=', g.match_id).execute();
+      await matchAborted(q, match, 'tournament_cancelled', now);
     }
   }
 }
@@ -207,6 +213,7 @@ function standings(t: TournamentRow, players: PlayerRow[]): PlayerRow[] {
 export async function tournamentView(q: Db, t: TournamentRow): Promise<TournamentView> {
   const players = await playersOf(q, t.id);
   const games = await gamesOf(q, t.id);
+  const profiles = await profilesOf(q, hostOf(t), players.map((p) => p.external_user_id));
   const sorted = standings(t, players);
   let rank = 0;
   const ranked = sorted.map((p, i) => {
@@ -220,7 +227,8 @@ export async function tournamentView(q: Db, t: TournamentRow): Promise<Tournamen
     return {
       rank,
       externalUserId: p.external_user_id,
-      displayName: p.display_name,
+      displayName: shownName(profiles.get(p.external_user_id)?.displayName, p.display_name),
+      avatarUrl: profiles.get(p.external_user_id)?.avatarUrl ?? null,
       seed: p.seed_no,
       points: p.points,
       wins: p.wins,
@@ -290,6 +298,7 @@ export async function createTournament(ctx: AppContext, host: HostAuth, input: C
   const startsAt = input.startsAt ? new Date(input.startsAt) : null;
   if (startsAt && Number.isNaN(startsAt.getTime())) throw new HttpError(400, 'startsAt is not a date', 'invalid_request');
   const id = randomId('tour', 10);
+  await saveProfiles(ctx.db, host, input.players ?? [], now);
   await ctx.db.transaction().execute(async (q) => {
     await q
       .insertInto('sagegames_tournaments')
@@ -339,12 +348,13 @@ export async function getTournament(ctx: AppContext, host: HostAuth, id: string)
   return tournamentView(ctx.db, t);
 }
 
-export async function joinTournament(ctx: AppContext, host: HostAuth, id: string, player: { externalUserId: string; displayName?: string }): Promise<TournamentView> {
+export async function joinTournament(ctx: AppContext, host: HostAuth, id: string, player: PlayerInput): Promise<TournamentView> {
   await ctx.db.transaction().execute(async (q) => {
     const t = await loadHostTournament(q, host, id, true);
     if (t.status !== 'open') throw new HttpError(409, 'This tournament has already started', 'tournament_started');
     await addPlayer(q, t, player, ctx.now());
   });
+  await saveProfiles(ctx.db, host, [player], ctx.now());
   return getTournament(ctx, host, id);
 }
 

@@ -14,6 +14,7 @@ import { checkOptions, splitGameSettings, variantOf } from './options';
 import { challengeForSession } from './challenges';
 import { tenantChallengeUrl } from './tenants';
 import { applyProgress, countsForProgress, isPractice, ProgressGain } from './progress';
+import { saveProfile } from './profiles';
 import { arrivedLate, casualBoards, isLate, LATE_FLAG, Ranking, rankingOf, storedReason } from './ranking';
 
 export const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -29,6 +30,8 @@ export interface CreateSessionInput {
   gameId: string;
   externalUserId: string;
   displayName?: string;
+  /** The player's picture (https), shown beside their name. */
+  avatarUrl?: string | null;
   contextId?: string;
   config?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
@@ -135,6 +138,7 @@ export async function createSession(ctx: AppContext, host: HostAuth, input: Crea
       practice: input.ranked === false && !challenge,
     })
     .execute();
+  await saveProfile(ctx.db, host, input.externalUserId, input, ctx.now());
 
   return {
     sessionId,
@@ -355,6 +359,7 @@ export async function recordResult(q: Db, s: SessionRow, log: unknown, verdict: 
       matchId: s.match_id,
       challengeId: s.challenge_id,
       ...ranking,
+      endedBy: verdict.endedBy ?? null,
       progress,
     }, now);
   }

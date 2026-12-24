@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TournamentView, TurnMatchView } from '@sagegames/types';
+import { playerName } from './board';
 import { fmt, SageLabels } from './labels';
 import { useSage } from './provider';
 import { useInterval } from './hooks';
@@ -70,12 +71,12 @@ function playerIndex(view: TournamentView) {
   return new Map(view.players.map((p) => [p.externalUserId, p]));
 }
 
-/** A player's name: their display name, else their id. */
+/** A player's name: their display name, else "Player". */
 export function tournamentPlayerName(view: TournamentView, id: string | null, labels: SageLabels, you?: string | null): string {
   if (!id) return labels.tournamentTbd;
   if (you && id === you) return labels.you;
   const p = view.players.find((x) => x.externalUserId === id);
-  return p?.displayName?.trim() || id;
+  return playerName(labels, p);
 }
 
 function sideOf(

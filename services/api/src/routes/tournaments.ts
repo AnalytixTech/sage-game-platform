@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { createAuth } from '../http/auth';
 import { AppContext, HostAuth } from '../http/context';
+import { playerInput } from '../services/profiles';
 import { asyncHandler, parse } from '../http/errors';
 import {
   cancelTournament,
@@ -17,12 +18,12 @@ import {
 } from '../services/tournaments';
 
 const id = z.string().trim().min(1).max(128);
-const player = z.object({ externalUserId: id, displayName: z.string().trim().max(64).optional() });
 
 /** Host (API key) endpoints for tournaments: a knockout or a league of Play a friend games. */
 export function tournamentRoutes(ctx: AppContext, auth: ReturnType<typeof createAuth>): Router {
   const router = Router();
   router.use(auth.requireHost);
+  const player = playerInput(ctx.config.env === 'production');
   const host = (res: { locals: Record<string, unknown> }) => res.locals.host as HostAuth;
 
   router.post(

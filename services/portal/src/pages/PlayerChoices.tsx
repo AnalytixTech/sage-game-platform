@@ -68,11 +68,11 @@ function GameChoices({ appId, gameId }: { appId: string; gameId: string }) {
         <span className="muted small">{Object.keys(info.limits).length ? 'Some choices limited' : 'Every choice open'}</span>
       </summary>
       {info.options.map((option) => (
-        <fieldset key={option.key} className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset key={option.key} className="stack choice-set" style={{ border: 0, minWidth: 0, padding: 0, margin: 0 }}>
           <legend className="small"><strong>{option.label}</strong></legend>
           <div className="row wrap">
             {option.choices.map((choice) => (
-              <label key={String(choice.value)} className="row small" style={{ gap: 6 }}>
+              <label key={String(choice.value)} className="choice">
                 <input type="checkbox" checked={(ticked[option.key] ?? []).includes(choice.value)} onChange={() => toggle(option.key, choice.value)} />
                 {choice.label}
               </label>

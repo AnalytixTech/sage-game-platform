@@ -14,6 +14,8 @@ tags:
   - name: Player
     description: Used by the SDK with a session token.
   - name: Leaderboards
+  - name: Players
+    description: Names and pictures, and exporting or deleting a player's data (API key).
   - name: Battles
     description: Online matches (API key); players connect to the WebSocket at /v2/ws.
   - name: Play a friend
@@ -52,6 +54,7 @@ components:
         gameId: { type: string, example: game_memory_001 }
         externalUserId: { type: string, description: Your user id. }
         displayName: { type: string, description: Shown on leaderboards. }
+        avatarUrl: { type: [string, 'null'], description: "The player's picture (https), shown beside their name. Null clears it." }
         contextId: { type: string, description: 'Groups a leaderboard, e.g. "group:42" or "dm:7".' }
         config: { type: object, description: Game options (see Games). }
         metadata: { type: object, description: Stored with the session, returned only to your backend. }
@@ -206,6 +209,7 @@ components:
           properties:
             externalUserId: { type: string }
             displayName: { type: [string, 'null'] }
+            avatarUrl: { type: [string, 'null'], description: "The player's picture, or null." }
         config: { type: object, description: The settings every player gets. The seed is never sent. }
         expiresAt: { type: [string, 'null'], format: date-time, description: 'Beat my score challenges last 14 days.' }
         shareUrl:
@@ -219,6 +223,7 @@ components:
         rank: { type: integer }
         externalUserId: { type: string }
         displayName: { type: [string, 'null'] }
+        avatarUrl: { type: [string, 'null'], description: "The player's picture, or null." }
         score: { type: integer }
         durationMs: { type: integer }
         completedAt: { type: string, format: date-time }
@@ -255,10 +260,11 @@ components:
               rank: { type: integer }
               externalUserId: { type: string }
               username: { type: string, description: "The player's latest display name; absent if your backend never sent one." }
+              avatarUrl: { type: [string, 'null'], description: "The player's picture, or null." }
               score: { type: integer }
               achievedAt: { type: string, format: date-time }
         you:
-          description: "Session boards only: the player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
+          description: "Session boards, and host boards asked for with externalUserId: that player's own row, with the same fields as an entry, even when it is outside entries. Null when they have none."
           type: [object, 'null']
     CreateMatchRequest:
       type: object
@@ -267,7 +273,7 @@ components:
         gameId: { type: string }
         players:
           type: array
-          items: { type: object, properties: { externalUserId: { type: string }, displayName: { type: string } } }
+          items: { type: object, properties: { externalUserId: { type: string }, displayName: { type: string }, avatarUrl: { type: [string, 'null'] } } }
         allowJoin: { type: boolean, description: Let others take a seat while the lobby is open. }
         minPlayers: { type: integer, minimum: 2, maximum: 16 }
         maxPlayers: { type: integer, minimum: 2, maximum: 16 }
@@ -292,7 +298,7 @@ components:
         contextId: { type: [string, 'null'] }
         rulesVersion: { type: integer }
         config: { type: object }
-        players: { type: array, items: { type: object, properties: { seat: { type: integer }, playerId: { type: string }, externalUserId: { type: string }, displayName: { type: [string, 'null'] } } } }
+        players: { type: array, items: { type: object, properties: { seat: { type: integer }, playerId: { type: string }, externalUserId: { type: string }, displayName: { type: [string, 'null'] }, avatarUrl: { type: [string, 'null'] } } } }
         seat: { type: [integer, 'null'] }
         turn: { type: [integer, 'null'], description: Whose move it is, null once the game is over. }
         yourTurn: { type: boolean }
@@ -321,6 +327,24 @@ components:
         startAt: { type: [integer, 'null'] }
         players: { type: array, items: { type: object } }
         standings: { type: [array, 'null'], items: { type: object } }
+    PlayerProfile:
+      type: object
+      properties:
+        externalUserId: { type: string }
+        displayName: { type: [string, 'null'] }
+        avatarUrl: { type: [string, 'null'] }
+    Game:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        thumbnail: { type: string }
+        friendPlay: { type: boolean, description: 'Two people can play it on one board (Play a friend, tournaments).' }
+        battles: { type: boolean, description: It can be raced in an online battle. }
+        soloRanking: { type: string, enum: ['yes', casual, 'no'], description: Whether solo scores reach leaderboards. With an API key it follows your casual scores setting. }
+        options: { type: array, items: { type: object }, description: 'What players can choose: levels, rules and switches. With an API key, only what your app allows.' }
+        minSdkVersion: { type: string, example: 2.5.0, description: The oldest SDK release that has the game. }
     PlayerSeat:
       type: object
       properties:
@@ -392,8 +416,66 @@ paths:
         - { name: period, in: query, schema: { type: string, enum: [all_time, daily, weekly, monthly] } }
         - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
         - { name: offset, in: query, schema: { type: integer, default: 0 } }
+        - { name: externalUserId, in: query, schema: { type: string }, description: "Also return this player's own row as you, even when it is outside entries." }
       responses:
         '200': { description: Leaderboard, content: { application/json: { schema: { $ref: '#/components/schemas/Leaderboard' } } } }
+  /v2/users/{externalUserId}:
+    get:
+      tags: [Players]
+      summary: A player's current name and picture
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The profile (both null for a player the platform hasn't seen), content: { application/json: { schema: { $ref: '#/components/schemas/PlayerProfile' } } } }
+    patch:
+      tags: [Players]
+      summary: Change a player's name or picture
+      description: A field left out stays as it is; null clears it. Boards, lobbies and matches show the change at once.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: { type: [string, 'null'], maxLength: 64 }
+                avatarUrl: { type: [string, 'null'], maxLength: 2048, description: An https address. }
+      responses:
+        '200': { description: The profile, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerProfile' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Players]
+      summary: Delete a player and their data
+      description: >-
+        Removes their profile, sessions, results, moves, stats, progress, challenges and queued webhooks. Matches and
+        tournaments they shared stay for the other players, with this player's id replaced by a random one and no name
+        or picture. They resign their Play a friend games first. Can't be undone.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  externalUserId: { type: string }
+                  replacedWith: { type: string, description: The random id that stands in for them in shared games. }
+                  deleted: { type: object, description: 'How many sessions, results, challenges and webhooks were removed.' }
+                  anonymised: { type: object, description: How many matches and tournaments were anonymised. }
+        '409': { description: 'They are in a live battle or its lobby (player_busy). Try again when it has ended.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /v2/users/{externalUserId}/export:
+    get:
+      tags: [Players]
+      summary: Everything held about a player
+      description: One JSON file with their profile, sessions, results, moves, stats, progress, challenges, matches, tournaments and queued webhooks.
+      security: [{ apiKey: [] }]
+      parameters: [{ name: externalUserId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The player's data, content: { application/json: { schema: { type: object } } } }
   /v2/users/{externalUserId}/stats:
     get:
       tags: [Leaderboards]
@@ -746,14 +828,14 @@ paths:
       summary: The game catalog (with an API key, only your app's games)
       security: [{}, { apiKey: [] }]
       responses:
-        '200': { description: Games }
+        '200': { description: Games, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Game' } } } } }
   /v2/games/{gameId}:
     get:
       tags: [Catalog]
       summary: One game
       parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
       responses:
-        '200': { description: The game }
+        '200': { description: The game, content: { application/json: { schema: { $ref: '#/components/schemas/Game' } } } }
         '404': { $ref: '#/components/responses/Error' }
   /v2/games/{gameId}/thumbnail.svg:
     get:
@@ -797,5 +879,9 @@ x-websocket:
 x-webhooks:
   signature: 'Sage-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">'
   events:
-    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
+    session.completed: A game was verified or rejected (data is the result, plus matchId for battle seats, challengeId for challenge games, endedBy, ranked, casual, unrankedReason, and progress with the streak, XP and any new badges).
     match.finished: A battle or Play a friend game ended (data has matchId, gameId, contextId, standings, finishedAt; Play a friend games add kind turns, winner and ending).
+    match.turn: "Off until you turn it on in the portal. A Play a friend game is waiting for a move (data has matchId, kind, gameId, contextId, tournamentId, turn with externalUserId, displayName and seat, opponent, seq, deadline, and reminder: true when time is running out)."
+    match.created: "Off until you turn it on. A player asked for a rematch, or a drawn knockout game is played again (data has matchId, kind, gameId, contextId, tournamentId, rematchOf, players, turnTimeoutSec, createdAt)."
+    match.cancelled: "Off until you turn it on. A lobby ran out before enough players were ready (data has matchId, kind, gameId, contextId, players, reason, cancelledAt)."
+    match.aborted: "Off until you turn it on. A match was cut off and has no result (the same data with abortedAt; reason is server_restart, rules_changed or tournament_cancelled)."

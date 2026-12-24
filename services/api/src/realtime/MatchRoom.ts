@@ -14,6 +14,7 @@ import { rulesFor } from '../catalog';
 import { Logger } from '../observability/logger';
 import { Db } from '../db/db';
 import { inlineJudge, Judge } from '../services/judge';
+import { cancelLobby } from '../services/matchEvents';
 import {
   FinalPlayer,
   finalizeMatch,
@@ -51,6 +52,7 @@ interface Slot {
   sessionId: string;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl: string | null;
   status: MatchPlayerStatus;
   socket: RoomSocket | null;
   play: Play<unknown, unknown, never, unknown> | null;
@@ -110,6 +112,7 @@ export function computeStandings(
     playerId: string;
     externalUserId: string;
     displayName: string | null;
+    avatarUrl?: string | null;
     status: MatchPlayerStatus;
     score: number;
     progress: number;
@@ -175,6 +178,7 @@ export class MatchRoom {
       sessionId: p.session_id,
       externalUserId: p.external_user_id,
       displayName: p.display_name,
+      avatarUrl: p.avatar_url ?? null,
       status: p.status,
       socket: null,
       play: null,
@@ -208,6 +212,7 @@ export class MatchRoom {
         external_user_id: s.externalUserId,
         session_id: s.sessionId,
         display_name: s.displayName,
+        avatar_url: s.avatarUrl,
         status: s.status,
         rank: null,
         score: null,
@@ -310,7 +315,9 @@ export class MatchRoom {
       return this.startCountdown();
     }
     this.status = 'cancelled';
-    this.persistMatch();
+    cancelLobby(this.deps.db, this.match.id, new Date(this.deps.now())).catch((err) =>
+      this.deps.logger.error('match status could not be saved', { err, matchId: this.match.id })
+    );
     this.broadcastMatch();
     this.scheduleDispose();
   }
@@ -438,6 +445,7 @@ export class MatchRoom {
         playerId: s.sessionId,
         externalUserId: s.externalUserId,
         displayName: s.displayName,
+        avatarUrl: s.avatarUrl,
         status: s.status,
         score: this.scoreOf(s),
         progress: this.progressOf(s),

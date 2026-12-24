@@ -10,7 +10,7 @@ export type MatchPlayerStatus = 'invited' | 'ready' | 'playing' | 'finished' | '
 export interface CreateMatchRequest {
   gameId: string;
   /** Players invited up front (e.g. both people in a DM). */
-  players: { externalUserId: string; displayName?: string }[];
+  players: { externalUserId: string; displayName?: string; avatarUrl?: string | null }[];
   /** Let others join while the lobby is open (e.g. group chats), up to maxPlayers. */
   allowJoin?: boolean;
   minPlayers?: number;
@@ -36,6 +36,7 @@ export interface TurnPlayerView {
   playerId: string;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl?: string | null;
 }
 
 /**
@@ -90,6 +91,7 @@ export interface MatchPlayerView {
   playerId: string;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   status: MatchPlayerStatus;
   connected: boolean;
   /** 0..1 */
@@ -119,6 +121,7 @@ export interface MatchStanding {
   playerId: string;
   externalUserId: string;
   displayName: string | null;
+  avatarUrl?: string | null;
   status: MatchPlayerStatus;
   score: number;
   progress: number;

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import type { ProgressGain, SessionChallenge } from '@sagegames/types';
-import { alpha, challengeLine, fmt, mix, useSage } from '@sagegames/react-headless';
-import { Body, Button, Card, Chip, Heading, Icon, typeStyle } from './primitives';
+import { alpha, challengeLine, fmt, mix, playerName, useSage } from '@sagegames/react-headless';
+import { Avatar, Body, Button, Card, Chip, Heading, Icon, typeStyle } from './primitives';
 
 /** Streak, level and XP bar, personal best and new badges, under the result. */
 export function ProgressCard({ progress }: { progress: ProgressGain }) {
@@ -66,9 +66,12 @@ export function ChallengeCard({ challenge }: { challenge: SessionChallenge }) {
         const me = challenge.you?.externalUserId === e.externalUserId;
         return (
           <View key={e.externalUserId} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: me ? alpha(c.primary, 0.12) : 'transparent' }}>
-            <Text style={[typeStyle(theme, theme.typography.body), { color: c.text }]}>
-              {e.rank}. {me ? labels.you : e.displayName || labels.player}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+              {e.avatarUrl ? <Avatar name={playerName(labels, e)} url={e.avatarUrl} size={22} /> : null}
+              <Text numberOfLines={1} style={[typeStyle(theme, theme.typography.body), { color: c.text, flexShrink: 1 }]}>
+                {e.rank}. {me ? labels.you : playerName(labels, e)}
+              </Text>
+            </View>
             <Text style={[typeStyle(theme, theme.typography.body), { color: c.text, fontWeight: '700' }]}>{e.score}</Text>
           </View>
         );

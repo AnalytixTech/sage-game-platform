@@ -1,6 +1,5 @@
 /** Whether a result counts on its game's leaderboard, and why not when it doesn't. */
 import { UnrankedReason } from '@sagegames/types';
-import { rulesFor } from '../catalog';
 import { Db } from '../db/db';
 import { SessionRow } from '../http/auth';
 import { isPractice } from './progress';
@@ -58,11 +57,6 @@ export function rankingOf(r: { reason: string | null; rejected?: boolean; flags?
               ? 'test'
               : null;
   return { ranked: unrankedReason === null, casual: unrankedReason === null && casual, unrankedReason };
-}
-
-/** Whether solo results of a game reach its board: always, only as casual scores, or never. */
-export function soloRanking(gameId: string, casualBoards: boolean): 'yes' | 'casual' | 'no' {
-  return rulesFor(gameId)?.soloRanked !== false ? 'yes' : casualBoards ? 'casual' : 'no';
 }
 
 /** The app's "Show casual scores on leaderboards" setting. */
