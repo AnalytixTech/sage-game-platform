@@ -90,6 +90,8 @@ export const numberTilesText = {
   passed: '{name} passed',
   wentOut: '{name} laid the last tile and wins {n}',
   blocked: 'Nobody can play. {name} has the lightest rack',
+  youWentOut: 'You laid your last tile and win {n}',
+  youBlocked: 'Nobody can play. You have the lightest rack',
   keysHint: 'Arrows to move, Space to pick, N for a new set, Enter to add to a set, Backspace to take back, P to play, D to draw, U to undo',
 } as const;
 export type NumberTilesText = { [K in keyof typeof numberTilesText]: string };
@@ -171,9 +173,9 @@ export function ntDescribe(e: NtLogEntry, labels: SageLabels): string {
     case 'pass':
       return fmt(labels, w.passed, { name });
     case 'out':
-      return fmt(labels, w.wentOut, { name, n: e.points ?? 0 });
+      return fmt(labels, e.by === 0 ? w.youWentOut : w.wentOut, { name, n: e.points ?? 0 });
     case 'blocked':
-      return fmt(labels, w.blocked, { name });
+      return fmt(labels, e.by === 0 ? w.youBlocked : w.blocked, { name });
   }
 }
 
