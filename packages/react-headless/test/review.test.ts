@@ -55,6 +55,13 @@ describe('review state machine', () => {
     expect(reviewTitle('timeout', defaultLabels)).toBe(defaultLabels.timeUp);
     expect(reviewTitle('quit', defaultLabels)).toBe(defaultLabels.reviewQuit);
     expect(reviewTitle('completed', defaultLabels)).toBe(defaultLabels.reviewFinished);
+    // With the game and its state, a finished game says who won.
+    const ttt = (outcome: string) => ({ gameId: 'game_tic_tac_toe_001', state: { over: true, outcome } });
+    expect(reviewTitle('completed', defaultLabels, ttt('win'))).toBe('You won!');
+    expect(reviewTitle('completed', defaultLabels, ttt('loss'))).toBe('Computer won');
+    expect(reviewTitle('completed', defaultLabels, ttt('draw'))).toBe("It's a draw");
+    expect(reviewTitle('timeout', defaultLabels, ttt('win'))).toBe(defaultLabels.timeUp);
+    expect(reviewTitle('quit', defaultLabels, ttt('loss'))).toBe(defaultLabels.reviewQuit);
     expect(reviewStat('game_memory_001', { matchedPairs: 3, pairCount: 6 }, defaultLabels)?.value).toBe('3/6');
     expect(reviewStat('game_word_001', { found: ['a', 'b'] }, defaultLabels)?.value).toBe('2');
     expect(reviewStat('unknown', {}, defaultLabels)).toBeNull();

@@ -15,7 +15,7 @@ import {
   ptFirstOffer,
   ptLastCard,
   ptMoney,
-  ptPlayerName,
+  ptPlayerInside, ptPlayerName,
   ptSide,
   ptSpaceActions,
   ptSpaceDetails,
@@ -385,7 +385,7 @@ export function PropertyTradeView({ state: real, dispatch, theme, labels, paused
         <div style={row(8, { justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' })}>
           <strong style={typeStyle(theme, theme.typography.body)}>{sp.name}</strong>
           <span style={caption}>
-            {sp.price === undefined ? '' : owner >= 0 ? fmt(labels, w.ownedBy, { name: ptPlayerName(state, owner, labels) }) : w.forSale}
+            {sp.price === undefined ? '' : owner >= 0 ? fmt(labels, w.ownedBy, { name: ptPlayerInside(state, owner, labels) }) : w.forSale}
             {state.mortgaged[picked] ? ` · ${w.mortgaged}` : ''}
           </span>
         </div>

@@ -35,12 +35,12 @@
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
 | `MatchLauncher` | `seat` or `getSeat`, `onFinished`, `onCrash`, `onClose`, `reviewBeforeResult`, `renderReview`, `style` |
-| `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `stat`, `status`, `verifying`, `onContinue`, `render` |
+| `ReviewView` | The review screen on its own: `board`, `score`, `elapsedMs`, `reason`, `game` (`{ gameId, state }`, so the heading can say who won), `stat`, `status`, `verifying`, `onContinue`, `render` |
 | `WordDefinitionPopup` | The default Word Search definition popup (`WordDefinitionSlotProps`) |
 | `GameCatalog` | `onSelectGame`, `category` |
 | `GamePreview` | `plugin`, `seed`, `config`: plays locally, not verified (demos, tutorials) |
 | `LeaderboardList` | `session`, or `board` / `loadBoard` for a board [outside a game](#a-leaderboard-outside-a-game-27); `periods`, `period`, `you`, `refreshKey`. Also `highlightUserRank` (React Native) or `highlightRank` (web), only needed with a server older than 2.6.1. It shows the top 10, marks the player's row and adds it below when they are further down; `unrankedReason` (from the result) says why this player's score isn't there |
-| `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose` |
+| `ResultView` | Result screen on its own: `result`, `title`, `gameId`, `session`, `showLeaderboard`, `onPlayAgain`, `onClose`, and `outcome` and `headline` (2.7.2) to say how the game went. Confetti only falls when `outcome` is `'win'` |
 
 `GameLauncher` calls `onComplete` once, with the server's result: `sessionId`, `gameId`, `status` (`verified`/`rejected`), `valid`, `score`, `durationMs`, `rank`, `result`, `flags`.
 
@@ -100,7 +100,18 @@ When a game ends (completed, time up or quit) the finished board stays on screen
 />
 ```
 
-`renderReview` receives `{ board, score, elapsedMs, reason: 'completed' | 'quit' | 'timeout', verifying, continue }` and the default element.
+`renderReview` receives `{ board, score, elapsedMs, reason: 'completed' | 'quit' | 'timeout', outcome, verifying, continue }` and the default element.
+
+**Won, lost or drawn (2.7.2).** The review and the result say how the game went, and confetti only falls when the player wins. `outcome` is `'win'`, `'loss'`, `'draw'` or `null`. It's `null` for a game stopped early, and for Quiz and Word Rush, which only have a score. `gameOutcome(gameId, state)` and `outcomeTitle(gameId, state, labels)` give the same answers for your own screens.
+
+| | Against someone | Puzzles and solo games |
+| --- | --- | --- |
+| Won | "You won!" (`turnYouWon`) | "You did it!" (`reviewWon`) |
+| Lost | "Computer won" (`turnYouLost`), or "You lost this one" (`youLost`) in Hearts, Spades and Property Trade | "Not this time" (`reviewLost`) |
+| Drawn | "It's a draw" (`turnDraw`) | |
+| Only a score | | "Finished!" (`reviewFinished`) |
+
+In a battle the review always says "Finished!", with `outcome` `null`: the standings say who won.
 
 ### Moves played step by step (2.5)
 

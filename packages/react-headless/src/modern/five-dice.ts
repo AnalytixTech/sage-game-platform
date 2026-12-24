@@ -86,7 +86,7 @@ export function fiveDiceStatus(state: FiveDiceState, labels: SageLabels, playing
   if (!playing && labels.boardWaiting) return labels.boardWaiting;
   const text = fiveDiceText(labels);
   const last = state.log[state.log.length - 1];
-  const scored = (by: 0 | 1) => fmt(labels, text.scoredIn, { name: by === 0 ? text.you : labels.computer, n: last.points + last.extra, box: fiveDiceBoxName(last.box, labels) });
+  const scored = (by: 0 | 1) => fmt(labels, text.scoredIn, { name: by === 1 ? labels.computer : labels.boardOver === undefined ? text.you : labels.you, n: last.points + last.extra, box: fiveDiceBoxName(last.box, labels) });
   if (playing && state.turn === 1) {
     if (state.rollsLeft === FIVE_DICE_ROLLS && last?.by === 1) return scored(1);
     return fmt(labels, text.rolled, { name: labels.computer });

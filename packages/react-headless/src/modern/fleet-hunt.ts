@@ -17,7 +17,7 @@ export const fleetHuntText = {
   fire: 'Fire',
   clear: 'Clear',
   aimOne: 'Your turn: tap a cell in the enemy waters to fire',
-  aimMany: 'Your turn: pick {n} cells to fire at ({left} to go)',
+  aimMany: 'Your turn: pick {n, plural, one {# cell} other {# cells}} to fire at ({left} to go)',
   aimReady: 'Salvo ready: fire!',
   youHit: 'Hit! Look around it on your next turn.',
   youSank: 'You sank their {ship}!',

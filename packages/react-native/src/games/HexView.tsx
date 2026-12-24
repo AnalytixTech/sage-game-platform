@@ -15,6 +15,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  fmt,
 } from '@sagegames/react-headless';
 import { Button, Land, Pulse, Stat, useBoardFit, useMotion } from '../ui/primitives';
 import { fitWidth, GridShell, levelName } from './TicTacToe/Shell';
@@ -133,11 +134,11 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
   }
 
   const board = (
-    <View testID="hex-board" accessibilityLabel={text.a11yBoard} onLayout={room.onBoardLayout} style={{ width: boardW, height: boardH }}>
+    <View testID="hex-board" accessibilityLabel={fmt(labels, text.a11yBoard, { cpu: labels.computer })} onLayout={room.onBoardLayout} style={{ width: boardW, height: boardH }}>
       {edges}
       {state.board.map((v, cell) => {
         const { x, y } = at(cell);
-        const who = v > 0 ? text.a11yYours : v < 0 ? text.a11yTheirs : labels.a11yEmpty;
+        const who = v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : labels.a11yEmpty;
         return (
           <Cell
             key={cell}

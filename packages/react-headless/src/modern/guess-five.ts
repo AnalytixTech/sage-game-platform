@@ -25,7 +25,7 @@ export const guessFiveGuide: GameGuide = {
 export const GUESS_FIVE_TEXT = {
   type: 'Guess {n} of {max}: type a five-letter word',
   last: 'Last guess! Make it count',
-  won: 'Found it in {n}!',
+  won: 'Found it in {n, plural, one {# guess} other {# guesses}}!',
   wonFirst: 'Found it with your first guess!',
   lost: 'Out of guesses. The word was {word}.',
   length: 'Type five letters',

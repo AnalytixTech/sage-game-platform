@@ -35,8 +35,8 @@ export const spiderSolitaireGuide: GameGuide = {
 
 /** Spider Solitaire's own words; language packs replace them through labels.gameText. */
 export const SPIDER_SOLITAIRE_TEXT = {
-  stockLeft: 'Stock, {n} deals left. Tap to deal',
-  stockBlocked: 'Stock, {n} deals left. Fill the empty columns first',
+  stockLeft: 'Stock, {n, plural, one {# deal} other {# deals}} left. Tap to deal',
+  stockBlocked: 'Stock, {n, plural, one {# deal} other {# deals}} left. Fill the empty columns first',
   stockEmpty: 'Stock empty',
   done: 'Finished run {n}',
   doneEmpty: 'Finished run {n}, not yet',

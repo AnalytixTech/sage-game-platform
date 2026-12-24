@@ -113,7 +113,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
   const [mine, theirs] = dotsBoxesScore(state);
   const status = pb.busy ? labels.computerMoving : dotsBoxesStatus(state, labels);
   const align = room.wide ? 'left' : 'center';
-  const lineWho = (v: number) => (v > 0 ? text.a11yYours : v < 0 ? text.a11yTheirs : text.a11yOpen);
+  const lineWho = (v: number) => (v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : text.a11yOpen);
 
   const board = (
     <div ref={room.board} role="grid" aria-label={text.a11yBoard} data-testid="dots-boxes-board" style={{ position: 'relative', width, height: width, borderRadius: theme.radii.lg, background: mix(accent, c.surface, 0.9), flex: 'none', userSelect: 'none' }}>
@@ -121,7 +121,7 @@ export function DotsBoxesView({ state: real, dispatch, theme, labels, paused, en
       {state.boxes.map((v, b) => {
         const r = Math.floor(b / n);
         const col = b % n;
-        const who = v > 0 ? text.a11yBoxYours : v < 0 ? text.a11yBoxTheirs : labels.a11yEmpty;
+        const who = v > 0 ? text.a11yBoxYours : v < 0 ? fmt(labels, text.a11yBoxTheirs, { cpu: labels.computer }) : labels.a11yEmpty;
         return (
           <div
             key={`b${b}`}

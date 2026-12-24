@@ -170,8 +170,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   const tileSize = Math.max(34, Math.min(50, (room.wide ? SIDE_PANEL : side) / 7.8));
   const opponent = state.racks[1];
   const opponentRack = (
-    <View accessibilityLabel={text.opponentRack} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, justifyContent: align }}>
-      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, marginRight: 6 }]}>{text.opponentRack}</Text>
+    <View accessibilityLabel={fmt(labels, text.opponentRack, { cpu: labels.computer })} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, justifyContent: align }}>
+      <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, marginRight: 6 }]}>{fmt(labels, text.opponentRack, { cpu: labels.computer })}</Text>
       {state.openRacks && opponent.every((t) => t !== '') ? (
         opponent.map((t, i) => <RackTile key={i} letter={t} size={Math.round(tileSize * 0.6)} theme={theme} accent={accent} label={t === WORD_GRID_WILD ? text.wildTile : t.toUpperCase()} />)
       ) : (

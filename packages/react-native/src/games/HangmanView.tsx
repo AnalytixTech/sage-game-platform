@@ -247,7 +247,7 @@ export function HangmanView({ state: real, dispatch, theme, labels, paused, ende
 
   const puzzle = (
     <View onLayout={room.onBoardLayout} testID="hangman" style={{ gap: theme.spacing.md, alignItems: 'center', width: '100%', maxWidth: BOARD_MAX }}>
-      <Confetti fire={solved ? seq : null} />
+      <Confetti fire={solved && state.over ? seq : null} />
       <Shake trigger={bad ? seq : null}>
         <Lantern lit={left} max={state.maxMisses} size={lanternSize} theme={theme} accent={accent} label={fmt(labels, text.a11yLantern, { n: left, max: state.maxMisses })} />
       </Shake>

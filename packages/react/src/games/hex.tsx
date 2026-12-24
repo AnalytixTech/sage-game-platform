@@ -15,6 +15,7 @@ import {
   useGameEvents,
   usePlayback,
   usePointPick,
+  fmt,
 } from '@sagegames/react-headless';
 import { Button, Pulse, Stat, useLand, useMotion } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
@@ -158,7 +159,7 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
     <div
       ref={room.board}
       role="grid"
-      aria-label={text.a11yBoard}
+      aria-label={fmt(labels, text.a11yBoard, { cpu: labels.computer })}
       data-testid="hex-board"
       style={{ position: 'relative', width: boardW, height: boardH, flex: 'none', userSelect: 'none' }}
     >
@@ -173,7 +174,7 @@ export function HexView({ state: real, dispatch, theme, labels, paused, ended }:
       </svg>
       {state.board.map((v, cell) => {
         const { x, y } = at(cell);
-        const who = v > 0 ? text.a11yYours : v < 0 ? text.a11yTheirs : labels.a11yEmpty;
+        const who = v > 0 ? text.a11yYours : v < 0 ? fmt(labels, text.a11yTheirs, { cpu: labels.computer }) : labels.a11yEmpty;
         return (
           <Cell
             key={cell}

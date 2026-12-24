@@ -69,10 +69,18 @@ function Friendly(props: TurnGameProps & CrashGuard) {
       : state.watching
         ? fmt(labels, labels.turnTheirs, { name: nameOfSeat(match.turn!) })
         : fmt(labels, labels.turnWaiting, { name: nameOfSeat((1 - match.seat!) as 0 | 1) });
+  // Someone watching has no side, so the board names both players and says who won.
+  const watching =
+    state.watching && match
+      ? {
+          you: nameOfSeat(0),
+          over: match.winner === null ? null : match.winner === 'draw' ? labels.turnDraw : fmt(labels, labels.turnYouLost, { name: nameOfSeat(match.winner) }),
+        }
+      : null;
   const gameLabels = useMemo(
-    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponent?.displayName, waiting),
+    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponent?.displayName, waiting, watching),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labels, opponent?.displayName, state.watching, match?.matchId, waiting]
+    [labels, opponent?.displayName, state.watching, match?.matchId, waiting, watching?.you, watching?.over]
   );
 
   // The end of the game and the error card have a Close of their own.

@@ -28,7 +28,7 @@ export const WORD_GRID_TEXT = {
   best: 'Best play',
   yourTurn: 'Your turn: lay tiles to make a word',
   firstTurn: 'Your turn: the first word must cover the centre star',
-  preview: '{words}: {n} points',
+  preview: '{words}: {n, plural, one {# point} other {# points}}',
   bonus: 'All seven tiles! +{n}',
   play: 'Play',
   recall: 'Take back',
@@ -39,16 +39,16 @@ export const WORD_GRID_TEXT = {
   cancel: 'Cancel',
   pickSwap: 'Tap the tiles to swap, then Swap',
   noSwap: 'The bag holds too few tiles to swap',
-  cpuPlayed: 'Computer played {word} for {n}. Your turn.',
-  cpuSwapped: 'Computer swapped {n} tiles. Your turn.',
-  cpuPassed: 'Computer passed. Your turn.',
+  cpuPlayed: '{cpu} played {word} for {n}. Your turn.',
+  cpuSwapped: '{cpu} swapped {n, plural, one {# tile} other {# tiles}}. Your turn.',
+  cpuPassed: '{cpu} passed. Your turn.',
   youPlayed: 'You played {word} for {n}',
   wildPick: 'Which letter is the wild tile?',
   wildTile: 'Wild tile',
   rackTile: '{letter}, worth {n}',
   rackLabel: 'Your tiles',
-  opponentRack: 'Computer’s tiles',
-  hiddenTiles: '{n} tiles',
+  opponentRack: '{cpu}’s tiles',
+  hiddenTiles: '{n, plural, one {# tile} other {# tiles}}',
   cellEmpty: '{name}',
   cellPremium: '{name}, {premium}',
   cellLetter: '{name}, {letter}',
@@ -138,9 +138,9 @@ export function wordGridStatus(state: WordGridState, text: WordGridText, labels:
   }
   const last = state.lastTurns[state.lastTurns.length - 1];
   if (last?.by === 'cpu') {
-    if (last.kind === 'play') return fmt(labels, text.cpuPlayed, { word: mainWord(last), n: last.points });
-    if (last.kind === 'exchange') return fmt(labels, text.cpuSwapped, { n: last.count ?? 0 });
-    return text.cpuPassed;
+    if (last.kind === 'play') return fmt(labels, text.cpuPlayed, { cpu: labels.computer, word: mainWord(last), n: last.points });
+    if (last.kind === 'exchange') return fmt(labels, text.cpuSwapped, { cpu: labels.computer, n: last.count ?? 0 });
+    return fmt(labels, text.cpuPassed, { cpu: labels.computer });
   }
   return state.board.some((ch) => ch) ? text.yourTurn : text.firstTurn;
 }

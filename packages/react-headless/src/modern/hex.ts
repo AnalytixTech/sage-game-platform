@@ -33,9 +33,9 @@ export const HEX_TEXT = {
   level: 'Level',
   stones: 'Stones',
   a11yYours: 'your stone',
-  a11yTheirs: 'the computer’s stone',
+  a11yTheirs: '{cpu}’s stone',
   a11yChain: 'part of the winning chain',
-  a11yBoard: 'Hex board: you join top to bottom, the computer joins left to right',
+  a11yBoard: 'Hex board: you join top to bottom, {cpu} joins left to right',
 };
 
 export const hexText = (labels: SageLabels) => gameText(labels, HEX_GAME_ID, HEX_TEXT);

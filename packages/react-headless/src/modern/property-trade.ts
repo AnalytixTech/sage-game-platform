@@ -38,7 +38,7 @@ export const propertyTradeGuide: GameGuide = {
 
 /** Words used by Property Trade only; a language pack can replace any of them (labels.gameText). */
 export const propertyTradeText = {
-  money: '{n} cowries',
+  money: '{n, plural, one {# cowrie} other {# cowries}}',
   board: 'The board: 36 spaces round a square, starting at Motor Park in the top-left corner',
   cash: 'Cash',
   worth: 'Worth {n}',
@@ -46,6 +46,8 @@ export const propertyTradeText = {
   roundOf: 'Round {n} of {of}',
   pot: 'Pot: {n}',
   computerN: 'Computer {n}',
+  /** You, inside a sentence: "Computer paid you 20". */
+  youInside: 'you',
   held: 'At the Checkpoint',
   out: 'Bankrupt',
   passes: '{n, plural, one {# free pass} other {# free passes}}',
@@ -164,6 +166,10 @@ export const propertyTradeWords = (labels: SageLabels): PropertyTradeText => gam
 export const PT_TOKEN_COLOURS = ['#2563eb', '#dc2626', '#16a34a', '#d97706'] as const;
 
 /** A player's name: You, Computer, or Computer 1 to 3. */
+/** A player inside a sentence, where "You" would be a capital in the middle. */
+export const ptPlayerInside = (state: Pick<PropertyTradeState, 'players'>, p: number, labels: SageLabels): string =>
+  p === 0 ? propertyTradeWords(labels).youInside : ptPlayerName(state, p, labels);
+
 export function ptPlayerName(state: Pick<PropertyTradeState, 'players'>, p: number, labels: SageLabels): string {
   if (p === 0) return labels.you;
   return state.players.length > 2 ? fmt(labels, propertyTradeWords(labels).computerN, { n: p }) : labels.computer;
@@ -182,7 +188,7 @@ export function ptDescribe(state: Pick<PropertyTradeState, 'players'>, e: PtLogE
   const who = ptPlayerName(state, e.by, labels);
   const space = e.space !== undefined && e.space >= 0 ? PT_BOARD[e.space].name : '';
   const n = ptMoney(labels, e.amount ?? 0);
-  const owner = e.to !== undefined && e.to >= 0 ? ptPlayerName(state, e.to, labels) : '';
+  const owner = e.to !== undefined && e.to >= 0 ? (e.kind === 'refused' ? ptPlayerName : ptPlayerInside)(state, e.to, labels) : '';
   const v = { who, space, n, owner };
   switch (e.kind) {
     case 'roll':
@@ -280,7 +286,7 @@ export function propertyTradeStatus(state: PropertyTradeState, labels: SageLabel
   if (state.auction) {
     if (state.auction.toAct !== 0) return null;
     const a = state.auction;
-    const top = a.leader < 0 ? w.noBids : fmt(labels, w.topBid, { n: ptMoney(labels, a.bid), name: ptPlayerName(state, a.leader, labels) });
+    const top = a.leader < 0 ? w.noBids : fmt(labels, w.topBid, { n: ptMoney(labels, a.bid), name: ptPlayerInside(state, a.leader, labels) });
     return fmt(labels, w.auctionPrompt, { name: PT_BOARD[a.space].name, top });
   }
   if (state.turn !== 0) return null;

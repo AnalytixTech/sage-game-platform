@@ -237,7 +237,7 @@ export function RummyView({ state: real, dispatch, theme, labels, paused, ended 
       {buttons}
       <FloatUp trigger={gained ? seq : null} text={gained ? `+${gained.points}` : ''} color={c.success} style={{ top: '40%', left: '45%' }} />
       <FloatUp trigger={lost ? seq : null} text={lost ? `−${lost.points}` : ''} color={c.danger} style={{ top: '30%', left: '45%' }} />
-      <Confetti fire={wentRummy ? seq : null} />
+      <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
     </div>
   );
 

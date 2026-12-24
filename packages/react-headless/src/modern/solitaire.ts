@@ -39,7 +39,7 @@ export const solitaireGuide: GameGuide = {
 /** Solitaire's own words; language packs replace them through labels.gameText. */
 export const SOLITAIRE_TEXT = {
   stock: 'Stock',
-  stockLeft: 'Stock, {n} cards. Tap to turn',
+  stockLeft: 'Stock, {n, plural, one {# card} other {# cards}}. Tap to turn',
   stockEmpty: 'Stock empty. Tap to turn the waste over',
   stockDone: 'Stock empty',
   waste: 'Waste',
@@ -57,7 +57,7 @@ export const SOLITAIRE_TEXT = {
   hintDraw: 'Hint: turn a card from the stock.',
   hintMove: 'Hint: move the {card} to {pile}.',
   hintNone: 'No helpful move. Try undo.',
-  passesLeft: '{n} passes left',
+  passesLeft: '{n, plural, one {# pass} other {# passes}} left',
   lastPass: 'Last pass through the stock',
   score: 'Score',
   drawOne: 'Draw one',

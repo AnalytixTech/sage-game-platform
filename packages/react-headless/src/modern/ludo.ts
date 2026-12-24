@@ -42,7 +42,7 @@ export const LUDO_TEXT = {
   tokenName: '{colour} token {n}, {where}',
   inYard: 'in the yard',
   atHome: 'home',
-  along: '{n} squares along',
+  along: '{n, plural, one {# square} other {# squares}} along',
   inColumn: 'in the home column',
   board: 'Ludo board',
   keysHint: 'Space or R rolls; 1 to 4 pick a token.',

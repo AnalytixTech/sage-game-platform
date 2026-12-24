@@ -36,6 +36,8 @@ import {
   createPlaybackTracker,
   PlaybackTrackerContext,
   useFinishHold,
+  gameOutcome,
+  outcomeTitle,
 } from '@sagegames/react-headless';
 import { PracticeToggle } from './ui/ProgressViews';
 import { BoardDirection, directionStyle,
@@ -203,8 +205,11 @@ function Launcher(props: GameLauncherProps & CrashGuard) {
       break;
     }
     case 'result': {
+      const finalState = state.runtime?.getSnapshot().state;
       const result = state.result && (
         <ResultView
+          outcome={plugin ? gameOutcome(plugin.rules.gameId, finalState) : null}
+          headline={plugin ? outcomeTitle(plugin.rules.gameId, finalState, labels) : null}
           result={state.result}
           title={plugin?.title ?? ''}
           gameId={plugin?.rules.gameId}
@@ -496,6 +501,7 @@ function LauncherReview({
       score={state.result?.score ?? snap.score}
       elapsedMs={snap.elapsedMs}
       reason={review.reason ?? 'completed'}
+      game={{ gameId: plugin.rules.gameId, state: snap.state }}
       stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
       status={status}
       statusTone={state.phase === 'error' ? 'danger' : 'muted'}

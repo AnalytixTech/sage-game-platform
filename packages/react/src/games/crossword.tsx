@@ -16,6 +16,7 @@ import {
   useCrosswordCursor,
   useGameEvents,
   usePlayback,
+  gameOutcome,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, IconButton, Pop, row, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
@@ -174,7 +175,7 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
 
   const grid = (
     <div ref={room.board} style={{ width: boardSide, maxWidth: '100%', flex: 'none', padding: 2, borderRadius: theme.radii.md, background: shades.black, position: 'relative' }}>
-      <Confetti fire={solved ? seq : null} />
+      <Confetti fire={solved && gameOutcome(CROSSWORD_GAME_ID, state) === 'win' ? seq : null} />
       <div role="grid" aria-label={fmt(labels, text.a11yGrid, { size: n })} data-testid="crossword" style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 1, background: shades.black }}>
         {Array.from({ length: n * n }, (_, i) => {
           if (state.black[i]) return <div key={i} role="gridcell" aria-label={crosswordCellName(state, i, labels)} style={{ aspectRatio: '1', background: shades.black }} />;

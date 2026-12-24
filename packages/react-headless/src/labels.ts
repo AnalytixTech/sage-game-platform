@@ -91,6 +91,11 @@ export const defaultLabels = {
   continue: 'Continue',
   reviewFinished: 'Finished!',
   reviewQuit: 'Game over',
+  /** A puzzle solved, or not. Games against someone say who won instead (turnYouWon, turnYouLost, turnDraw). */
+  reviewWon: 'You did it!',
+  reviewLost: 'Not this time',
+  /** Lost to a table of players, when there is no one winner to name. */
+  youLost: 'You lost this one',
   // Word search definitions
   gotIt: 'Got it',
   definitionHint: 'Tap a found word to see its meaning',
@@ -338,6 +343,10 @@ export type SageLabels = typeof defaultLabels & {
    * show it in place of "Your turn". Leave it unset in your own labels.
    */
   boardWaiting?: string;
+  /** Play a friend: how a finished game is told to someone watching ("Ada won"). */
+  boardOver?: string;
+  /** Play a friend: the other player's name. Someone watching has neither side, so "you" is named too. */
+  friendName?: string;
 };
 
 /**
@@ -415,9 +424,10 @@ const COMPUTER_KEYS = [
 /**
  * Labels for Play a friend: the game views speak of "the computer" for the other side, so these
  * name the other player instead (their display name, or "Opponent"). `waiting` is the line to show
- * under the board while it isn't the player's move.
+ * under the board while it isn't the player's move. `watching` is for someone with no seat: the
+ * name of the first player, whose side the board shows, and how the game ended.
  */
-export function friendLabels(labels: SageLabels, name: string | null | undefined, waiting?: string | null): SageLabels {
+export function friendLabels(labels: SageLabels, name: string | null | undefined, waiting?: string | null, watching?: { you: string; over: string | null } | null): SageLabels {
   const who = name?.trim() || labels.opponent;
   const next = { ...labels } as Record<string, unknown>;
   const computer = labels.computer;
@@ -427,5 +437,10 @@ export function friendLabels(labels: SageLabels, name: string | null | undefined
     next[key] = key === 'computer' ? who : value.split(computer).join(who).split(computer.toLowerCase()).join(who);
   }
   next.boardWaiting = waiting || undefined;
+  next.friendName = who;
+  if (watching) {
+    next.you = watching.you;
+    next.boardOver = watching.over ?? '';
+  }
   return next as SageLabels;
 }

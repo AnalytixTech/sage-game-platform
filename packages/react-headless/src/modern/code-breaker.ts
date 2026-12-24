@@ -2,7 +2,7 @@
 import { CODE_BREAKER_COLOURS, CodeBreakerState } from '@sagegames/game-code-breaker';
 import type { GameGuide } from '../guides';
 import type { EventDetector, GameEvent } from '../events';
-import { gameText, SageLabels } from '../labels';
+import { fmt, gameText, SageLabels } from '../labels';
 
 const CODE_BREAKER_ID = 'game_code_breaker_001';
 
@@ -11,7 +11,7 @@ export const codeBreakerText = {
   fill: 'Pick {n} gems, then check your guess',
   ready: 'Row full: check your guess',
   last: 'Last guess! Pick {n} gems',
-  won: 'Code broken in {n}!',
+  won: 'Code broken in {n, plural, one {# guess} other {# guesses}}!',
   lost: 'Out of guesses. The code is shown below.',
   check: 'Check',
   undo: 'Undo',
@@ -73,7 +73,7 @@ export const codeBreakerEvents: EventDetector<CodeBreakerState> = (prev, next) =
 /** The line under the board. */
 export function codeBreakerStatus(state: CodeBreakerState, draft: readonly (number | null)[], labels: SageLabels): string {
   const t = codeBreakerWords(labels);
-  if (state.over) return state.won ? t.won.replace('{n}', String(state.guesses.length)) : t.lost;
+  if (state.over) return state.won ? fmt(labels, t.won, { n: state.guesses.length }) : t.lost;
   if (draft.length === state.length && draft.every((d) => d !== null)) return t.ready;
   return (state.guesses.length === state.maxGuesses - 1 ? t.last : t.fill).replace('{n}', String(state.length));
 }

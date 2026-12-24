@@ -9,6 +9,7 @@ export * from './events';
 export * from './motion';
 export * from './slots';
 export * from './review';
+export * from './outcome';
 export * from './labels';
 export { boardNote, boardRows, pictureOf, playerName, unrankedReasonOf } from './board';
 export type { BoardRow } from './board';

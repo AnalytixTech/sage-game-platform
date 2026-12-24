@@ -278,8 +278,8 @@ export function WordGridView({ state: real, dispatch, theme, labels, paused, end
   const tileSize = Math.max(34, Math.min(52, (wide ? 240 : side || 320) / 7.6));
   const opponent = state.racks[1];
   const opponentRack = (
-    <div aria-label={text.opponentRack} style={row(4, { alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center', flexWrap: 'wrap' })}>
-      <span style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted, marginRight: 6 }}>{text.opponentRack}</span>
+    <div aria-label={fmt(labels, text.opponentRack, { cpu: labels.computer })} style={row(4, { alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center', flexWrap: 'wrap' })}>
+      <span style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted, marginRight: 6 }}>{fmt(labels, text.opponentRack, { cpu: labels.computer })}</span>
       {state.openRacks && opponent.every((t) => t !== '')
         ? opponent.map((t, i) => <Tile key={i} letter={t} value={wordGridValue(t)} size={Math.round(tileSize * 0.6)} theme={theme} accent={accent} label={t === WORD_GRID_WILD ? text.wildTile : t.toUpperCase()} />)
         : <span style={{ ...typeStyle(theme, theme.typography.caption), color: c.textMuted }}>{fmt(labels, text.hiddenTiles, { n: opponent.length })}</span>}

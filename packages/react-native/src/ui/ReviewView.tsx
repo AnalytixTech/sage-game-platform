@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { ActivityIndicator, StyleProp, Text, View, ViewStyle } from 'react-native';
-import { EndReason, formatClock, RenderOverride, reviewTitle, useSage, useSlotStyle } from '@sagegames/react-headless';
+import { EndReason, formatClock, gameOutcome, GameOutcome, RenderOverride, reviewTitle, useSage, useSlotStyle } from '@sagegames/react-headless';
 import { Button, Stat, Surface, typeStyle } from './primitives';
 
 export interface ReviewInfo {
@@ -8,6 +8,8 @@ export interface ReviewInfo {
   score: number;
   elapsedMs: number;
   reason: EndReason;
+  /** Won, lost or drawn; null for games that only have a score, or stopped early. */
+  outcome?: GameOutcome | null;
   /** The result is still being verified (or, in a battle, others are still racing). */
   verifying: boolean;
   continue: () => void;
@@ -24,6 +26,7 @@ export function ReviewView({
   score,
   elapsedMs,
   reason,
+  game,
   stat,
   status,
   statusTone = 'muted',
@@ -35,6 +38,8 @@ export function ReviewView({
   score: number;
   elapsedMs: number;
   reason: EndReason;
+  /** The finished game, so the heading can say who won. */
+  game?: { gameId: string; state: unknown };
   stat?: { label: string; value: string } | null;
   /** Inline status next to Continue ("Checking your score…", "Retrying…"); null when done. */
   status: string | null;
@@ -51,7 +56,7 @@ export function ReviewView({
     <View style={[{ gap: theme.spacing.lg }, slotStyle]}>
       <Surface tone="raised" elevation="md" style={{ gap: theme.spacing.md }}>
         <Text accessibilityRole="header" style={[typeStyle(theme, theme.typography.title), { color: c.text }]}>
-          {reviewTitle(reason, labels)}
+          {reviewTitle(reason, labels, game)}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md }}>
           <Stat label={labels.score} value={score} icon="star" />
@@ -72,5 +77,5 @@ export function ReviewView({
     </View>
   );
 
-  return <>{render ? render({ board, score, elapsedMs, reason, verifying, continue: onContinue }, element) : element}</>;
+  return <>{render ? render({ board, score, elapsedMs, reason, outcome: game ? gameOutcome(game.gameId, game.state) : null, verifying, continue: onContinue }, element) : element}</>;
 }

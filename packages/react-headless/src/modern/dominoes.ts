@@ -41,12 +41,12 @@ export const dominoesText = {
   mustDraw: 'Nothing fits. Draw from the boneyard.',
   mustPass: 'Nothing fits. Pass.',
   pickEnd: 'It fits both ends: pick one',
-  cpuPassed: 'The computer passed. Your turn.',
-  cpuDrew: 'The computer drew {n, plural, one {# tile} other {# tiles}}. Your turn.',
+  cpuPassed: '{cpu} passed. Your turn.',
+  cpuDrew: '{cpu} drew {n, plural, one {# tile} other {# tiles}}. Your turn.',
   scoredFives: 'You scored {n}!',
-  cpuScoredFives: 'The computer scored {n}',
+  cpuScoredFives: '{cpu} scored {n}',
   wonHand: 'You won the hand: +{n}',
-  lostHand: 'The computer won the hand: +{n}',
+  lostHand: '{cpu} won the hand: +{n}',
   tiedHand: 'Blocked, and the hands weigh the same: no score',
   blocked: 'The line is blocked.',
   dealNext: 'Deal the next hand when you are ready.',
@@ -54,7 +54,7 @@ export const dominoesText = {
   tileName: 'Tile {a} and {b}',
   doubleName: 'Double {a}',
   hidden: 'Face-down tile',
-  cpuTiles: '{n, plural, one {# tile} other {# tiles}} in the computer’s hand',
+  cpuTiles: '{n, plural, one {# tile} other {# tiles}} in {cpu}’s hand',
   keysHint: 'Arrows to choose a tile, Enter to play, L or R for an end, D to draw, P to pass',
   canPlay: 'can be played',
 } as const;
@@ -92,7 +92,7 @@ export function dominoesStatus(state: DominoesState, labels: SageLabels, choosin
   const w = dominoesWords(labels);
   if (state.phase === 'handOver') {
     const h = state.lastHand;
-    const head = !h || h.winner === null ? w.tiedHand : h.winner === 0 ? fmt(labels, w.wonHand, { n: h.points }) : fmt(labels, w.lostHand, { n: h.points });
+    const head = !h || h.winner === null ? w.tiedHand : h.winner === 0 && labels.boardOver === undefined ? fmt(labels, w.wonHand, { n: h.points }) : fmt(labels, w.lostHand, { cpu: h.winner === 0 ? labels.you : labels.computer, n: h.points });
     return `${head}. ${w.dealNext}`;
   }
   if (labels.boardWaiting) return labels.boardWaiting;
@@ -103,9 +103,9 @@ export function dominoesStatus(state: DominoesState, labels: SageLabels, choosin
   if (o.pass) return w.mustPass;
   if (state.opening !== null) return fmt(labels, w.openWith, { tile: dominoName(state.opening, labels) });
   const since = state.log.filter((e) => e.by === 1 && e.n > lastOwn(state));
-  if (since.some((e) => e.kind === 'pass')) return w.cpuPassed;
+  if (since.some((e) => e.kind === 'pass')) return fmt(labels, w.cpuPassed, { cpu: labels.computer });
   const drew = since.filter((e) => e.kind === 'draw').length;
-  if (drew) return fmt(labels, w.cpuDrew, { n: drew });
+  if (drew) return fmt(labels, w.cpuDrew, { cpu: labels.computer, n: drew });
   return w.yourTurn;
 }
 

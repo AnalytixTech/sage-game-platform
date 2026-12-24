@@ -100,6 +100,8 @@ export function xiangqiStatus(state: XiangqiState, labels: SageLabels): string {
   const cpu = labels.computer;
   const won = state.outcome === 'win';
   if (state.over) {
+    // Someone watching hasn't won or lost: a draw says why, anything else who won.
+    if (labels.boardOver && state.outcome !== 'draw') return labels.boardOver;
     switch (state.endReason) {
       case 'checkmate':
         return won ? text.wonMate : fmt(labels, text.lostMate, { cpu });
