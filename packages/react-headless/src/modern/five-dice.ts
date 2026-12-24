@@ -83,6 +83,7 @@ export const fiveDiceEvents: EventDetector<FiveDiceState> = (prev, next) => {
 /** The line by the dice: what to do now, or what the computer's turn on show did (null once the game is over). */
 export function fiveDiceStatus(state: FiveDiceState, labels: SageLabels, playing = false): string | null {
   if (state.over) return null;
+  if (!playing && labels.boardWaiting) return labels.boardWaiting;
   const text = fiveDiceText(labels);
   const last = state.log[state.log.length - 1];
   const scored = (by: 0 | 1) => fmt(labels, text.scoredIn, { name: by === 0 ? text.you : labels.computer, n: last.points + last.extra, box: fiveDiceBoxName(last.box, labels) });

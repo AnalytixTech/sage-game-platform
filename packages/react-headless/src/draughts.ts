@@ -204,6 +204,7 @@ export function useDraughts(state: DraughtsState, dispatch: Dispatch, options: {
 /** The line under the stats: whose turn it is and what to do next (null once the game is over). */
 export function draughtsStatus(state: DraughtsState, board: DraughtsBoardModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (board.selected !== null) return board.path.length ? labels.keepJumping : labels.pickLanding;
   if (board.lastCpu && board.lastCpu.captured.length) return labels.computerTook.replace('{n}', String(board.lastCpu.captured.length));
   if (board.mustCapture) return labels.mustCapture;

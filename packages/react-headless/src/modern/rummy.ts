@@ -159,7 +159,9 @@ export function rummyLayoffTargets(state: Pick<RummyState, 'melds' | 'aceHigh'>,
 
 /** The line under the table: what you need to do now (null when it isn't your turn). */
 export function rummyStatus(state: RummyState, selected: readonly number[], labels: SageLabels): string | null {
-  if (state.over || state.turn !== 0) return null;
+  if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
+  if (state.turn !== 0) return null;
   const t = rummyWords(labels);
   if (state.phase === 'draw') {
     const top = state.discard[state.discard.length - 1];

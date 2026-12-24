@@ -36,6 +36,7 @@ export function morabarabaPreview(board: readonly MoraCell[], path: readonly num
 /** The line under the board: what to do now (null once the game is over). */
 export function morabarabaStatus(state: MoraState, pick: PointPickModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const placing = moraPlacing(state);
   if (pick.path.length >= (placing ? 1 : 2)) return labels.pickCapture;
   if (placing) return labels.placePiece.replace('{n}', String(MORA_PIECES - state.placed[0]));

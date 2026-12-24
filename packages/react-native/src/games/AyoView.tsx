@@ -132,7 +132,8 @@ export function AyoView({ state: real, dispatch, theme, labels, paused, ended }:
     ? null
     : pb.busy
       ? labels.computerMoving
-      : ayoStoreStatus(state, labels) ??
+      : labels.boardWaiting ??
+        ayoStoreStatus(state, labels) ??
         (board.lastCpu
       ? board.lastCpu.captured > 0
         ? labels.computerCaptured.replace('{n}', String(board.lastCpu.captured))

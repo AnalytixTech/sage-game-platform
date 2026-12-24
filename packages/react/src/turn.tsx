@@ -16,6 +16,12 @@ export interface TurnGameProps {
   onRematch?: (seat: MatchSeat) => void;
   onClose?: () => void;
   /**
+   * With `onClose`, a Close button stays at the top of the game: the player can leave and come back,
+   * without resigning. `false` hides it, for a screen that has its own; the end of the game and the
+   * error screens still offer Close.
+   */
+  closeButton?: boolean;
+  /**
    * Called when the game stops working on screen, for your error reporting. The player sees a
    * plain message with Try again and Close, and your own screen around it keeps working.
    */
@@ -56,11 +62,21 @@ function Friendly(props: TurnGameProps & CrashGuard) {
   }, [yourTurn, feedback]);
 
   const nameOfSeat = (seat: 0 | 1) => (match ? playerName(labels, match.players[seat]) : labels.opponent);
+  // The board's own line speaks to whoever moves, so it says whose move it is when that isn't you.
+  const waiting =
+    !match || match.winner !== null || match.yourTurn
+      ? null
+      : state.watching
+        ? fmt(labels, labels.turnTheirs, { name: nameOfSeat(match.turn!) })
+        : fmt(labels, labels.turnWaiting, { name: nameOfSeat((1 - match.seat!) as 0 | 1) });
   const gameLabels = useMemo(
-    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponent?.displayName),
+    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponent?.displayName, waiting),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labels, opponent?.displayName, state.watching, match?.matchId]
+    [labels, opponent?.displayName, state.watching, match?.matchId, waiting]
   );
+
+  // The end of the game and the error card have a Close of their own.
+  const canClose = !!props.onClose && props.closeButton !== false && state.phase !== 'error' && (!match || match.winner === null);
 
   let body: ReactNode = null;
   if (state.phase === 'connecting' || (!match && state.phase !== 'error')) {
@@ -158,7 +174,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
             <Card style={stack(theme.spacing.sm)}>
               <Body center>{fmt(labels, labels.resignConfirm, { name: opponent?.displayName?.trim() || labels.opponent })}</Body>
               <div style={row(8)}>
-                <Button variant="ghost" label={labels.close} onClick={() => setConfirmResign(false)} style={{ flex: 1 }} />
+                <Button variant="ghost" label={labels.keepPlaying} onClick={() => setConfirmResign(false)} style={{ flex: 1 }} />
                 <Button label={labels.resign} onClick={() => (setConfirmResign(false), g.resign())} style={{ flex: 1 }} />
               </div>
             </Card>
@@ -173,6 +189,12 @@ function Friendly(props: TurnGameProps & CrashGuard) {
   return (
     <div className={`sg-root ${props.className ?? ''}`} dir={labels.direction} lang={labels.locale} style={{ background: c.background, color: c.text, padding: theme.spacing.lg, ...stack(theme.spacing.md), ...props.style }}>
       <SageStyles />
+      {canClose && (
+        <div style={row(theme.spacing.sm, { alignItems: 'center', justifyContent: 'space-between' })}>
+          <span style={{ color: c.textMuted, ...typeStyle(theme, theme.typography.caption), letterSpacing: 0 }}>{match && !state.watching ? labels.turnSaved : null}</span>
+          <Button compact variant="secondary" icon="close" label={labels.close} onClick={props.onClose!} testId="turn-close" />
+        </div>
+      )}
       {state.reconnecting && (
         <FadeSlide from="top" style={{ alignSelf: 'center' }}>
           <div role="status" style={{ background: c.warning, color: '#1f2937', borderRadius: theme.radii.pill, padding: '6px 14px', ...typeStyle(theme, theme.typography.caption), letterSpacing: 0 }}>

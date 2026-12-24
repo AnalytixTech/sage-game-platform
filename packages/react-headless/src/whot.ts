@@ -229,6 +229,7 @@ export function whotEntryText(state: WhotState, e: WhotLogEntry, labels: SageLab
 /** The line under the table: what you need to do now (null once the round is over). */
 export function whotStatus(state: WhotState, table: WhotTableModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (table.calling !== null) return labels.whotChooseShape;
   if (state.pending) {
     const pick = labels.whotMustPick.replace('{n}', String(state.pending.count));

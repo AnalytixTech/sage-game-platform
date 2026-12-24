@@ -131,7 +131,7 @@ export function hangmanFrames(prev: HangmanState, next: HangmanState): PlaybackF
 export function hangmanStatus(state: HangmanState, labels: SageLabels): string {
   const text = hangmanText(labels);
   if (state.versus && !state.over) {
-    if (hangmanSetting(state)) return text.setWord;
+    if (hangmanSetting(state)) return labels.boardWaiting ?? text.setWord;
     if (state.versus.phase === 'set') return text.waitWord;
     if (!hangmanGuessing(state)) return text.watching;
   }
@@ -143,5 +143,5 @@ export function hangmanStatus(state: HangmanState, labels: SageLabels): string {
   if (last?.kind === 'hit') return fmt(labels, last.count > 1 ? text.hitMany : text.hit, { letter: last.letter.toUpperCase(), n: last.count });
   if (last?.kind === 'miss') return fmt(labels, text.miss, { letter: last.letter.toUpperCase() });
   if (last?.kind === 'wrongWord') return fmt(labels, text.wrongWord, { word: last.word.toUpperCase() });
-  return fmt(labels, text.pickLetter, { n: state.maxMisses - state.misses });
+  return labels.boardWaiting ?? fmt(labels, text.pickLetter, { n: state.maxMisses - state.misses });
 }

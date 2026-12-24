@@ -130,6 +130,7 @@ export function chessStatus(state: ChessState, labels: SageLabels): string {
     }
   }
   if (state.side !== state.you) return fmt(labels, text.theirTurn, { cpu });
+  if (labels.boardWaiting) return labels.boardWaiting;
   const last = state.lastMoves[state.lastMoves.length - 1];
   if (last?.by === 'cpu') return fmt(labels, state.check ? text.repliedCheck : text.replied, { cpu, move: last.san });
   if (state.check) return text.inCheck;

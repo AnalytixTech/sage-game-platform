@@ -47,6 +47,7 @@ export const ticTacToeEvents: EventDetector<TicTacToeState> = (prev, next) => {
 /** The line under the board: what to do now (null once the game is over). */
 export function ticTacToeStatus(state: TicTacToeState, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = ticTacToeText(labels);
   const last = state.lastMoves[state.lastMoves.length - 1];
   if (last?.by === 'cpu') return fmt(labels, text.replied, { cpu: labels.computer, cell: ticTacToeCellName(last.cell) });

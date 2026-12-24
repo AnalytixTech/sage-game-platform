@@ -77,6 +77,7 @@ export function fiveInARowThreats(state: Pick<FiveInARowState, 'board'>): number
 /** The line under the board: what to do now (null once the game is over). */
 export function fiveInARowStatus(state: FiveInARowState, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = fiveInARowText(labels);
   if (fiveInARowThreats(state).length) return fmt(labels, text.blockNow, { cpu: labels.computer });
   const last = state.lastMoves[state.lastMoves.length - 1];

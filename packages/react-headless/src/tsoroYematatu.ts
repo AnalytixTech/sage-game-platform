@@ -14,6 +14,7 @@ export const tsoroYematatuEvents: EventDetector<TsoroState> = (prev, next) => {
 /** The line under the board: what to do now (null once the game is over). */
 export function tsoroYematatuStatus(state: TsoroState, pick: PointPickModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const left = TSORO_PIECES - state.placed[0];
   if (left > 0) return labels.placePiece.replace('{n}', String(left));
   if (pick.path.length) return labels.pickLanding;

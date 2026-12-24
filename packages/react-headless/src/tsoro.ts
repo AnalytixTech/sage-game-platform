@@ -47,6 +47,7 @@ export function tsoroHoleName(side: 0 | 1, hole: number, seeds: number, labels: 
 /** The line under the board (null once the game is over). */
 export function tsoroStatus(state: Tsoro4State, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const last = state.lastMoves[state.lastMoves.length - 1];
   if (last?.by === 'cpu') return last.captured > 0 ? labels.computerCaptured.replace('{n}', String(last.captured)) : labels.computerPlayed;
   return labels.yourTurn;

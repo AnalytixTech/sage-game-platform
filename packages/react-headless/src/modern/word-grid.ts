@@ -121,7 +121,7 @@ export const wordGridEvents: EventDetector<WordGridState> = (prev, next) => {
 const mainWord = (t: WordGridTurn) => (t.words?.[0] ?? '').toUpperCase();
 
 /** The line under the board: a pending play's words and points (or why it can't be played), otherwise what the computer just did; at the end, why the game ended. */
-export function wordGridStatus(state: WordGridState, text: WordGridText, labels: Pick<SageLabels, 'locale' | 'you' | 'computer'>, pending?: WordGridCheck | null): string | null {
+export function wordGridStatus(state: WordGridState, text: WordGridText, labels: Pick<SageLabels, 'locale' | 'you' | 'computer' | 'boardWaiting'>, pending?: WordGridCheck | null): string | null {
   if (state.over) {
     if (state.endReason === 'scoreless') return text.endScoreless;
     if (state.endReason === 'out_of_tiles') {
@@ -130,6 +130,7 @@ export function wordGridStatus(state: WordGridState, text: WordGridText, labels:
     }
     return null;
   }
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (pending) {
     if (!pending.ok) return wordGridProblemText(pending, text, labels);
     const line = fmt(labels, text.preview, { words: pending.words.map((w) => w.word.toUpperCase()).join(', '), n: pending.points });

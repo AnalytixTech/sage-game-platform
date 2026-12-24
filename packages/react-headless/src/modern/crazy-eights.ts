@@ -130,7 +130,9 @@ export function crazyEightsEntryText(state: CrazyEightsState, e: CrazyEightsLogE
 
 /** The line under the table: what you need to do now (null once the round is over). */
 export function crazyEightsStatus(state: CrazyEightsState, choosing: boolean, labels: SageLabels): string | null {
-  if (state.over || state.turn !== 0) return null;
+  if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
+  if (state.turn !== 0) return null;
   const t = crazyEightsWords(labels);
   if (choosing) return t.chooseSuit;
   const o = crazyEightsOptions(state);

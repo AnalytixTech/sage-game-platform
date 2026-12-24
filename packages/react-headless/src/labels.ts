@@ -203,6 +203,10 @@ export const defaultLabels = {
   turnTimedOut: '{name} ran out of time',
   resign: 'Resign',
   resignConfirm: 'Give up this game? {name} will win.',
+  /** Backs out of the resign question. */
+  keepPlaying: 'Keep playing',
+  /** Beside Close during a Play a friend game: closing is not resigning. */
+  turnSaved: 'Your game is saved',
   rematch: 'Rematch',
   rematchWaiting: '{name} wants a rematch',
   watchingLabel: 'Watching',
@@ -328,7 +332,13 @@ export const defaultLabels = {
   a11yCardCount: '{n, plural, one {# card} other {# cards}}',
 };
 
-export type SageLabels = typeof defaultLabels;
+export type SageLabels = typeof defaultLabels & {
+  /**
+   * Play a friend sets this while it isn't the player's move ("Waiting for Ada…"), and the games
+   * show it in place of "Your turn". Leave it unset in your own labels.
+   */
+  boardWaiting?: string;
+};
 
 /**
  * Fill a label's values. `{name}` takes the value; `{n, plural, one {# seed} other {# seeds}}`
@@ -404,9 +414,10 @@ const COMPUTER_KEYS = [
 
 /**
  * Labels for Play a friend: the game views speak of "the computer" for the other side, so these
- * name the other player instead (their display name, or "Opponent").
+ * name the other player instead (their display name, or "Opponent"). `waiting` is the line to show
+ * under the board while it isn't the player's move.
  */
-export function friendLabels(labels: SageLabels, name: string | null | undefined): SageLabels {
+export function friendLabels(labels: SageLabels, name: string | null | undefined, waiting?: string | null): SageLabels {
   const who = name?.trim() || labels.opponent;
   const next = { ...labels } as Record<string, unknown>;
   const computer = labels.computer;
@@ -415,5 +426,6 @@ export function friendLabels(labels: SageLabels, name: string | null | undefined
     if (typeof value !== 'string') continue;
     next[key] = key === 'computer' ? who : value.split(computer).join(who).split(computer.toLowerCase()).join(who);
   }
+  next.boardWaiting = waiting || undefined;
   return next as SageLabels;
 }

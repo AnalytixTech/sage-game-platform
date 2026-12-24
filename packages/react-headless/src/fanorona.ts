@@ -38,6 +38,7 @@ export function fanoronaComputerTook(state: FanoronaState): number {
 /** The line under the board: what to do now (null once the game is over). */
 export function fanoronaStatus(state: FanoronaState, pick: PointPickModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (pick.path.length >= 2) return labels.fanoChoose;
   if (state.chain) return labels.fanoContinue;
   if (pick.path.length === 1) return labels.pickLanding;

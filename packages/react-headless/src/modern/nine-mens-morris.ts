@@ -71,6 +71,7 @@ export function nineMensMorrisPreview(board: readonly NmmCell[], path: readonly 
 /** The line under the board: what to do now (null once the game is over). */
 export function nineMensMorrisStatus(state: NmmState, pick: Pick<PointPickModel, 'path'>, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const t = nineMensMorrisWords(labels);
   const placing = nmmPlacing(state);
   if (pick.path.length >= (placing ? 1 : 2)) return t.mill;

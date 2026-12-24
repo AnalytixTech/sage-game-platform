@@ -156,6 +156,7 @@ export const fleetHuntEnemySunk = (state: Pick<FleetHuntState, 'cpuShips' | 'you
 /** The line under the board: what to do now (null once the game is over). */
 export function fleetHuntStatus(state: FleetHuntState, aimed: number, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const t = fleetHuntWords(labels);
   if (state.phase === 'setup') {
     if (state.ready) return t.waiting;
