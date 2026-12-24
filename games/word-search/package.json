@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-word-search",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "Word Search Game Module for SageGame Platform with configurable categories and words",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.8.0",
-    "@sagegames/types": "2.8.0"
+    "@sagegames/engine": "2.8.1",
+    "@sagegames/types": "2.8.1"
   },
   "files": [
     "dist"

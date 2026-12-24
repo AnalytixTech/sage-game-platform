@@ -18,6 +18,7 @@
  *   ?view=board&from=<load|given>                a leaderboard outside a game, from a pretend backend (window.boardAsked lists its requests)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
+import './phoneLayers';
 import './svg';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';

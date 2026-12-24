@@ -157,7 +157,7 @@ Every merge to `main` goes through the following:
 
    If the new version doesn't become healthy, the previous image is started again and the run fails. The last 3 images are kept for rollback.
 
-Packages are published to npm from a version tag, not from every merge: bump the versions, merge, tag, then run `node tools/release/publish.mjs v2.8.0` on a computer signed in to npm. Only versions that aren't on npm yet are published.
+Packages are published to npm from a version tag, not from every merge: bump the versions, merge, tag, then run `node tools/release/publish.mjs v2.8.1` on a computer signed in to npm. Only versions that aren't on npm yet are published.
 
 To keep GitHub Actions use low, a new push to a pull request cancels that pull request's older runs, and changes that only touch `README.md`, `CHANGELOG.md` or `LICENSE` skip CI and Docker.
 

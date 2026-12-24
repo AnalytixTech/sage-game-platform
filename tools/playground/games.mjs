@@ -45,6 +45,8 @@ const playThrough = async (p, id) => {
     const end = p.getByRole('button', { name: 'End game', exact: true });
     if (!(await over.count())) {
       await end.first().click({ timeout: 8000 });
+      const under = await hidden(p);
+      if (under) return `${id} has its board over the "End game?" box: ${under}`;
       await end.last().click({ timeout: 8000 });
     }
     await over.click({ timeout: 15000 });
@@ -56,6 +58,20 @@ const playThrough = async (p, id) => {
     return `${id} stopped at ${at}: ${(await crashed().catch(() => '')) || e.message.split('\n')[0]}`;
   }
 };
+/** What covers any part of the box over the board, or null. Looks at a grid of points across it. */
+const hidden = (p) =>
+  p.getByTestId('sage-cover').evaluate((cover) => {
+    const box = cover.firstElementChild.getBoundingClientRect();
+    const over = new Set();
+    for (let i = 1; i < 12; i++)
+      for (let j = 1; j < 12; j++) {
+        const x = box.left + (box.width * i) / 12;
+        const y = box.top + (box.height * j) / 12;
+        const at = y < innerHeight ? document.elementFromPoint(x, y) : null;
+        if (at && !cover.contains(at)) over.add(at.closest('[data-testid]')?.dataset.testid ?? at.tagName);
+      }
+    return [...over].slice(0, 3).join(', ') || null;
+  });
 const problems = [];
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {

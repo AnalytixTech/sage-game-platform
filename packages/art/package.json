@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/art",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "Richer graphics for SageGames: carved boards, turned pieces and card stock, on the web and in React Native",
   "repository": {
     "type": "git",
@@ -35,10 +35,10 @@
     "prepack": "node -e \"require('fs').copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md')\""
   },
   "dependencies": {
-    "@sagegames/react-headless": "2.8.0",
-    "@sagegames/game-ayo": "2.8.0",
-    "@sagegames/game-draughts": "2.8.0",
-    "@sagegames/game-whot": "2.8.0"
+    "@sagegames/react-headless": "2.8.1",
+    "@sagegames/game-ayo": "2.8.1",
+    "@sagegames/game-draughts": "2.8.1",
+    "@sagegames/game-whot": "2.8.1"
   },
   "peerDependencies": {
     "react": ">=18",
