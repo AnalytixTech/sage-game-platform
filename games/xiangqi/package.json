@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-xiangqi",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "Xiangqi Game Module for SageGame Platform",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.7.1",
-    "@sagegames/types": "2.7.1"
+    "@sagegames/engine": "2.7.2",
+    "@sagegames/types": "2.7.2"
   },
   "files": [
     "dist"
