@@ -1,5 +1,5 @@
 import React, { CSSProperties, ReactNode } from 'react';
-import { EndReason, formatClock, RenderOverride, reviewTitle, useSage, useSlotStyle } from '@sagegames/react-headless';
+import { EndReason, formatClock, gameOutcome, GameOutcome, RenderOverride, reviewTitle, useSage, useSlotStyle } from '@sagegames/react-headless';
 import { Button, row, stack, Stat, Surface, typeStyle } from './ui';
 
 export interface ReviewInfo {
@@ -7,6 +7,8 @@ export interface ReviewInfo {
   score: number;
   elapsedMs: number;
   reason: EndReason;
+  /** Won, lost or drawn; null for games that only have a score, or stopped early. */
+  outcome?: GameOutcome | null;
   /** The result is still being verified (or, in a battle, others are still racing). */
   verifying: boolean;
   continue: () => void;
@@ -23,6 +25,7 @@ export function ReviewView({
   score,
   elapsedMs,
   reason,
+  game,
   stat,
   status,
   statusTone = 'muted',
@@ -34,6 +37,8 @@ export function ReviewView({
   score: number;
   elapsedMs: number;
   reason: EndReason;
+  /** The finished game, so the heading can say who won. */
+  game?: { gameId: string; state: unknown };
   stat?: { label: string; value: string } | null;
   /** Inline status next to Continue ("Checking your score…", "Retrying…"); null when done. */
   status: string | null;
@@ -49,7 +54,7 @@ export function ReviewView({
   const element = (
     <div style={stack(theme.spacing.lg, slotStyle)}>
       <Surface tone="raised" elevation="md" style={stack(theme.spacing.md)}>
-        <h2 style={{ margin: 0, color: c.text, ...typeStyle(theme, theme.typography.title) }}>{reviewTitle(reason, labels)}</h2>
+        <h2 style={{ margin: 0, color: c.text, ...typeStyle(theme, theme.typography.title) }}>{reviewTitle(reason, labels, game)}</h2>
         <div style={row(theme.spacing.md, { justifyContent: 'space-between' })}>
           <Stat label={labels.score} value={score} icon="star" />
           <Stat label={labels.time} value={formatClock(elapsedMs)} icon="clock" align="center" />
@@ -69,5 +74,5 @@ export function ReviewView({
     </div>
   );
 
-  return <>{render ? render({ board, score, elapsedMs, reason, verifying, continue: onContinue }, element) : element}</>;
+  return <>{render ? render({ board, score, elapsedMs, reason, outcome: game ? gameOutcome(game.gameId, game.state) : null, verifying, continue: onContinue }, element) : element}</>;
 }

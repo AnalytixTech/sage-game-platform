@@ -47,6 +47,9 @@ import {
   createPlaybackTracker,
   PlaybackTrackerContext,
   useFinishHold,
+  gameOutcome,
+  GameOutcome,
+  outcomeTitle,
 } from '@sagegames/react-headless';
 import { ChallengeCard, PracticeToggle, ProgressCard, ShareButton } from './progress';
 import {
@@ -215,8 +218,11 @@ function Launcher(props: GameLauncherProps & CrashGuard) {
       break;
     }
     case 'result': {
+      const finalState = state.runtime?.getSnapshot().state;
       const result = state.result && (
         <ResultView
+          outcome={plugin ? gameOutcome(plugin.rules.gameId, finalState) : null}
+          headline={plugin ? outcomeTitle(plugin.rules.gameId, finalState, labels) : null}
           result={state.result}
           title={plugin?.title ?? ''}
           gameId={plugin?.rules.gameId}
@@ -513,6 +519,7 @@ function LauncherReview({
       score={state.result?.score ?? snap.score}
       elapsedMs={snap.elapsedMs}
       reason={review.reason ?? 'completed'}
+      game={{ gameId: plugin.rules.gameId, state: snap.state }}
       stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
       status={status}
       statusTone={state.phase === 'error' ? 'danger' : 'muted'}
@@ -733,6 +740,8 @@ export function ResultView({
   practice,
   challenge,
   onShare,
+  outcome = null,
+  headline,
 }: {
   result: CompletionResult;
   title: string;
@@ -747,6 +756,10 @@ export function ResultView({
   challenge?: SessionChallenge | null;
   /** Makes the share text and link for "Challenge a friend". */
   onShare?: () => Promise<{ text: string; url: string }>;
+  /** Won, lost or drawn: only a win gets confetti. */
+  outcome?: GameOutcome | null;
+  /** Says how the game went ("You won!", "Computer won"). */
+  headline?: string | null;
 }) {
   const { theme, labels } = useSage();
   const feedback = useFeedback();
@@ -760,9 +773,11 @@ export function ResultView({
   const top = result.valid && rank === 1;
   const [fire, setFire] = useState(0);
   useEffect(() => {
-    if (!result.valid) return;
+    // Confetti is for winning only; a loss gets no fanfare either, unless it topped the board.
+    const won = outcome === 'win' && result.status !== 'rejected';
+    if (!won && !(result.valid && (top || !outcome))) return;
     const id = setTimeout(() => {
-      setFire(1);
+      if (won) setFire(1);
       feedback(top ? 'celebrate' : 'success');
     }, 250);
     return () => clearTimeout(id);
@@ -771,12 +786,13 @@ export function ResultView({
   return (
     <div style={stack(theme.spacing.lg)}>
       {CustomHero ? (
-        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} />
+        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} outcome={outcome} />
       ) : (
       <Surface gradient="hero" elevation="lg" style={stack(theme.spacing.sm, { position: 'relative', alignItems: 'center', textAlign: 'center', overflow: 'hidden', padding: `${theme.spacing.xl}px ${theme.spacing.lg}px`, ...heroStyle })}>
         <Confetti fire={fire} />
         <div style={{ width: 64, height: 64, borderRadius: 22, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center', fontSize: 34 }}>{top ? '🏆' : gameId ? <GameArt gameId={gameId} size={40} /> : '⭐'}</div>
         <div style={{ color: alpha(c.onPrimary, 0.85), ...typeStyle(theme, theme.typography.body) }}>{title}</div>
+        {headline && <div data-testid="sage-result-outcome" style={{ color: c.onPrimary, ...typeStyle(theme, theme.typography.title) }}>{headline}</div>}
         <div style={{ color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase', ...typeStyle(theme, theme.typography.caption) }}>{labels.yourScore}</div>
         <CountUp value={result.score} style={{ color: c.onPrimary, ...typeStyle(theme, theme.typography.display), fontSize: 60, lineHeight: 1.05 }} />
         <div style={row(8, { flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 })}>

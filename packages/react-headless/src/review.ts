@@ -5,6 +5,7 @@
  * starts exactly as before.
  */
 import type { SageLabels } from './labels';
+import { outcomeTitle } from './outcome';
 
 export type EndReason = 'completed' | 'quit' | 'timeout';
 
@@ -63,7 +64,12 @@ export function reviewStat(gameId: string, state: unknown, labels: SageLabels): 
   }
 }
 
-/** Heading for the review, by how the game ended. */
-export function reviewTitle(reason: EndReason | null, labels: SageLabels): string {
+/**
+ * Heading for the review. A finished game says how it went ("You won!", "Computer won", "It's a
+ * draw") when you pass the game and its state; one stopped early or by the clock says that.
+ */
+export function reviewTitle(reason: EndReason | null, labels: SageLabels, game?: { gameId: string; state: unknown }): string {
+  const how = game && reason !== 'timeout' && reason !== 'quit' ? outcomeTitle(game.gameId, game.state, labels) : null;
+  if (how) return how;
   return reason === 'timeout' ? labels.timeUp : reason === 'quit' ? labels.reviewQuit : labels.reviewFinished;
 }

@@ -9,6 +9,7 @@
  *
  * Slot props are the same on web and React Native (buttons get `onPress` on both).
  */
+import type { GameOutcome } from './outcome';
 import { ComponentType, ReactNode } from 'react';
 import { useSage } from './provider';
 
@@ -41,6 +42,8 @@ export interface ResultHeroSlotProps {
   durationMs: number;
   /** Counts on leaderboards. */
   valid: boolean;
+  /** Won, lost or drawn; null for games that only have a score. */
+  outcome?: GameOutcome | null;
 }
 
 export interface LeaderboardRowSlotProps {

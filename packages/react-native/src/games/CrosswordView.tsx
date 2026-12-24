@@ -18,6 +18,7 @@ import {
   useCrosswordCursor,
   useGameEvents,
   usePlayback,
+  gameOutcome,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, IconButton, Pop, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
 
@@ -140,7 +141,7 @@ export function CrosswordView({ state: real, dispatch, theme, labels, paused, en
 
   const grid = (
     <View onLayout={room.onBoardLayout} testID="crossword" accessibilityLabel={fmt(labels, text.a11yGrid, { size: n })} style={{ padding: 2, borderRadius: theme.radii.md, backgroundColor: shades.black, alignSelf: 'center' }}>
-      <Confetti fire={solved ? seq : null} />
+      <Confetti fire={solved && gameOutcome(CROSSWORD_GAME_ID, state) === 'win' ? seq : null} />
       {Array.from({ length: n }, (_, r) => (
         <View key={r} style={{ flexDirection: 'row', gap: 1, marginTop: r ? 1 : 0 }}>
           {Array.from({ length: n }, (_, col) => {

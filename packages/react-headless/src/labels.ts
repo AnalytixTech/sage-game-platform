@@ -91,6 +91,11 @@ export const defaultLabels = {
   continue: 'Continue',
   reviewFinished: 'Finished!',
   reviewQuit: 'Game over',
+  /** A puzzle solved, or not. Games against someone say who won instead (turnYouWon, turnYouLost, turnDraw). */
+  reviewWon: 'You did it!',
+  reviewLost: 'Not this time',
+  /** Lost to a table of players, when there is no one winner to name. */
+  youLost: 'You lost this one',
   // Word search definitions
   gotIt: 'Got it',
   definitionHint: 'Tap a found word to see its meaning',

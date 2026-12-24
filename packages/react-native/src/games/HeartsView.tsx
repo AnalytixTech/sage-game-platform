@@ -179,7 +179,7 @@ export function HeartsView({ state: real, dispatch, theme, labels, paused, ended
       ) : null}
       {hand}
       <FloatUp trigger={lost ? seq : null} text={lost ? `+${lost.points}` : ''} color={c.warning} style={{ bottom: '20%', left: '46%' }} />
-      <Confetti fire={moonShot ? seq : null} />
+      <Confetti fire={state.over && state.outcome === 'win' ? 'won' : null} />
     </View>
   );
 

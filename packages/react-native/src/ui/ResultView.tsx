@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { CompletionResult, SessionChallenge, SessionCredentials, UnrankedReason } from '@sagegames/types';
-import { alpha, boardNote, boardRows, BoardSource, formatDuration, periodLabel, unrankedReasonOf, useBoard, useFeedback, useSage, useSlot, useSlotStyle } from '@sagegames/react-headless';
+import { alpha, boardNote, boardRows, BoardSource, formatDuration, periodLabel, unrankedReasonOf, useBoard, useFeedback, useSage, useSlot, useSlotStyle, GameOutcome } from '@sagegames/react-headless';
 import { Avatar, Body, Button, Card, Chip, Confetti, CountUp, FadeSlide, Heading, Icon, Surface, typeStyle } from './primitives';
 import { TileArt } from './TileArt';
 import { ChallengeCard, ProgressCard, ShareButton } from './ProgressViews';
@@ -125,6 +125,8 @@ export function ResultView({
   practice,
   challenge,
   onShare,
+  outcome = null,
+  headline,
 }: {
   result: CompletionResult;
   title: string;
@@ -139,6 +141,10 @@ export function ResultView({
   challenge?: SessionChallenge | null;
   /** Makes the share text and link for "Challenge a friend". */
   onShare?: () => Promise<{ text: string; url: string }>;
+  /** Won, lost or drawn: only a win gets confetti. */
+  outcome?: GameOutcome | null;
+  /** Says how the game went ("You won!", "Computer won"). */
+  headline?: string | null;
 }) {
   const { theme, labels } = useSage();
   const feedback = useFeedback();
@@ -153,9 +159,11 @@ export function ResultView({
   // Fire the confetti once the card is on screen.
   const [fire, setFire] = useState(0);
   useEffect(() => {
-    if (!result.valid) return;
+    // Confetti is for winning only; a loss gets no fanfare either, unless it topped the board.
+    const won = outcome === 'win' && result.status !== 'rejected';
+    if (!won && !(result.valid && (top || !outcome))) return;
     const id = setTimeout(() => {
-      setFire(1);
+      if (won) setFire(1);
       feedback(top ? 'celebrate' : 'success');
     }, 250);
     return () => clearTimeout(id);
@@ -165,7 +173,7 @@ export function ResultView({
   return (
     <View style={{ gap: theme.spacing.lg }}>
       {CustomHero ? (
-        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} />
+        <CustomHero gameId={gameId} title={title} score={result.score} rank={rank} durationMs={result.durationMs} valid={result.valid} outcome={outcome} />
       ) : (
       <Surface gradient="hero" elevation="lg" style={[{ alignItems: 'center', gap: theme.spacing.sm, overflow: 'hidden', paddingVertical: theme.spacing.xl }, heroStyle]}>
         <Confetti fire={fire} />
@@ -173,6 +181,11 @@ export function ResultView({
           {top || !gameId ? <Text style={{ fontSize: 34 }}>{top ? '🏆' : '⭐'}</Text> : <TileArt gameId={gameId} size={40} />}
         </View>
         <Text style={[typeStyle(theme, theme.typography.body), { color: alpha(c.onPrimary, 0.85) }]}>{title}</Text>
+        {!!headline && (
+          <Text testID="sage-result-outcome" style={[typeStyle(theme, theme.typography.title), { color: c.onPrimary, textAlign: 'center' }]}>
+            {headline}
+          </Text>
+        )}
         <Text style={[typeStyle(theme, theme.typography.caption), { color: c.onPrimary, letterSpacing: 1.5, textTransform: 'uppercase' }]}>{labels.yourScore}</Text>
         <CountUp value={result.score} style={[typeStyle(theme, theme.typography.display), { color: c.onPrimary, fontSize: 60, lineHeight: 66, fontVariant: ['tabular-nums'] }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
