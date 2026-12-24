@@ -30,7 +30,7 @@ const playThrough = async (p, id) => {
   let at = 'opening';
   const crashed = () => p.evaluate(() => window.reported.map((r) => r.message).join('; '));
   try {
-    await p.goto(url(`view=launcher&game=${id}&auto=1&motion=off`), { waitUntil: 'load' });
+    await p.goto(url(`view=launcher&game=${id}&auto=1&motion=off`), { waitUntil: 'load', timeout: 90000 }); // the first pages wait for Vite to compile
     await p.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 20000 });
     await p.waitForFunction(() => window.autoplay[0] || window.reported.length, null, { timeout: 10000 });
     at = 'the moves';
