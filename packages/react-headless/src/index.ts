@@ -9,6 +9,7 @@ export * from './events';
 export * from './motion';
 export * from './slots';
 export * from './graphics';
+export * from './graphicsNames';
 export * from './graphicsBoards';
 export * from './review';
 export * from './outcome';

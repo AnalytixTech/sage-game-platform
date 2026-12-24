@@ -40,6 +40,8 @@ export interface SageContextValue {
   /** Level `auto` found this device too slow for rich graphics. */
   graphicsSlow: boolean;
   reportSlowGraphics: () => void;
+  /** Inside rich graphics: pieces lift and settle as they move. */
+  lively?: boolean;
 }
 
 /** Internal: read it with useSage(). */

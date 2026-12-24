@@ -8,10 +8,11 @@
  * Every colour, shade, finish and part of a rich design can be changed, for all games at once or
  * one game at a time (`games`). An app that sets nothing keeps the classic look.
  */
-import { ComponentType, createElement, ReactNode, useContext, useEffect, useMemo } from 'react';
-import { alpha, ensureContrast, isColor, mix } from './color';
+import { ComponentType, createElement, ReactElement, ReactNode, useContext, useEffect, useMemo } from 'react';
+import { alpha, contrast, ensureContrast, isColor, mix, readableOn } from './color';
 import { devWarn } from './devWarn';
 import { SageContext, useSageOptional } from './provider';
+import type { GameLookNames } from './graphicsNames';
 import { mergeTheme, SageTheme } from './theme';
 
 /** `auto` is rich, changing to classic for the rest of the visit on a device that can't keep it smooth. */
@@ -62,22 +63,6 @@ export interface GameLook<C extends string = string, S extends string = string> 
   show?: Partial<Record<S, boolean>>;
 }
 
-/** The names each game's design uses, for `graphics.games` (see docs/DESIGN_GUIDE.md). */
-export interface GameLookNames {
-  ayo: {
-    colors: 'ground' | 'ink' | 'board' | 'pit' | 'inlay' | 'seed' | 'highlight' | 'capture';
-    show: 'ground' | 'grain' | 'inlay' | 'numbers' | 'storeSeeds' | 'hand';
-  };
-  draughts: {
-    colors: 'ground' | 'ink' | 'board' | 'lightSquare' | 'darkSquare' | 'yours' | 'theirs' | 'tray' | 'crown' | 'highlight';
-    show: 'ground' | 'grain' | 'gloss' | 'rings' | 'trays' | 'lastMove';
-  };
-  whot: {
-    colors: 'ground' | 'ink' | 'line' | 'card' | 'shape' | 'back' | 'backPattern' | 'highlight';
-    show: 'ground' | 'grain' | 'line' | 'cardFrame' | 'backPattern' | 'fan';
-  };
-}
-
 export interface GraphicsConfig extends Partial<Finish> {
   /** Default `classic`. `rich` and `auto` need `art`. */
   level?: GraphicsLevel;
@@ -113,11 +98,27 @@ export interface GameDesign {
   /** Colours that take the board material when it is set. */
   boards: readonly string[];
   show: Record<string, boolean>;
-  /** Draws the game's board. Its props are the game's own (see AyoBoardProps and the others). */
+  /** Draws the whole board, for the games that have one. Its props are the game's own (see AyoBoardProps and the others). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  Board: ComponentType<any>;
+  Board?: ComponentType<any>;
+  /** Draws one part (a square, a piece, a card) of a game that lays itself out (see useSkin). */
+  Part?: ComponentType<GamePart & { look: ResolvedLook }>;
+  partNames?: readonly string[];
   /** Draws what the board stands on, filling its parent. */
   Ground: ComponentType<{ look: ResolvedLook }>;
+}
+
+/** What a part looks like just now, such as whose piece it is. Each design knows its own. */
+export type PartOptions = Record<string, string | number | boolean | undefined>;
+
+/** One part of a game to draw. */
+export interface GamePart {
+  name: string;
+  w: number;
+  h: number;
+  o: PartOptions;
+  /** Under everything else its parent holds, from the parent's top left corner. */
+  behind: boolean;
 }
 
 export interface ArtPack {
@@ -219,7 +220,8 @@ export function lookTheme(theme: SageTheme, look: ResolvedLook, animation: Graph
         : theme.motion;
   const ground = look.colors.ground;
   if (!ground || look.show.ground === false) return motion === theme.motion ? theme : { ...theme, motion };
-  const text = ensureContrast(look.colors.ink?.base ?? theme.colors.text, ground.base, 7);
+  // On a mid-tone ground not even white or black reaches 7, so ask for most of what they do reach.
+  const text = ensureContrast(look.colors.ink?.base ?? theme.colors.text, ground.base, Math.min(7, Math.max(4.5, contrast(readableOn(ground.base), ground.base) * 0.85)));
   const surface = mix(ground.base, ground.dark, 0.55);
   return mergeTheme(theme, {
     motion,
@@ -254,24 +256,80 @@ export function useGraphics(gameId: string): Graphics | null {
   const ctx = useSageOptional();
   const config = ctx?.graphics;
   const slow = ctx?.graphicsSlow ?? false;
-  return useMemo(() => {
-    if (!config) return null;
-    const { art: pack } = config;
-    const art = pack?.games[gameId];
-    const own = art ? gameLook(art, config) : undefined;
-    const level = own?.level ?? config.level ?? 'classic';
-    if (level === 'classic') return null;
-    if (!pack) {
-      devWarn('graphics:art', `Graphics are set to "${level}" without any art, so games stay classic. Install @sagegames/art and pass graphics={{ level: '${level}', art: richArt }}.`);
-      return null;
-    }
-    if (pack.problem) {
-      devWarn('graphics:problem', `Rich graphics can't be drawn here, so games stay classic: ${pack.problem}`);
-      return null;
-    }
-    if (!art || (level === 'auto' && slow)) return null;
-    return { art, look: resolveLook(art, config), animation: own?.animation ?? config.animation ?? 'full', auto: level === 'auto' };
-  }, [config, slow, gameId]);
+  return useMemo(() => (config ? settled(config, gameId, slow) : null), [config, slow, gameId]);
+}
+
+/** Settled once for each game and setting, so the many pieces on a board share one look. */
+const looks = new WeakMap<GraphicsConfig, Map<string, Graphics | null>>();
+
+function settled(config: GraphicsConfig, gameId: string, slow: boolean): Graphics | null {
+  let known = looks.get(config);
+  if (!known) looks.set(config, (known = new Map()));
+  const key = `${gameId}:${slow}`;
+  let graphics = known.get(key);
+  if (graphics === undefined) known.set(key, (graphics = settle(config, gameId, slow)));
+  return graphics;
+}
+
+function settle(config: GraphicsConfig, gameId: string, slow: boolean): Graphics | null {
+  const { art: pack } = config;
+  const art = pack?.games[gameId];
+  const own = art ? gameLook(art, config) : undefined;
+  const level = own?.level ?? config.level ?? 'classic';
+  if (level === 'classic') return null;
+  if (!pack) {
+    devWarn('graphics:art', `Graphics are set to "${level}" without any art, so games stay classic. Install @sagegames/art and pass graphics={{ level: '${level}', art: richArt }}.`);
+    return null;
+  }
+  if (pack.problem) {
+    devWarn('graphics:problem', `Rich graphics can't be drawn here, so games stay classic: ${pack.problem}`);
+    return null;
+  }
+  if (!art || (level === 'auto' && slow)) return null;
+  return { art, look: resolveLook(art, config), animation: own?.animation ?? config.animation ?? 'full', auto: level === 'auto' };
+}
+
+/** The drawn parts of a game, for a view that does its own layout. */
+export interface Skin {
+  look: ResolvedLook;
+  /** Whether a part of the design is shown. */
+  on: (part: string) => boolean;
+  /** One of the design's colours. */
+  color: (name: string, shade?: keyof Shades) => string;
+  /** A part, `w` by `h` (square when only `w` is given). */
+  draw: (name: string, w: number, h?: number, o?: PartOptions) => ReactElement;
+  /** A part lying under everything else its parent holds. */
+  behind: (name: string, w: number, h?: number, o?: PartOptions) => ReactElement;
+}
+
+/** A game's drawn parts, or null when it is drawn the classic way. */
+export function useSkin(gameId: string): Skin | null {
+  const graphics = useGraphics(gameId);
+  return graphics ? skinOf(graphics) : null;
+}
+
+const skins = new WeakMap<Graphics, Skin | null>();
+
+function skinOf(graphics: Graphics): Skin | null {
+  let skin = skins.get(graphics);
+  if (skin === undefined) skins.set(graphics, (skin = makeSkin(graphics)));
+  return skin;
+}
+
+function makeSkin({ art, look }: Graphics): Skin | null {
+  const Part = art.Part;
+  if (!Part) return null;
+  const make = (name: string, w: number, h: number, o: PartOptions, behind: boolean) => {
+    if (art.partNames && !art.partNames.includes(name)) devWarn(`graphics:part:${art.key}:${name}`, `${art.key} has no drawing called "${name}".`);
+    return createElement(Part, { look, name, w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)), o, behind });
+  };
+  return {
+    look,
+    on: (part) => look.show[part] !== false,
+    color: (name, shade = 'base') => look.colors[name]?.[shade] ?? '#808080',
+    draw: (name, w, h = w, o = {}) => make(name, w, h, o, false),
+    behind: (name, w, h = w, o = {}) => make(name, w, h, o, true),
+  };
 }
 
 /** The colour at the edge of a game's rich ground, for the screen around it. Undefined when it is drawn the classic way. */
@@ -285,7 +343,7 @@ export function LookProvider({ graphics, children }: { graphics: Graphics; child
   const ctx = useContext(SageContext);
   const { look, animation, auto } = graphics;
   const value = useMemo(
-    () => (ctx ? { ...ctx, theme: lookTheme(ctx.theme, look, animation), reduceMotion: animation === 'off' ? true : ctx.reduceMotion } : ctx),
+    () => (ctx ? { ...ctx, theme: lookTheme(ctx.theme, look, animation), reduceMotion: animation === 'off' ? true : ctx.reduceMotion, lively: animation === 'full' } : ctx),
     [ctx, look, animation]
   );
   useSmoothWatch(auto, ctx?.reportSlowGraphics);
@@ -319,4 +377,13 @@ function useSmoothWatch(active: boolean, report?: () => void) {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [active, report]);
+}
+
+/** The lines and points of a board, as its drawing takes them. */
+export function pointArt(lines: ReadonlyArray<readonly [number, number]>, points: number, x: (p: number) => number, y: (p: number) => number): { lines: string; spots: string } {
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return {
+    lines: lines.map(([a, b]) => `M${r(x(a))} ${r(y(a))}L${r(x(b))} ${r(y(b))}`).join(''),
+    spots: Array.from({ length: points }, (_, p) => `${r(x(p))} ${r(y(p))}`).join(';'),
+  };
 }
