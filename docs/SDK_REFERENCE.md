@@ -111,6 +111,8 @@ When a game ends (completed, time up or quit) the finished board stays on screen
 | Drawn | "It's a draw" (`turnDraw`) | |
 | Only a score | | "Finished!" (`reviewFinished`) |
 
+In a battle the review always says "Finished!", with `outcome` `null`: the standings say who won.
+
 ### Moves played step by step (2.5)
 
 In the board and card games (Ayo, Tsoro, Draughts, Dara, Morabaraba, Tsoro Yematatu, Fanorona and Naija Whot), your move and the computer's reply are played back one step at a time: seeds are sown pit by pit, pieces slide from square to square, each piece taken fades before it goes, and in Whot each player's card or draw lands in turn. While a move plays, the board takes no taps and the status reads "Computer is moving…" (`labels.computerMoving`). When the last move ends the game, `GameLauncher` keeps the board up until that move has played, plus a short pause, before the review or the result.

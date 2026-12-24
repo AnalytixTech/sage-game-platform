@@ -321,7 +321,6 @@ function MatchReview({
       score={snap.score}
       elapsedMs={snap.elapsedMs}
       reason={match.review.reason ?? 'completed'}
-      game={{ gameId: plugin.rules.gameId, state: snap.state }}
       stat={reviewStat(plugin.rules.gameId, snap.state, labels)}
       status={match.review.verifying ? labels.waitingForPlayers : null}
       verifying={match.review.verifying}

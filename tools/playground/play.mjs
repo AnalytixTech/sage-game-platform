@@ -114,10 +114,10 @@ if (PHONE) {
   await page.waitForTimeout(400);
   await shot('memory_3_review');
   const r = await text();
-  check(r.includes('Finished!') && r.includes('Continue'), 'memory: review shows the finished board with Continue');
+  check(r.includes('You did it!') && r.includes('Continue'), 'memory: review shows the finished board with Continue');
   check(!r.includes('Your score'), 'memory: result waits for Continue');
   await page.getByTestId('memory-card-0').click({ force: true });
-  check((await text()).includes('Finished!'), 'memory: taps on the review board change nothing');
+  check((await text()).includes('You did it!'), 'memory: taps on the review board change nothing');
   await page.getByTestId('sage-review-continue').click();
   await page.getByText('Your score', { exact: false }).waitFor({ timeout: 5000 });
   await page.waitForTimeout(1300); // the score counts up and confetti settles
