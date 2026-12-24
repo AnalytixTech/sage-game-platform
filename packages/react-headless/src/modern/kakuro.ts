@@ -33,7 +33,7 @@ export const kakuroText = {
   down: 'Down',
   combos: '{sum} in {n}',
   noCombos: 'No set of digits fits what is entered',
-  left: '{n} cells to fill',
+  left: '{n, plural, one {# cell} other {# cells}} to fill',
   wrongHere: 'That digit doesn’t belong there',
   solved: 'Solved!',
   keys: 'Arrows move, digits fill, N toggles notes, Backspace erases',

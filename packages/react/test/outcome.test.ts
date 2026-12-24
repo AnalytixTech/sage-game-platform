@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as sdk from '@sagegames/react';
-import { allGames, defaultLabels, gameOutcome, outcomeTitle } from '@sagegames/react';
+import { allGames, defaultLabels, fmt, gameOutcome, outcomeTitle } from '@sagegames/react';
 import { friendLabels } from '@sagegames/react-headless';
 
 const start = (rules: (typeof allGames)[number]['rules']) => rules.init('outcome', rules.parseConfig({}));
@@ -51,6 +51,17 @@ describe('the words games use', () => {
     const bad = gameWords.flatMap(([name, words]) =>
       Object.entries(words).filter(([, t]) => typeof t === 'string' && /computer/i.test(t) && t !== 'Computer {n}').map(([k, t]) => `${name}.${k}: ${t}`)
     );
+    expect(bad).toEqual([]);
+  });
+
+  it('count one thing as one', () => {
+    // Code Breaker's rows are always four or more gems.
+    const never = ['codeBreakerText.fill', 'codeBreakerText.last'];
+    const bad = gameWords.flatMap(([name, words]) =>
+      Object.entries(words)
+        .filter(([, t]) => typeof t === 'string' && /\b1 (?!(?:\w+ )?(?:less|across|this|is|points?\/)\b)[a-z]+(?<!s)s\b/.test(fmt(defaultLabels, t, { n: 1, moves: 1, count: 1 })))
+        .map(([k, t]) => `${name}.${k}: ${fmt(defaultLabels, t as string, { n: 1, moves: 1, count: 1 })}`)
+    ).filter((line) => !never.some((k) => line.startsWith(`${k}:`)));
     expect(bad).toEqual([]);
   });
 });

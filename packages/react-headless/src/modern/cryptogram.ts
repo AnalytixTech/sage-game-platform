@@ -23,7 +23,7 @@ export const cryptogramGuide: GameGuide = {
 /** Cryptogram's own words (a language pack may replace them through labels.gameText). */
 export const CRYPTOGRAM_TEXT = {
   start: 'Tap a code letter, then type the letter it stands for.',
-  left: '{n} code letters to work out.',
+  left: '{n, plural, one {# code letter} other {# code letters}} to work out.',
   set: '{code} is now {letter}.',
   moved: '{code} is now {letter} (moved from {from}).',
   cleared: 'Cleared {code}.',
@@ -41,7 +41,7 @@ export const CRYPTOGRAM_TEXT = {
   a11yGuess: 'set to {letter}',
   a11yLocked: 'given',
   a11yLetter: 'Set to {letter}',
-  a11yCount: 'Code letter {code} appears {n} times',
+  a11yCount: 'Code letter {code} appears {n, plural, one {# time} other {# times}}',
   keys: 'Type a letter to set the selected code letter; arrows move; Backspace clears.',
 };
 

@@ -38,7 +38,7 @@ export const propertyTradeGuide: GameGuide = {
 
 /** Words used by Property Trade only; a language pack can replace any of them (labels.gameText). */
 export const propertyTradeText = {
-  money: '{n} cowries',
+  money: '{n, plural, one {# cowrie} other {# cowries}}',
   board: 'The board: 36 spaces round a square, starting at Motor Park in the top-left corner',
   cash: 'Cash',
   worth: 'Worth {n}',

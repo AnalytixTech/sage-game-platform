@@ -52,7 +52,7 @@ describe('code breaker (headless)', () => {
     expect(codeBreakerStatus(s, emptyCodeBreakerDraft(5), defaultLabels)).toBe(codeBreakerText.fill.replace('{n}', '5'));
     expect(codeBreakerStatus(s, [0, 1, 2, 3, 4], defaultLabels)).toBe(codeBreakerText.ready);
     const won = guess(s, s.code);
-    expect(codeBreakerStatus(won, [], defaultLabels)).toBe('Code broken in 1!');
+    expect(codeBreakerStatus(won, [], defaultLabels)).toBe('Code broken in 1 guess!');
     let lost = s;
     for (let i = 0; i < 10; i++) {
       if (i === 9) expect(codeBreakerStatus(lost, [null], defaultLabels)).toBe(codeBreakerText.last.replace('{n}', '5'));

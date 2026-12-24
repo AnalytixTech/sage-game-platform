@@ -45,7 +45,7 @@ describe('word ladder headless', () => {
     expect(wordLadderStatus(s, defaultLabels)).toBe('Change one letter of CAT to start climbing.');
     expect(wordLadderStatus(fixed({ addRemove: true }), defaultLabels)).toBe('Change, add or remove one letter of CAT to start climbing.');
     const a = act(s, 'STEP', { word: 'cot' });
-    expect(wordLadderStatus(a, defaultLabels)).toBe('COT: good. 1 steps so far.');
+    expect(wordLadderStatus(a, defaultLabels)).toBe('COT: good. 1 step so far.');
     expect(wordLadderStatus(act(a, 'UNDO'), defaultLabels)).toBe('Took COT back.');
     const won = act(act(a, 'STEP', { word: 'dot' }), 'STEP', { word: 'dog' });
     expect(wordLadderStatus(won, defaultLabels)).toBe('You reached DOG in 3 steps, on par!');

@@ -47,7 +47,7 @@ describe('guess five headless', () => {
     expect(guessFiveStatus(five, text, defaultLabels)).toBe(text.last);
     expect(guessFiveStatus(guess(five, 'fudge'), text, defaultLabels)).toBe('Out of guesses. The word was CRANE.');
     expect(guessFiveStatus(guess(s, 'crane'), text, defaultLabels)).toBe(text.wonFirst);
-    expect(guessFiveStatus(guess(guess(s, 'stone'), 'crane'), text, defaultLabels)).toBe('Found it in 2!');
+    expect(guessFiveStatus(guess(guess(s, 'stone'), 'crane'), text, defaultLabels)).toBe('Found it in 2 guesses!');
     expect(guessFiveText({ ...defaultLabels, gameText: { [ID]: { enter: 'OK' } } }).enter).toBe('OK');
   });
 

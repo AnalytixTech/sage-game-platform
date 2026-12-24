@@ -24,7 +24,7 @@ export const slidingPuzzleGuide: GameGuide = {
 export const slidingPuzzleText = {
   goalNumbers: 'Slide the tiles into order, 1 to {n}.',
   goalPicture: 'Slide the tiles to rebuild the picture.',
-  solved: 'Solved in {moves} moves!',
+  solved: 'Solved in {moves, plural, one {# move} other {# moves}}!',
   par: 'Par',
   preview: 'The finished picture: {name}',
   board: 'Sliding puzzle, {size} by {size}',

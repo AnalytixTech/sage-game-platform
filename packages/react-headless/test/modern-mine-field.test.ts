@@ -33,7 +33,7 @@ describe('mine field headless', () => {
     expect(mineFieldCellName(opened, 0, defaultLabels)).toBe('Row 1, column 1: open, no mines next to it');
     expect(mineFieldCellName(act(opened, 'FLAG', closed), closed, defaultLabels)).toMatch(/flagged$/);
     const number = opened.open.findIndex((o, i) => o && opened.counts[i] > 0);
-    expect(mineFieldCellName(opened, number, defaultLabels)).toMatch(/mines next to it$/);
+    expect(mineFieldCellName(opened, number, defaultLabels)).toMatch(/mines? next to it$/);
     expect(mineFieldStatus({ ...opened, over: true, outcome: 'lost' }, defaultLabels)).toBe(mineFieldText.lost);
     expect(mineFieldRipple(opened).get(0)).toBe(0);
   });
