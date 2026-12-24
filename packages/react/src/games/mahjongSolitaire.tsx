@@ -108,7 +108,8 @@ export function MahjongSolitaireView({ state: real, dispatch, theme, labels, pau
       role="group"
       aria-label={words.board}
       data-testid="mahjong-solitaire"
-      style={{ position: 'relative', width: layout.width, height: layout.height, flex: 'none', margin: '0 auto' }}
+      // The tiles' stacking order runs into the thousands: keep it inside the board.
+      style={{ position: 'relative', isolation: 'isolate', width: layout.width, height: layout.height, flex: 'none', margin: '0 auto' }}
     >
       {state.slots.map((slot, i) => {
         const face = state.faces[i];
