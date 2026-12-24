@@ -58,7 +58,7 @@ export function WhotShapeIcon({ shape, size, color }: { shape: WhotShape; size: 
       break;
     default:
       body = (
-        <text x="50" y="66" textAnchor="middle" fontSize="44" fontWeight="800" fill={color} fontFamily="Georgia, serif">
+        <text x="50" y="62" textAnchor="middle" fontSize="34" fontWeight="800" fill={color} fontFamily="Georgia, serif">
           Whot
         </text>
       );
