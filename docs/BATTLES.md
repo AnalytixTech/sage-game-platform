@@ -136,6 +136,7 @@ const seat = await sage.post(`/v2/matches/${match.matchId}/tokens`, { externalUs
 ```
 
 - The first player listed moves first. Each player sees their own side at the bottom, and the board only takes taps on their move.
+- With `onClose`, a **Close** button stays at the top during the game, for players and watchers (2.7.1). Closing isn't resigning: the game goes on, and mounting `TurnGame` again with the same seat brings the player back to it. If your screen has its own close button, pass `closeButton={false}`; Close still shows once the game is over.
 - `TurnGame` has resign, rematch and emoji reactions. A rematch swaps who moves first, and both players get the same rematch.
 - Watchers: `POST /v2/matches/:id/watch` gives a watch token for `<TurnGame watchToken={…} />`. Watchers see both players' moves, never their hidden cards.
 - Moves go over the `/v2/ws` socket when it's open and over HTTP otherwise (`POST /v2/sessions/:sessionId/turn/moves` with the seat token). Build your own screen with `useTurnGame`.

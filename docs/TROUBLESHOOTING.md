@@ -11,6 +11,12 @@
 | "Please update the app to play it" | The server runs newer game rules than your app's SDK. Update `@sagegames/react-native` / `@sagegames/react`. |
 | The first game after a quiet period is slow | The API host was asleep (e.g. a free hosting plan). Use an always-on plan in production. |
 
+## Games on phones
+
+| Symptom | Cause and fix |
+| --- | --- |
+| "Something went wrong and this game stopped." on iPhone or Android, though the same game works in a browser. `onCrash` reports `undefined is not a constructor` or names `Intl.PluralRules` | SDK 2.4.0 to 2.7.0 need a feature that React Native's engine doesn't have. Update to 2.7.1 or later. If you can't update yet, add an [`Intl.PluralRules` polyfill](SDK_REFERENCE.md#labels) before the SDK loads. |
+
 ## Scores
 
 | Symptom | Cause |

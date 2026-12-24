@@ -30,7 +30,7 @@
 | Component | Props |
 | --- | --- |
 | `GameLauncher` | `getSession` or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `showCountdown`, `gameOptions` (level picker on by default; `true` adds every choice, `false` hides them), `practiceMode`, `share` (`{ url?(challenge), text? }`: "Challenge a friend" on the result screen; it shows by itself once the app's challenge link address is set in the portal, and `url` builds your own link instead of the short link `challenge.shareUrl`), `howToPlay` (default `true`), `hideChrome`, `reviewBeforeResult`, `renderHeader`, `renderIntro`, `renderReview`, `renderResult`, `renderSubmitting`, `renderError`, `style` (and `className` on the web) |
-| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onCrash`, `onClose`, `style`. See [Play a friend](BATTLES.md#play-a-friend) |
+| `TurnGame` | Play a friend: `seat` or `getSeat`, or `watchToken` to watch; `onFinished`, `onRematch(seat)`, `onCrash`, `onClose`, `closeButton` (`false` hides the Close button shown during the game), `style`. See [Play a friend](BATTLES.md#play-a-friend) |
 | `TournamentBracket` | A tournament for players to follow: the knockout bracket or the league table, standings and the player's game. `seat`, `load` or `tournament`, `you`, `refreshMs`, `onPlay(game)`, `onOpenGame(game)`, `onClose`, `style`. See [Bracket screen](BATTLES.md#bracket-screen) |
 | `HowToPlay` | A two-player game's guide beside a practice board: `plugin`, `config`, `onDone` |
 | `AnimationToggle` | The player's animations switch, as on the intro card and pause screen |
@@ -216,6 +216,15 @@ Keys are ignored while the player types in a field or a dialog is open. A tap on
 Every user-facing string is in `defaultLabels`. Override any of them with the provider's `labels` prop.
 
 Labels with a count can hold plural forms, picked by `labels.locale`: `'{n, plural, one {# piece} other {# pieces}}'`. `labels.guides` rewords the How to play guides per game.
+
+**Plural forms on phones (2.7.1).** Browsers pick the form with `Intl.PluralRules`. Hermes, the engine React Native uses on iPhone and Android, doesn't have it, so there the SDK uses rules of its own:
+
+| `labels.locale` | On phones |
+| --- | --- |
+| English and the 18 language packs below | The right form, the same as in a browser |
+| Any other language | Always the `other` form, so write `other` to read well for every count. Exact forms such as `=0 {…}` and `=1 {…}` still work |
+
+For the full rules in another language, add an `Intl.PluralRules` polyfill to your app, for example [`@formatjs/intl-pluralrules`](https://formatjs.github.io/docs/polyfills/intl-pluralrules) with that language's data. The SDK uses it as soon as it's there.
 
 ### Languages
 

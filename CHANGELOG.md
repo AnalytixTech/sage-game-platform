@@ -2,6 +2,20 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## 2.7.1
+
+**Games crashed on phones. If your React Native app is on any version from 2.4.0 to 2.7.0, including 2.6, update.** Players saw "Something went wrong and this game stopped." on both iPhone and Android. The web SDK was not affected.
+
+- **What crashed:** the SDK worded counts ("1 seed", "3 days in a row") with `Intl.PluralRules`, which React Native's engine, Hermes, doesn't have.
+  - Ayo, Tsoro, Naija Whot, Dominoes, Crazy Eights, Hearts, Spades, Rummy and Number Tiles stopped on opening or within the first moves.
+  - Every other game stopped on its results screen, taking the leaderboard with it, when the result showed the player's streak.
+- **The fix:** the SDK now has its own plural rules for English and its 18 language packs, and uses them when the engine has none. On phones, other languages use the `other` form unless your app adds an `Intl.PluralRules` polyfill. Browsers work as before. See [Labels](docs/SDK_REFERENCE.md#labels).
+- **Leaving a Play a friend game:** when you pass `onClose`, `TurnGame` now shows Close throughout the game, for players and watchers. Before, it only showed once the game was over. Closing doesn't resign, and the player can come back. If your screen has its own close button, pass `closeButton={false}`.
+- **The resign question** now offers "Keep playing" instead of a second "Close" (new label `keepPlaying`; `turnSaved` is the new line beside Close).
+- **Waiting for the other player:** the line under the board no longer says "Your turn" while you wait. All 27 two-player games now say whose move it is, for watchers too.
+
+No server changes: nothing to migrate, and saved games and webhooks are untouched.
+
 ## 2.7.0
 
 For chat apps and apps with their own profiles. Additive: apps on older SDKs, saved games and webhook receivers keep working as they are.
