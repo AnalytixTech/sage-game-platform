@@ -64,6 +64,7 @@ export function PlayScreen({ gameId, onDone }: { gameId: string; onDone: () => v
 | `labels` | Reword or translate any string (`defaultLabels` lists them). |
 | `feedback` | Haptics and sounds, e.g. `expoHapticsFeedback(Haptics)`. |
 | `reduceMotion` | Force motion off or on. By default it follows the OS setting. |
+| `graphics` | `{ level: 'rich', art: richArt }` for [rich graphics](https://github.com/AnalytixTech/sage-game-platform/blob/main/docs/DESIGN_GUIDE.md#11-rich-graphics), with `richArt` from `@sagegames/art`. Default: the classic look. |
 | `components`, `slotStyles` | Replace parts (`Button`, `IntroCard`, `ResultHero`, `LeaderboardRow`, `Countdown`, `WordDefinition`) or add styles to them. |
 | `pendingStore` | AsyncStorage: unsent results survive the app closing. |
 | `onWordDefinition` | `({ gameId, word }) => void` when a player opens a Word Search definition. |

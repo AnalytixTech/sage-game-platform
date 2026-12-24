@@ -118,7 +118,7 @@ The same API is exported by `@sagegames/react-native` and `@sagegames/react`.
 
 | Export | What it does |
 | --- | --- |
-| `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `lazyGames`, `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `playerKey`, `reduceMotion`, `fetch`, `onWordDefinition`. |
+| `SageGameProvider` | Required at the root. Props: `games` (usually `allGames`), `lazyGames`, `baseUrl`, `theme`, `themeOverrides`, `labels`, `pendingStore`, `playerKey`, `reduceMotion`, `graphics` ([rich graphics](DESIGN_GUIDE.md#11-rich-graphics)), `fetch`, `onWordDefinition`. |
 | `GameLauncher` | The whole flow: intro → game → review of the finished board → verified result + leaderboard, with pause, quit, retries and "Play again". Props: `getSession` (preferred) or `session`, `onComplete`, `onError`, `onEvent`, `onCrash`, `onClose`, `autoStart`, `showLeaderboard`, `reviewBeforeResult`, `gameOptions`, `practiceMode`, `share`, `howToPlay`, `renderHeader`, `renderReview`, `hideChrome`. |
 | `TurnGame` / `useTurnGame` | Play a friend: two people on one board. See [Play a friend](BATTLES.md#play-a-friend). |
 | `HowToPlay` | A two-player game's guide beside a practice board (also on the launcher's intro card). |

@@ -11,6 +11,7 @@ SageGames lets host apps (for example Japabudz) embed casual games with scores t
 | `@sagegames/game-*` (57 games) | Each game's rules as a pure reducer, plus its content (question bank, dictionary, dice, Sudoku variants) | client **and** server |
 | `@sagegames/core` | HTTP client, `GameRuntime` (plays a game and records moves), `SessionController` (session → play → submit → result) | client |
 | `@sagegames/react-headless` | Provider, theme, labels, `useLauncher`, and interaction hooks for each game | React (web and native) |
+| `@sagegames/art` | Rich graphics: the drawings and boards both SDKs show when an app turns them on. Optional | React (web and native) |
 | `@sagegames/react-native` | React Native views, launcher, results, leaderboard | iOS / Android / Expo |
 | `@sagegames/react` | DOM views, launcher, results, leaderboard | web |
 | `services/api` | Express API: sessions, replay, leaderboards, battles, portal accounts and API, webhooks, migrations | any host (Docker, Railway…) |
