@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/game-five-dice",
-  "version": "2.7.2",
+  "version": "2.8.0",
   "description": "Five Dice Game Module for SageGame Platform",
   "repository": {
     "type": "git",
@@ -24,8 +24,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sagegames/engine": "2.7.2",
-    "@sagegames/types": "2.7.2"
+    "@sagegames/engine": "2.8.0",
+    "@sagegames/types": "2.8.0"
   },
   "files": [
     "dist"
