@@ -2,6 +2,21 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
+## 2.7.2
+
+Clearer words at the end of a game, and confetti only for a win. Nothing to migrate.
+
+- **The end of a game says who won.** It used to say "Finished!" whether the player won, lost or drew. Games against someone now say "You won!", "Computer won" or "It's a draw". Puzzles say "You did it!" or "Not this time". Quiz and Word Rush only have a score, so they still say "Finished!". New labels: `reviewWon`, `reviewLost` and `youLost`.
+- **Confetti only falls when the player wins.** It used to fall on every result that counted, losses included. Shooting the moon in Hearts and going rummy in Rummy no longer set it off either.
+- **Your own end screens** get `outcome` (`win`, `loss`, `draw` or `null`) in `renderReview` and the `ResultHero` slot. `gameOutcome` and `outcomeTitle` are new exports. See [Review before the result](docs/SDK_REFERENCE.md#review-before-the-result-23).
+- **Play a friend uses the friend's name everywhere.** Dominoes, Nine Men's Morris, Word Grid, Ayo and Backgammon still said "Computer" or "Opponent" in places, and so did the screen reader text in Dots and Boxes, Drop Four and Hex.
+- **Watching a game:** the board names both players and says who won. Chess, Xiangqi, Chinese Checkers, Hangman and Dominoes used to tell watchers "you" had won or lost.
+- **Counts of one read properly:** "1 square to fill", not "1 squares to fill", in 21 games.
+- **Number Tiles and Property Trade** no longer say "You has the lightest rack" or "Computer paid You 20".
+- **Web: Naija Whot.** The Whot card no longer cuts off the ends of its own name.
+
+If you replace a game's own words with `labels.gameText`, your versions still work. Where a line names the other player, `{cpu}` is now filled in with their name.
+
 ## 2.7.1
 
 **Games crashed on phones. If your React Native app is on any version from 2.4.0 to 2.7.0, including 2.6, update.** Players saw "Something went wrong and this game stopped." on both iPhone and Android. The web SDK was not affected.

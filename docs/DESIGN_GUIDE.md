@@ -160,7 +160,7 @@ function BrandButton({ label, onPress, variant, disabled, loading }: ButtonSlotP
 | --- | --- |
 | `Button` | `label`, `onPress`, `variant` (`primary`/`secondary`/`ghost`/`danger`), `disabled`, `loading`, `compact`, `icon`, `accessibilityLabel` |
 | `IntroCard` | `gameId`, `title`, `instructions`, `timed`, `onPlay` |
-| `ResultHero` | `gameId`, `title`, `score`, `rank`, `durationMs`, `valid` |
+| `ResultHero` | `gameId`, `title`, `score`, `rank`, `durationMs`, `valid`, `outcome` (`win`/`loss`/`draw`, or `null` for games that only have a score) |
 | `LeaderboardRow` | `rank`, `name`, `score`, `isYou`, `index` |
 | `Countdown` | `value` (seconds, or `null` for "Go!"), `kind` (`getReady` / `battle`) |
 | `WordDefinition` | `word`, `definition`, `note?`, `color` (the word's found colour), `onDismiss`. Rendered only while a definition is open; your component presents itself (a modal, a bottom sheet…). |
