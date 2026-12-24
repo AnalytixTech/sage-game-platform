@@ -25,7 +25,7 @@ const say = (key, kind, name) => {
 const designs = Object.values(richArt.games).filter((g) => g.Part).sort((a, b) => (GAMES[a.key]?.title ?? a.key).localeCompare(GAMES[b.key]?.title ?? b.key));
 let out = `# Rich graphics: colours and parts
 
-The names each game takes in \`graphics.games\`. The [design guide](DESIGN_GUIDE.md#11-rich-graphics) explains the setting, and lists Ayo, Draughts and Naija Whot.
+The names each game takes in \`graphics.games\`. The [design guide](DESIGN_GUIDE.md#11-rich-graphics) explains the setting, and has the names for Ayo, Draughts and Naija Whot.
 
 \`\`\`tsx
 graphics={{ level: 'rich', art: richArt, games: { chess: { colors: { darkSquare: '#2f5d50' }, show: { frame: false } } } }}

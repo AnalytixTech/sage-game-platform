@@ -1,6 +1,6 @@
 # Rich graphics: colours and parts
 
-The names each game takes in `graphics.games`. The [design guide](DESIGN_GUIDE.md#11-rich-graphics) explains the setting, and lists Ayo, Draughts and Naija Whot.
+The names each game takes in `graphics.games`. The [design guide](DESIGN_GUIDE.md#11-rich-graphics) explains the setting, and has the names for Ayo, Draughts and Naija Whot.
 
 ```tsx
 graphics={{ level: 'rich', art: richArt, games: { chess: { colors: { darkSquare: '#2f5d50' }, show: { frame: false } } } }}
@@ -532,6 +532,32 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `sides` | The coloured sides to join. |
 | `glaze` | The lit edge on each tile. |
 
+## Kakuro
+
+**`kakuro`**: slate and gold leaf.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#1b2325` |
+| `ink` | Text on the ground. | `#fbe9bd` |
+| `gold` | The frame, the veins in the ground and the lines across the clues. | `#e2ae3c` |
+| `slate` | The clue squares. | `#30383d` |
+| `clue` | The sums. | `#ffd978` |
+| `tile` | The squares to fill. | `#ece2c9` |
+| `printed` | The numbers. | `#26231c` |
+| `mistake` | Wrong numbers. | `#b92a18` |
+| `chosen` | The square you are on and its runs. *accent* | `#2f8f83` |
+| `pad` | The number buttons. | `#e8ddc2` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#e8b64c` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The gold veins in the ground. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `frame` | The gold frame. |
+
 ## Letter Hive
 
 **`letterHive`**: honeycomb in the sun.
@@ -617,6 +643,90 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `pattern` | The bamboo. |
 | `gloss` | Highlights where the light catches. |
 
+## Math Cage
+
+**`mathCage`**: an engineer's blueprint.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#144a90` |
+| `ink` | Text on the ground. | `#ffffff` |
+| `grid` | The lines on the ground. | `#bfe0ff` |
+| `line` | The lines of the board. | `#eaf5ff` |
+| `cage1` | The first colour of cage. | `#ffb3a7` |
+| `cage2` | The second colour of cage. | `#a8e6c4` |
+| `cage3` | The third colour of cage. | `#ffe08a` |
+| `cage4` | The fourth colour of cage. | `#d3c4ff` |
+| `print` | The numbers. | `#ffffff` |
+| `chosen` | The square you are on. *accent* | `#ffe08a` |
+| `pad` | The number buttons. | `#ffe9a8` |
+| `padPrint` | The print on the number buttons. | `#0b2f61` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffd257` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The squared paper. |
+| `gloss` | Highlights where the light catches. |
+| `measure` | The measuring lines round the board. |
+| `tint` | The colour inside the cages. |
+
+## Memory Match
+
+**`memoryMatch`**: bright wax-print cards.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#ffd79a` |
+| `ink` | Text on the ground. | `#4a2403` |
+| `dots` | The suns on the ground. | `#f28c1c` |
+| `card` | The cards. | `#fff4df` |
+| `cloth` | The cloth on the backs. *accent* | `#0f5c6e` |
+| `print1` | The first colour printed on the backs. | `#f4a51c` |
+| `print2` | The second colour printed on the backs. | `#e8432e` |
+| `found` | Pairs you found. | `#2c9a52` |
+| `missed` | Cards that did not match. | `#d13a26` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#0f5c6e` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The suns on the ground. |
+| `gloss` | Highlights where the light catches. |
+| `backPattern` | The pattern on the backs. |
+
+## Mine Field
+
+**`mineField`**: a real field under a wide sky.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#a9dcf0` |
+| `ink` | Text on the ground. | `#13300a` |
+| `hill` | The hills. | `#83bd40` |
+| `turf` | Squares still under grass. | `#74b32e` |
+| `turf2` | Every other square of grass. | `#67a428` |
+| `blade` | The blades of grass. | `#d3f28a` |
+| `soil` | The soil under the grass. | `#6f4526` |
+| `one` | The number 1. | `#d4f0ff` |
+| `two` | The number 2. | `#d8f7a0` |
+| `three` | The number 3. | `#ffd2a8` |
+| `four` | The number 4. | `#ffc9de` |
+| `more` | The numbers from 5 up. | `#fff1b8` |
+| `flag` | The flags. *accent* | `#d92b20` |
+| `pole` | The flag poles. | `#4a2d12` |
+| `mine` | The mines. | `#2b3038` |
+| `blast` | The mine you set off. | `#ff8a2b` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffd35a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The hills and clouds. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `blades` | The blades of grass. |
+
 ## Morabaraba
 
 **`morabaraba`**: a cowhide on grass, and two herds.
@@ -663,6 +773,63 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `gloss` | Highlights where the light catches. |
 | `border` | The inlaid border. |
 | `rings` | The rings turned into each piece. |
+
+## Nonogram
+
+**`nonogram`**: cross-stitch in a hoop.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#8f404c` |
+| `ink` | Text on the ground. | `#fff3ec` |
+| `hoop` | The wooden hoop. *board* | `#b98146` |
+| `linen` | The cloth. | `#f3ebd9` |
+| `line` | The lines on the cloth. | `#9a8053` |
+| `clue` | The clues. | `#5f2836` |
+| `thread` | The stitches. *accent* | `#c22f4a` |
+| `mistake` | Wrong stitches. | `#38383f` |
+| `highlight` | What you can play, what is chosen, and buttons. | `#ffe3b0` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The stitches on the ground. |
+| `grain` | The weave of the cloth and the grain of the wood. |
+| `gloss` | Highlights where the light catches. |
+| `hoop` | The wooden hoop. |
+
+## Number Merge
+
+**`numberMerge`**: jelly cubes on a sweet tray.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#ffdcee` |
+| `ink` | Text on the ground. | `#5b1240` |
+| `bubble` | The bubbles on the ground. | `#ffffff` |
+| `number` | The numbers. | `#ffffff` |
+| `tray` | The tray. | `#ffeaf5` |
+| `slot` | The empty places. | `#f5bfdb` |
+| `jelly1` | The 2 jelly. | `#ffcf7a` |
+| `jelly2` | The 4 jelly. | `#ff9d4f` |
+| `jelly3` | The 8 jelly. | `#ff7070` |
+| `jelly4` | The 16 jelly. | `#f165b6` |
+| `jelly5` | The 32 jelly. | `#8f50ee` |
+| `jelly6` | The 64 jelly. | `#3169e6` |
+| `jelly7` | The 128 jelly. | `#1fc0cc` |
+| `jelly8` | The 256 jelly. | `#30c763` |
+| `jelly9` | The 512 jelly. | `#b7d92a` |
+| `jelly10` | The 1024 jelly. | `#f5b400` |
+| `jelly11` | The 2048 jelly and every one after it. | `#3c1a66` |
+| `pad` | The arrow buttons. | `#ffe3f1` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#c4287f` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The bubbles. |
+| `gloss` | Highlights where the light catches. |
+| `smile` | The light at the foot of each jelly. |
 
 ## Number Tiles
 
@@ -749,6 +916,33 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `lamps` | The string lights. |
 | `awnings` | The awnings over the spaces. |
 
+## Quiz Master
+
+**`quizMaster`**: centre stage.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#3a0a78` |
+| `ink` | Text on the ground. | `#ffffff` |
+| `beam` | The beams of light. | `#ffffff` |
+| `curtain` | The curtain. | `#a31640` |
+| `frame` | The frame round the board. | `#f0b429` |
+| `screen` | Behind the question. | `#24064f` |
+| `bulb` | The light bulbs. | `#ffd24a` |
+| `answer` | The answers. *accent* | `#4323b8` |
+| `print` | The words. | `#ffffff` |
+| `badge` | The letter of each answer. | `#ffd24a` |
+| `badgePrint` | The print on those letters. | `#2b1300` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#ffd24a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The lights and the curtain. |
+| `gloss` | Highlights where the light catches. |
+| `bulbs` | The light bulbs. |
+| `curtain` | The curtain. |
+
 ## Reversi
 
 **`reversi`**: emerald leather and two-faced discs.
@@ -794,6 +988,30 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `pattern` | The mat. |
 | `gloss` | Highlights where the light catches. |
 | `backPattern` | The pattern on the backs. |
+
+## Sliding Puzzle
+
+**`slidingPuzzle`**: a picture in a brass frame.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#33425a` |
+| `ink` | Text on the ground. | `#fff2d2` |
+| `paper` | The pattern on the wall. | `#8fa3bd` |
+| `frame` | The frame round the board. | `#c99437` |
+| `tray` | Inside the frame. | `#1a1310` |
+| `tile` | The blocks of a number puzzle. *board* | `#93562a` |
+| `print` | Their numbers. | `#fff4dc` |
+| `home` | The line round a block that is in its place. | `#ffe08a` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#f0c15a` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The pattern on the wall. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `screws` | The screws in the frame. |
 
 ## Snakes and Ladders
 
@@ -910,6 +1128,60 @@ This page is written by `tools/docs/graphics-reference.mjs`.
 | `gloss` | Highlights where the light catches. |
 | `backPattern` | The pattern on the backs. |
 | `moon` | The moon. |
+
+## Sudoku
+
+**`sudoku`**: blue and white porcelain.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#cfdbea` |
+| `ink` | Text on the ground. | `#0f2c5c` |
+| `flower` | The flowers on the ground. | `#2f5fae` |
+| `frame` | The frame round the board. *accent* | `#1d4c97` |
+| `line` | The lines. | `#a9c8f2` |
+| `tile` | The squares. | `#eef3f9` |
+| `printed` | The numbers you start with. | `#102f66` |
+| `written` | The numbers and notes you write. | `#2b63bd` |
+| `mistake` | Wrong numbers. | `#c22f1c` |
+| `pad` | The number buttons. | `#e4ecf6` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#1d4c97` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The flowers on the ground. |
+| `gloss` | Highlights where the light catches. |
+| `line` | The fine line round the frame. |
+
+## Tangram
+
+**`tangram`**: folded paper.
+
+| `colors` | | Designed |
+| --- | --- | --- |
+| `ground` | What the game stands on. The header, stats and messages take their colours from it. | `#eadfca` |
+| `ink` | Text on the ground. | `#33270f` |
+| `fold` | The folds in the paper. | `#a8946a` |
+| `mat` | The sheet the shape is on. | `#f6eedd` |
+| `outline` | The shape to fill. | `#54431f` |
+| `tray` | The tray of pieces. | `#e2d3b2` |
+| `piece1` | The first large triangle. | `#e04e2f` |
+| `piece2` | The second large triangle. | `#1f8a83` |
+| `piece3` | The medium triangle. | `#eea21c` |
+| `piece4` | The first small triangle. | `#2f62b3` |
+| `piece5` | The second small triangle. | `#cf4f80` |
+| `piece6` | The square. | `#5d9c40` |
+| `piece7` | The slanted piece. | `#6a48b4` |
+| `highlight` | What you can play, what is chosen, and buttons. *accent* | `#17716b` |
+
+| `show` | |
+| --- | --- |
+| `ground` | The ground. Without it the game stands on your own background, with your theme's text. |
+| `pattern` | The folds in the paper on the ground. |
+| `grain` | The texture of the materials. |
+| `gloss` | Highlights where the light catches. |
+| `folds` | The folds in the sheet and the pieces. |
 
 ## Tic-Tac-Toe
 

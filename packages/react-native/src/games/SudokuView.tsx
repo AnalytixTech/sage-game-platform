@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import type { SudokuState } from '@sagegames/game-sudoku';
-import { alpha, fmt, GameEvent, GameViewProps, SageLabels, SageTheme, sudokuEvents, useGameEvents, useSudoku } from '@sagegames/react-headless';
+import { alpha, fmt, GameEvent, GameViewProps, SageLabels, SageTheme, sudokuEvents, useGameEvents, useSudoku, Skin, sudokuBox, sudokuWash, useSkin } from '@sagegames/react-headless';
 import { Button, font, Pop, shadowStyle, Shake, SIDE_PANEL, squareFit, Stat, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 /** A light wash over a cell that fades out (completed row/column/box), staggered into a sweep. */
 function Flash({ trigger, delay, color }: { trigger: number | null; delay: number; color: string }) {
@@ -28,8 +29,11 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   const boardWidth = squareFit(room);
   const c = theme.colors;
   const n = sudoku.size;
-  const cellSize = Math.floor((boardWidth - 4) / n);
+  const skin = useSkin('game_sudoku_001');
+  const frame = skin ? 10 : 2;
+  const cellSize = Math.floor((boardWidth - frame * 2) / n);
   const regionLine = alpha(c.text, 0.4);
+  const box = sudokuBox(sudoku);
 
   // Which cells animate this time: popped, shaken, or swept (with their position in the sweep).
   const popped = new Set<number>();
@@ -54,11 +58,12 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
   );
 
   const board = (
-    <View onLayout={room.onBoardLayout} style={[{ padding: 2, borderRadius: theme.radii.md, backgroundColor: regionLine, overflow: 'hidden' }, shadowStyle(theme, 'md')]}>
-      <View style={{ width: cellSize * n, flexDirection: 'row', flexWrap: 'wrap', backgroundColor: c.border, borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}>
+    <View onLayout={room.onBoardLayout} style={[{ padding: frame, borderRadius: theme.radii.md, backgroundColor: regionLine, overflow: skin ? 'visible' : 'hidden' }, skin ? bare : shadowStyle(theme, 'md')]}>
+      {skin?.behind('board', cellSize * n + frame * 2, cellSize * n + frame * 2, { n, bw: box.w, bh: box.h, pad: frame })}
+      <View style={{ width: cellSize * n, flexDirection: 'row', flexWrap: 'wrap', backgroundColor: skin ? 'transparent' : c.border, borderRadius: Math.max(2, theme.radii.md - 2), overflow: 'hidden' }}>
         {Array.from({ length: n * n }, (_, i) => {
           const info = sudoku.cell(i);
-          const bg = info.selected ? c.cellSelected : info.wrong ? c.cellConflict : info.sameValue ? alpha(c.primary, 0.22) : info.peer ? c.cellPeer : c.surface;
+          const bg = skin ? sudokuWash(skin, theme, info) : info.selected ? c.cellSelected : info.wrong ? c.cellConflict : info.sameValue ? alpha(c.primary, 0.22) : info.peer ? c.cellPeer : c.surface;
           const b = info.borders;
           return (
             <SudokuCell
@@ -73,6 +78,7 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
               wrong={info.wrong}
               selected={info.selected}
               background={bg}
+              skin={skin}
               borders={`${b.top ? 'T' : ''}${b.right ? 'R' : ''}${b.bottom ? 'B' : ''}${b.left ? 'L' : ''}`}
               notesKey={info.notes.join('')}
               paused={!!paused}
@@ -114,11 +120,12 @@ export function SudokuView({ state, dispatch, theme, labels, paused, ended }: Ga
                 opacity: done ? 0.35 : 1,
                 transform: [{ scale: pressed ? 0.94 : 1 }],
               },
-              pressed ? null : shadowStyle(theme, 'sm'),
+              skin ? bare : pressed ? null : shadowStyle(theme, 'sm'),
             ]}
           >
-            <Text style={[{ fontSize: 22, color: sudoku.notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
-            <Text style={[{ fontSize: 10, color: c.textMuted, marginTop: -2 }, font(theme, 'medium')]}>{done ? '✓' : left}</Text>
+            {skin?.behind('pad', padButton, padHeight)}
+            <Text style={[{ fontSize: 22, color: skin ? alpha(skin.color('printed'), sudoku.notesMode ? 0.6 : 1) : sudoku.notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
+            <Text style={[{ fontSize: 10, color: skin ? alpha(skin.color('printed'), 0.7) : c.textMuted, marginTop: -2 }, font(theme, 'medium')]}>{done ? '✓' : left}</Text>
           </Pressable>
         );
       })}
@@ -179,6 +186,7 @@ const SudokuCell = React.memo(function SudokuCell({
   wrong,
   selected,
   background,
+  skin,
   borders,
   notesKey,
   paused,
@@ -198,6 +206,7 @@ const SudokuCell = React.memo(function SudokuCell({
   wrong: boolean;
   selected: boolean;
   background: string;
+  skin: Skin | null;
   borders: string;
   notesKey: string;
   paused: boolean;
@@ -210,8 +219,8 @@ const SudokuCell = React.memo(function SudokuCell({
   const c = theme.colors;
   const regionLine = alpha(c.text, 0.4);
   const noteColumns = Math.ceil(Math.sqrt(n));
-  const thick = 2;
-  const thin = 0.5;
+  const thick = skin ? 0 : 2;
+  const thin = skin ? 0 : 0.5;
   const edge = (side: string) => borders.includes(side);
   return (
     <Shake trigger={shake}>
@@ -234,18 +243,19 @@ const SudokuCell = React.memo(function SudokuCell({
           borderBottomColor: edge('B') ? regionLine : c.border,
           alignItems: 'center',
           justifyContent: 'center',
+          borderRadius: skin ? 5 : 0,
         }}
       >
         <Flash trigger={sweep} delay={sweepDelay} color={alpha(c.success, 0.55)} />
         {selected && <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 2, borderColor: c.primary, borderRadius: 4 }} />}
         {paused ? null : value !== 0 ? (
           <Pop trigger={pop} peak={1.3}>
-            <Text style={[{ fontSize: cellSize * 0.52, color: wrong ? c.danger : given ? c.text : c.primary, fontVariant: ['tabular-nums'] }, font(theme, given ? 'bold' : 'medium')]}>{value}</Text>
+            <Text style={[{ fontSize: cellSize * 0.52, color: skin ? skin.color(wrong ? 'mistake' : given ? 'printed' : 'written') : wrong ? c.danger : given ? c.text : c.primary, fontVariant: ['tabular-nums'] }, font(theme, given ? 'bold' : 'medium')]}>{value}</Text>
           </Pop>
         ) : notesKey.length > 0 ? (
           <View style={{ width: cellSize - 6, flexDirection: 'row', flexWrap: 'wrap' }}>
             {Array.from({ length: n }, (_, d) => (
-              <Text key={d} style={{ width: (cellSize - 6) / noteColumns, textAlign: 'center', fontSize: Math.max(8, cellSize / (noteColumns * 1.6)), color: c.textMuted }}>
+              <Text key={d} style={{ width: (cellSize - 6) / noteColumns, textAlign: 'center', fontSize: Math.max(8, cellSize / (noteColumns * 1.6)), color: skin ? alpha(skin.color('written'), 0.85) : c.textMuted }}>
                 {notesKey.includes(String(d + 1)) ? d + 1 : ' '}
               </Text>
             ))}

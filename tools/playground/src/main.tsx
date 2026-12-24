@@ -109,8 +109,11 @@ const JAPABUDZ_WORDS = {
   difficulty: 'medium',
 };
 
-const configFor = (gameId: string) =>
-  gameId === 'game_word_search_001' ? JAPABUDZ_WORDS : gameId === 'game_sudoku_001' ? { variant: '6x6' } : {};
+/** ?config= is JSON over the usual options, such as {"pictureTiles":true}. */
+const configFor = (gameId: string) => ({
+  ...(gameId === 'game_word_search_001' ? JAPABUDZ_WORDS : gameId === 'game_sudoku_001' ? { variant: '6x6' } : {}),
+  ...JSON.parse(params.get('config') ?? '{}'),
+});
 
 /** ?crash=: the games' views throw until the launcher has reported that many crashes. */
 const crashLimit = params.get('crash') === 'always' ? Infinity : Number(params.get('crash') ?? 0);

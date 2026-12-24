@@ -17,8 +17,11 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, shadowStyle, Shake, SIDE_PANEL, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 /** A pennant on a pole, drawn with views. */
 function FlagMark({ size, color }: { size: number; color: string }) {
@@ -65,7 +68,8 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
   const t = mineFieldWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, MINE_FIELD_GAME_ID);
+  const skin = useSkin(MINE_FIELD_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, MINE_FIELD_GAME_ID);
   const room = useBoardFit(560, theme.spacing.lg, { sidePanel: true });
   const { events, seq } = useGameEvents(state, mineFieldEvents, 'move');
   const [flagMode, setFlagMode] = useState(false);
@@ -83,7 +87,9 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
     shown.current = true;
   }, []);
   const ripple = shown.current && !motion.reduced ? mineFieldRipple(state) : new Map<number, number>();
-  const cell = Math.max(18, Math.floor(Math.min((room.width - 6) / state.cols, (room.height - 6) / state.rows)));
+  const frame = skin ? 7 : 3;
+  const cell = Math.max(18, Math.floor(Math.min((room.width - frame * 2) / state.cols, (room.height - frame * 2) / state.rows)));
+  const drawing = { n: state.cols, pad: frame, size: cell, shut: state.open.map((o) => (o ? 0 : 1)).join('') };
   const lost = findEvent(events, 'mistake');
   const solved = findEvent(events, 'solved');
   const wide = room.wide;
@@ -109,8 +115,9 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
         onLayout={room.onBoardLayout}
         testID="mine-field"
         accessibilityLabel={fmt(labels, t.board, { rows: state.rows, cols: state.cols })}
-        style={[{ padding: 3, borderRadius: theme.radii.md, backgroundColor: mix(c.surface, accent, 0.18) }, shadowStyle(theme, 'md')]}
+        style={[{ padding: frame, borderRadius: theme.radii.md, backgroundColor: mix(c.surface, accent, 0.18) }, skin ? bare : shadowStyle(theme, 'md')]}
       >
+        {skin?.behind('field', cell * state.cols + frame * 2, cell * state.rows + frame * 2, drawing)}
         <View style={{ width: cell * state.cols, flexDirection: 'row', flexWrap: 'wrap' }}>
           {Array.from({ length: state.rows * state.cols }, (_, i) => (
             <MineCell
@@ -118,6 +125,7 @@ export function MineFieldView({ state, dispatch, theme, labels, paused, ended }:
               index={i}
               theme={theme}
               accent={accent}
+              skin={skin}
               size={cell}
               open={state.open[i]}
               flag={state.flag[i]}
@@ -165,6 +173,7 @@ const MineCell = React.memo(function MineCell({
   index,
   theme,
   accent,
+  skin,
   size,
   open,
   flag,
@@ -182,6 +191,7 @@ const MineCell = React.memo(function MineCell({
   index: number;
   theme: SageTheme;
   accent: string;
+  skin: Skin | null;
   size: number;
   open: boolean;
   flag: boolean;
@@ -207,6 +217,7 @@ const MineCell = React.memo(function MineCell({
   const bg = exploded ? c.danger : open ? c.surface : mix(c.surfaceAlt, accent, 0.28);
   const gap = Math.max(1, Math.round(size * 0.06));
   const glyph = Math.round(size * 0.62);
+  const print = skin ? skin.color(['', 'one', 'two', 'three', 'four'][count] || 'more') : mineFieldNumberColor(theme, count);
   return (
     <Pressable
       accessibilityRole="button"
@@ -222,22 +233,24 @@ const MineCell = React.memo(function MineCell({
           flex: 1,
           opacity: fade,
           borderRadius: Math.max(2, Math.round(size * 0.18)),
-          backgroundColor: bg,
-          borderWidth: 1,
+          backgroundColor: skin ? 'transparent' : bg,
+          borderWidth: skin ? 0 : 1,
           borderColor: open ? alpha(c.border, 0.7) : alpha(accent, 0.45),
-          borderBottomWidth: open ? 1 : Math.max(2, Math.round(size * 0.08)),
+          borderBottomWidth: skin ? 0 : open ? 1 : Math.max(2, Math.round(size * 0.08)),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         {paused ? null : mine ? (
-          <MineMark size={glyph} color={exploded ? '#ffffff' : c.text} />
+          skin ? skin.draw('mine', size * 0.8, size * 0.8, { hit: exploded }) : <MineMark size={glyph} color={exploded ? '#ffffff' : c.text} />
+        ) : flag && skin ? (
+          skin.draw('flag', size * 0.8, size * 0.8, { wrong: wrongFlag })
         ) : flag ? (
           <View style={{ opacity: wrongFlag ? 0.45 : 1 }}>
             <FlagMark size={glyph} color={wrongFlag ? c.textMuted : c.danger} />
           </View>
         ) : open && count > 0 ? (
-          <Text style={{ fontSize: Math.round(size * 0.56), fontWeight: '800', color: mineFieldNumberColor(theme, count) }}>{count}</Text>
+          <Text style={{ fontSize: Math.round(size * 0.56), fontWeight: '800', color: print }}>{count}</Text>
         ) : null}
       </Animated.View>
     </Pressable>

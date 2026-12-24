@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import type { MemoryMatchState } from '@sagegames/game-memory-match';
-import { findEvent, gameAccent, GameViewProps, MEMORY_CARD_ASPECT, memoryEvents, SageTheme, useGameEvents, useMemoryBoard } from '@sagegames/react-headless';
+import { findEvent, gameAccent, GameViewProps, MEMORY_CARD_ASPECT, memoryEvents, SageTheme, useGameEvents, useMemoryBoard, useSkin } from '@sagegames/react-headless';
 import { alpha } from '@sagegames/react-headless';
 import { FloatUp, gradientStyle, Icon, Pop, shadowStyle, Shake, Stat, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 /** Memoised so the clock tick and battle updates only redraw the cards that changed. */
 const Card = React.memo(function Card({
@@ -54,11 +55,14 @@ const Card = React.memo(function Card({
   }, [faceUp, turn, motion]);
 
   const c = theme.colors;
-  const accent = gameAccent(theme, 'game_memory_001');
+  const skin = useSkin('game_memory_001');
+  const accent = skin ? c.primary : gameAccent(theme, 'game_memory_001');
   const rotateY = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
   const height = Math.round(size / MEMORY_CARD_ASPECT);
 
-  const back = (
+  const back = skin ? (
+    skin.behind('back', size, height)
+  ) : (
     <View style={[{ flex: 1, borderRadius: theme.radii.md, padding: 5 }, gradientStyle([accent, c.primaryAlt])]}>
       <View style={{ flex: 1, borderRadius: Math.max(4, theme.radii.md - 4), borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: size * 0.3 }}>✦</Text>
@@ -78,11 +82,13 @@ const Card = React.memo(function Card({
           borderColor: matched ? c.success : mismatch ? c.danger : c.border,
           backgroundColor: matched ? alpha(c.success, 0.16) : mismatch ? c.cellConflict : c.surfaceRaised,
         },
+        skin ? bare : null,
       ]}
     >
+      {skin?.behind('face', size, height, { state: matched ? 'found' : mismatch ? 'missed' : '' })}
       <Text style={{ fontSize: size * 0.5 }}>{face}</Text>
       {matched && (
-        <View style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: skin?.color('found') ?? c.success, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="check" size={11} color="#ffffff" style={{ fontWeight: '800' }} />
         </View>
       )}
@@ -93,7 +99,7 @@ const Card = React.memo(function Card({
     <Shake trigger={shakeKey}>
       <Pop trigger={popKey} peak={1.12}>
         <Pressable testID={`memory-card-${index}`} accessibilityRole="button" accessibilityLabel={visibleFaceUp ? face : hiddenLabel} onPress={() => onFlip(index)} disabled={disabled || faceUp}>
-          <Animated.View style={[{ width: size, height, borderRadius: theme.radii.md, transform: [{ perspective: 800 }, { rotateY }] }, shadowStyle(theme, visibleFaceUp ? 'sm' : 'md')]}>
+          <Animated.View style={[{ width: size, height, borderRadius: theme.radii.md, transform: [{ perspective: 800 }, { rotateY }] }, skin ? null : shadowStyle(theme, visibleFaceUp ? 'sm' : 'md')]}>
             {visibleFaceUp ? front : back}
           </Animated.View>
         </Pressable>

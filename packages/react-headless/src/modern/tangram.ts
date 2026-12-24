@@ -397,3 +397,9 @@ export function tangramKey(play: ReturnType<typeof useTangramPlay>, key: string,
   else return false;
   return true;
 }
+
+/** The half of a piece that catches the light, as if it had been folded once and opened again. */
+export function tangramFold(poly: readonly TangramPoint[]): TangramPoint[] {
+  const [a, b, c] = poly;
+  return poly.length === 3 ? [a, b, [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]] : [a, b, c];
+}

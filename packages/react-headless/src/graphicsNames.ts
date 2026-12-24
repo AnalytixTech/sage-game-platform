@@ -32,6 +32,16 @@ export interface GameLookNames {
   fanorona: { colors: 'ground' | 'ink' | 'board' | 'inlay' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'border' | 'veins' };
   nineMensMorris: { colors: 'ground' | 'ink' | 'board' | 'inlay' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'border' | 'rings' };
   tsoro: { colors: 'ground' | 'ink' | 'board' | 'hole' | 'yours' | 'theirs' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'line' };
+  sudoku: { colors: 'ground' | 'ink' | 'flower' | 'frame' | 'line' | 'tile' | 'printed' | 'written' | 'mistake' | 'pad' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'line' };
+  kakuro: { colors: 'ground' | 'ink' | 'gold' | 'slate' | 'clue' | 'tile' | 'printed' | 'mistake' | 'chosen' | 'pad' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'frame' };
+  mathCage: { colors: 'ground' | 'ink' | 'grid' | 'line' | 'cage1' | 'cage2' | 'cage3' | 'cage4' | 'print' | 'chosen' | 'pad' | 'padPrint' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'measure' | 'tint' };
+  nonogram: { colors: 'ground' | 'ink' | 'hoop' | 'linen' | 'line' | 'clue' | 'thread' | 'mistake' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'hoop' };
+  mineField: { colors: 'ground' | 'ink' | 'hill' | 'turf' | 'turf2' | 'blade' | 'soil' | 'one' | 'two' | 'three' | 'four' | 'more' | 'flag' | 'pole' | 'mine' | 'blast' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'blades' };
+  numberMerge: { colors: 'ground' | 'ink' | 'bubble' | 'number' | 'tray' | 'slot' | 'jelly1' | 'jelly2' | 'jelly3' | 'jelly4' | 'jelly5' | 'jelly6' | 'jelly7' | 'jelly8' | 'jelly9' | 'jelly10' | 'jelly11' | 'pad' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'smile' };
+  slidingPuzzle: { colors: 'ground' | 'ink' | 'paper' | 'frame' | 'tray' | 'tile' | 'print' | 'home' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'screws' };
+  tangram: { colors: 'ground' | 'ink' | 'fold' | 'mat' | 'outline' | 'tray' | 'piece1' | 'piece2' | 'piece3' | 'piece4' | 'piece5' | 'piece6' | 'piece7' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'folds' };
+  memoryMatch: { colors: 'ground' | 'ink' | 'dots' | 'card' | 'cloth' | 'print1' | 'print2' | 'found' | 'missed' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'backPattern' };
+  quizMaster: { colors: 'ground' | 'ink' | 'beam' | 'curtain' | 'frame' | 'screen' | 'bulb' | 'answer' | 'print' | 'badge' | 'badgePrint' | 'highlight'; show: 'ground' | 'pattern' | 'gloss' | 'bulbs' | 'curtain' };
   backgammon: { colors: 'ground' | 'ink' | 'board' | 'stitch' | 'felt' | 'lightPoint' | 'darkPoint' | 'yours' | 'theirs' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'grain' | 'gloss' | 'stitch' | 'rings' | 'numbers' };
   ludo: { colors: 'ground' | 'ink' | 'board' | 'paper' | 'square' | 'star' | 'yours' | 'player2' | 'player3' | 'player4' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'stars' | 'numbers' };
   snakesLadders: { colors: 'ground' | 'ink' | 'leaf' | 'board' | 'square1' | 'square2' | 'square3' | 'square4' | 'square5' | 'number' | 'ladder' | 'snake1' | 'snake2' | 'snake3' | 'yours' | 'player2' | 'player3' | 'player4' | 'die' | 'pip' | 'highlight'; show: 'ground' | 'pattern' | 'grain' | 'gloss' | 'numbers' | 'scales' };

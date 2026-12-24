@@ -22,19 +22,24 @@ export interface PartsDesign<G extends keyof GameLookNames> extends Design<G> {
 export type ArtView = ComponentType<{ d: Drawing; fill?: boolean; cover?: boolean; behind?: boolean }>;
 
 const PAD = 14;
-const drawn = new WeakMap<ResolvedLook, Map<string, Drawing>>();
+const drawn = new WeakMap<ResolvedLook, { made: Map<string, Drawing>; letters: number }>();
 
 /** Each part is drawn once for a look, however many times it is on the board. */
 export function drawPart(design: PartsDesign<keyof GameLookNames>, look: ResolvedLook, paint: Paint, { name, w, h, o }: Omit<GamePart, 'behind'>): Drawing {
-  let made = drawn.get(look);
-  if (!made) drawn.set(look, (made = new Map()));
+  let kept = drawn.get(look);
+  if (!kept) drawn.set(look, (kept = { made: new Map(), letters: 0 }));
+  const { made } = kept;
   const key = `${name}|${w}|${h}|${JSON.stringify(o)}`;
   let d = made.get(key);
   if (!d) {
     const brush = new Brush(look, paint);
     const body = design.parts[name]?.(brush, w, h, o) ?? '';
-    // A board drawn at every size while a window is dragged would add up.
-    if (made.size > 900) made.clear();
+    // A board drawn at every size while a window is dragged, or afresh after each move, would add up.
+    if (made.size > 900 || kept.letters > 3e6) {
+      made.clear();
+      kept.letters = 0;
+    }
+    kept.letters += body.length;
     made.set(key, (d = drawing(w, h, body, brush.defs, PAD)));
   }
   return d;

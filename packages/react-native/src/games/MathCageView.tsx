@@ -22,8 +22,11 @@ import {
   mix,
   SageTheme,
   useGameEvents,
+  useSkin,
+  Skin,
 } from '@sagegames/react-headless';
 import { Button, Confetti, font, Pop, shadowStyle, Shake, SIDE_PANEL, squareFit, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 /** A light wash over a cell that fades out (a finished cage, row or column), staggered into a sweep. */
 function Flash({ trigger, delay, color }: { trigger: number | null; delay: number; color: string }) {
@@ -46,7 +49,8 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   const t = mathCageWords(labels);
   const c = theme.colors;
   const n = state.size;
-  const accent = gameAccent(theme, MATH_CAGE_GAME_ID);
+  const skin = useSkin(MATH_CAGE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, MATH_CAGE_GAME_ID);
   const room = useBoardFit(480, theme.spacing.lg, { sidePanel: true });
   const { events, seq } = useGameEvents(state, mathCageEvents, 'move');
   const [selected, setSelected] = useState(0);
@@ -71,12 +75,17 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   const solved = findEvent(events, 'solved');
 
   const boardWidth = squareFit(room);
-  const cellSize = Math.floor((boardWidth - 8) / n);
+  const frame = skin ? 12 : 4;
+  const cellSize = Math.floor((boardWidth - frame * 2) / n);
   const colors = mathCageColors(state);
+  const cells = state.cageOf.map((k, i) => {
+    const w = mathCageWalls(state, i);
+    return `${(colors[k] % 4) + 1}${+w.top}${+w.right}${+w.bottom}${+w.left}`;
+  }).join(' ');
   const remaining = mathCageRemaining(state);
   const wall = mix(c.text, accent, 0.35);
   const wide = room.wide;
-  const controlsWidth = wide ? SIDE_PANEL : cellSize * n + 8;
+  const controlsWidth = wide ? SIDE_PANEL : cellSize * n + frame * 2;
   const padColumns = wide ? 3 : n;
   const padButton = Math.floor((controlsWidth - (padColumns - 1) * 8) / padColumns);
   const selR = Math.floor(selected / n);
@@ -99,7 +108,8 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
   );
 
   const board = (
-    <View onLayout={room.onBoardLayout} style={[{ padding: 4, borderRadius: theme.radii.md, backgroundColor: wall }, shadowStyle(theme, 'md')]}>
+    <View onLayout={room.onBoardLayout} style={[{ padding: frame, borderRadius: theme.radii.md, backgroundColor: wall }, skin ? bare : shadowStyle(theme, 'md')]}>
+      {skin?.behind('board', cellSize * n + frame * 2, cellSize * n + frame * 2, { n, pad: frame, cells })}
       <View testID="math-cage" accessibilityLabel={fmt(labels, t.board, { size: n })} style={{ width: cellSize * n, flexDirection: 'row', flexWrap: 'wrap', borderRadius: Math.max(2, theme.radii.md - 3), overflow: 'hidden' }}>
         {Array.from({ length: n * n }, (_, i) => {
           const k = state.cageOf[i];
@@ -117,7 +127,8 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
               wrong={state.wrong[i]}
               selected={selected === i && !off}
               peer={!off && (Math.floor(i / n) === selR || i % n === selC)}
-              tint={mathCageTint(theme, accent, colors[k])}
+              tint={skin ? skin.color(`cage${(colors[k] % 4) + 1}`) : mathCageTint(theme, accent, colors[k])}
+              skin={skin}
               wall={wall}
               walls={`${+w.top}${+w.right}${+w.bottom}${+w.left}`}
               tag={mathCageAnchor(cage) === i ? mathCageLabel(cage) : ''}
@@ -161,11 +172,12 @@ export function MathCageView({ state, dispatch, theme, labels, paused, ended }: 
                 opacity: left === 0 ? 0.4 : 1,
                 transform: [{ scale: pressed ? 0.94 : 1 }],
               },
-              pressed ? null : shadowStyle(theme, 'sm'),
+              skin ? bare : pressed ? null : shadowStyle(theme, 'sm'),
             ]}
           >
-            <Text style={[{ fontSize: 22, color: notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
-            <Text style={[{ fontSize: 10, color: c.textMuted, marginTop: -2 }, font(theme, 'medium')]}>{left === 0 ? '✓' : left}</Text>
+            {skin?.behind('pad', padButton, 54)}
+            <Text style={[{ fontSize: 22, color: skin ? alpha(skin.color('padPrint'), notesMode ? 0.6 : 1) : notesMode ? c.textMuted : c.text }, font(theme, 'bold')]}>{digit}</Text>
+            <Text style={[{ fontSize: 10, color: skin ? alpha(skin.color('padPrint'), 0.7) : c.textMuted, marginTop: -2 }, font(theme, 'medium')]}>{left === 0 ? '✓' : left}</Text>
           </Pressable>
         );
       })}
@@ -224,6 +236,7 @@ const CageCell = React.memo(function CageCell({
   selected,
   peer,
   tint,
+  skin,
   wall,
   walls,
   tag,
@@ -245,6 +258,7 @@ const CageCell = React.memo(function CageCell({
   selected: boolean;
   peer: boolean;
   tint: string;
+  skin: Skin | null;
   wall: string;
   walls: string;
   tag: string;
@@ -259,7 +273,7 @@ const CageCell = React.memo(function CageCell({
   const c = theme.colors;
   const [top, right, bottom, left] = walls.split('').map((b) => b === '1');
   const base = mix(c.surface, tint, 0.16);
-  const bg = wrong ? c.cellConflict : selected ? mix(c.surface, tint, 0.42) : peer ? mix(base, c.text, 0.05) : base;
+  const bg = skin ? (wrong ? alpha(c.danger, 0.4) : alpha(selected ? skin.color('chosen') : '#ffffff', selected ? 0.24 : peer ? 0.07 : 0)) : wrong ? c.cellConflict : selected ? mix(c.surface, tint, 0.42) : peer ? mix(base, c.text, 0.05) : base;
   const thin = alpha(c.border, 0.55);
   const notes = notesKey ? notesKey.split(',').map(Number) : [];
   const noteColumns = Math.ceil(Math.sqrt(n));
@@ -275,10 +289,10 @@ const CageCell = React.memo(function CageCell({
           width: cellSize,
           height: cellSize,
           backgroundColor: bg,
-          borderTopWidth: top ? 2 : 0.5,
-          borderRightWidth: right ? 2 : 0.5,
-          borderBottomWidth: bottom ? 2 : 0.5,
-          borderLeftWidth: left ? 2 : 0.5,
+          borderTopWidth: skin ? 0 : top ? 2 : 0.5,
+          borderRightWidth: skin ? 0 : right ? 2 : 0.5,
+          borderBottomWidth: skin ? 0 : bottom ? 2 : 0.5,
+          borderLeftWidth: skin ? 0 : left ? 2 : 0.5,
           borderTopColor: top ? wall : thin,
           borderRightColor: right ? wall : thin,
           borderBottomColor: bottom ? wall : thin,
@@ -288,20 +302,20 @@ const CageCell = React.memo(function CageCell({
         }}
       >
         <Flash trigger={sweep} delay={sweepDelay} color={alpha(c.success, 0.5)} />
-        {selected && <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 2, borderColor: c.focus, borderRadius: 4 }} />}
+        {selected && <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 2, borderColor: skin?.color('chosen') ?? c.focus, borderRadius: 4 }} />}
         {tag ? (
-          <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 2, paddingHorizontal: 4, borderRadius: 6, backgroundColor: alpha(tint, 0.85) }}>
-            <Text style={[{ fontSize: Math.max(9, Math.round(cellSize * 0.19)), color: '#ffffff' }, font(theme, 'bold')]}>{tag}</Text>
+          <View pointerEvents="none" style={{ position: 'absolute', top: skin ? cellSize * 0.09 : 2, left: skin ? cellSize * 0.07 : 2, paddingHorizontal: 4, borderRadius: 6, backgroundColor: skin ? 'transparent' : alpha(tint, 0.85) }}>
+            <Text style={[{ fontSize: Math.max(9, Math.round(cellSize * 0.19)), color: skin ? tint : '#ffffff' }, font(theme, 'bold')]}>{tag}</Text>
           </View>
         ) : null}
         {paused ? null : value ? (
           <Pop trigger={pop} peak={1.25}>
-            <Text style={[{ fontSize: Math.max(13, Math.round(cellSize * 0.48)), color: wrong ? c.danger : c.text, fontVariant: ['tabular-nums'] }, font(theme, 'bold')]}>{value}</Text>
+            <Text style={[{ fontSize: Math.max(13, Math.round(cellSize * 0.48)), color: skin ? skin.color('print') : wrong ? c.danger : c.text, fontVariant: ['tabular-nums'] }, font(theme, 'bold')]}>{value}</Text>
           </Pop>
         ) : notes.length ? (
           <View style={{ width: cellSize * 0.7, marginTop: cellSize * 0.2, flexDirection: 'row', flexWrap: 'wrap' }}>
             {Array.from({ length: n }, (_, d) => (
-              <Text key={d} style={{ width: (cellSize * 0.7) / noteColumns, textAlign: 'center', fontSize: Math.max(7, cellSize / (noteColumns * 2.6)), color: c.textMuted }}>
+              <Text key={d} style={{ width: (cellSize * 0.7) / noteColumns, textAlign: 'center', fontSize: Math.max(7, cellSize / (noteColumns * 2.6)), color: skin ? alpha(skin.color('print'), 0.8) : c.textMuted }}>
                 {notes.includes(d + 1) ? d + 1 : ' '}
               </Text>
             ))}

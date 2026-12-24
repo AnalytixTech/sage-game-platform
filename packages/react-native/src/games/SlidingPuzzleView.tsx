@@ -17,8 +17,10 @@ import {
   slidingSliceBox,
   useGameEvents,
   usePlayback,
+  useSkin,
 } from '@sagegames/react-headless';
 import { Confetti, font, Pop, shadowStyle, SIDE_PANEL, squareFit, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
 /** react-native-svg draws picture tiles when the app has it; otherwise the tiles show numbers. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -63,7 +65,8 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
   const { events, seq } = useGameEvents(real, slidingPuzzleEvents, 'move');
   const room = useBoardFit(520, theme.spacing.lg, { sidePanel: true });
   const side = squareFit(room);
-  const accent = gameAccent(theme, SLIDING_PUZZLE_GAME_ID);
+  const skin = useSkin(SLIDING_PUZZLE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, SLIDING_PUZZLE_GAME_ID);
   const c = theme.colors;
   const n = state.size;
   const off = !!paused || !!ended || real.completed;
@@ -106,10 +109,11 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
       testID="sliding-puzzle"
       accessibilityLabel={fmt(labels, words.board, { size: n })}
       style={[
-        { width: side, height: side, borderRadius: theme.radii.lg, backgroundColor: mix(c.surface, accent, 0.14), borderWidth: 1, borderColor: alpha(accent, 0.35), overflow: 'hidden' },
-        shadowStyle(theme, 'md'),
+        { width: side, height: side, borderRadius: theme.radii.lg, backgroundColor: mix(c.surface, accent, 0.14), borderWidth: 1, borderColor: alpha(accent, 0.35), overflow: skin ? 'visible' : 'hidden' },
+        skin ? bare : shadowStyle(theme, 'md'),
       ]}
     >
+      {skin?.behind('frame', side, side)}
       {state.tiles.map((tile, i) => {
         if (tile === 0) return null;
         const p = pos(i);
@@ -132,17 +136,20 @@ export function SlidingPuzzleView({ state: real, dispatch, theme, labels, paused
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: 'hidden',
+                ...(skin ? { ...bare, borderRadius: 3, overflow: picture ? ('hidden' as const) : ('visible' as const) } : null),
               }}
             >
+              {!picture && skin ? skin.behind('tile', cell, cell, { home }) : null}
               {picture ? (
                 <>
-                  <Slice svg={picture.svg} box={slidingSliceBox(tile, n)} size={cell - 2} />
+                  <Slice svg={picture.svg} box={slidingSliceBox(tile, n)} size={skin ? cell : cell - 2} />
+                  {skin?.behind('edge', cell, cell)}
                   {!real.completed && (
                     <Text style={{ position: 'absolute', left: 3, top: 2, paddingHorizontal: 4, borderRadius: 6, backgroundColor: alpha('#000000', 0.45), color: '#ffffff', fontSize: Math.max(10, cell * 0.16) }}>{tile}</Text>
                   )}
                 </>
               ) : (
-                <Text style={[typeStyle(theme, theme.typography.numeric), font(theme, 'bold'), { color: c.text, fontSize: Math.max(16, cell * 0.4) }]}>{tile}</Text>
+                <Text style={[typeStyle(theme, theme.typography.numeric), font(theme, 'bold'), { color: skin?.color('print') ?? c.text, fontSize: Math.max(16, cell * 0.4) }]}>{tile}</Text>
               )}
             </Pressable>
           </Tile>

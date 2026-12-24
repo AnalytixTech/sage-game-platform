@@ -235,6 +235,8 @@ export function lookTheme(theme: SageTheme, look: ResolvedLook, animation: Graph
       primary: look.colors.highlight?.base ?? theme.colors.primary,
       primaryAlt: look.colors.highlight ? mix(look.colors.highlight.base, look.colors.highlight.dark, 0.18) : theme.colors.primaryAlt,
       onPrimary: ensureContrast('#1c1206', look.colors.highlight?.base ?? theme.colors.primary, 4.5),
+      success: ensureContrast(theme.colors.success, ground.base, 4.5),
+      danger: ensureContrast(theme.colors.danger, ground.base, 4.5),
       warning: ensureContrast(theme.colors.warning, ground.base, 4.5),
     },
   });
@@ -386,4 +388,21 @@ export function pointArt(lines: ReadonlyArray<readonly [number, number]>, points
     lines: lines.map(([a, b]) => `M${r(x(a))} ${r(y(a))}L${r(x(b))} ${r(y(b))}`).join(''),
     spots: Array.from({ length: points }, (_, p) => `${r(x(p))} ${r(y(p))}`).join(';'),
   };
+}
+
+// ---------------------------------------------------------------- what the Sudoku views share
+
+/** The size of a box, read from where the heavy lines are. */
+export function sudokuBox(board: { size: number; cell: (i: number) => { borders: { right: boolean; bottom: boolean } } }): { w: number; h: number } {
+  const n = board.size;
+  let [w, h] = [1, 1];
+  while (w < n && !board.cell(w - 1).borders.right) w++;
+  while (h < n && !board.cell((h - 1) * n).borders.bottom) h++;
+  return { w, h };
+}
+
+/** The colour washed over a square of a drawn Sudoku board. */
+export function sudokuWash(skin: Skin, theme: SageTheme, at: { selected: boolean; wrong: boolean; sameValue: boolean; peer: boolean }): string {
+  const c = theme.colors;
+  return at.wrong ? alpha(skin.color('mistake'), 0.22) : alpha(c.primary, at.selected ? 0.3 : at.sameValue ? 0.24 : at.peer ? 0.1 : 0);
 }

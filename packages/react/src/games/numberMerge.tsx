@@ -15,9 +15,13 @@ import {
   SageTheme,
   swipeDir,
   useGameEvents,
+  useSkin,
+  Skin,
+  tileRank,
 } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, row, shadowCss, Shake, stack, Stat, typeStyle, useMotion } from '../ui';
 import { BOARD_MIN, useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 520;
 const SIDE = 260;
@@ -28,7 +32,8 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
   const t = numberMergeWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, NUMBER_MERGE_GAME_ID);
+  const skin = useSkin(NUMBER_MERGE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, NUMBER_MERGE_GAME_ID);
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const { events, seq } = useGameEvents(state, numberMergeEvents, 'move');
   const n = state.size;
@@ -122,8 +127,10 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
             fontSize: 20,
             opacity: legal.includes(dir) ? 1 : 0.4,
             cursor: 'pointer',
+            ...(skin ? bare : null),
           }}
         >
+          {skin?.behind('pad', 44, 44)}
           {ARROWS[dir]}
         </button>
       ))}
@@ -152,9 +159,11 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
           boxShadow: shadowCss(theme, 'md'),
           touchAction: 'none',
           userSelect: 'none',
-          overflow: 'hidden',
+          overflow: skin ? undefined : 'hidden',
+          ...(skin ? bare : null),
         }}
       >
+        {skin?.behind('tray', side, side, { n, gap, size: cell })}
         {Array.from({ length: n * n }, (_, i) => {
           const p = pos(i);
           const tile = state.tiles.find((x) => x.cell === i);
@@ -165,17 +174,18 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
               key={`slot-${i}`}
               role="gridcell"
               aria-label={tile ? fmt(labels, t.tile, { row: r, col, value: tile.value }) : fmt(labels, t.empty, { row: r, col })}
-              style={{ position: 'absolute', left: p.x, top: p.y, width: cell, height: cell, borderRadius: theme.radii.md, background: alpha(c.text, 0.06) }}
+              style={{ position: 'absolute', left: p.x, top: p.y, width: cell, height: cell, borderRadius: theme.radii.md, background: skin ? undefined : alpha(c.text, 0.06) }}
             />
           );
         })}
         {animate &&
           state.ghosts.map((g) => (
-            <MergeTile key={`g${g.id}-${moveKey}`} theme={theme} value={g.value} at={pos(g.to)} from={pos(g.from)} size={cell} ms={slideMs} moveKey={moveKey} animate ghost paused={!!paused} />
+            <MergeTile key={`g${g.id}-${moveKey}`} skin={skin} theme={theme} value={g.value} at={pos(g.to)} from={pos(g.from)} size={cell} ms={slideMs} moveKey={moveKey} animate ghost paused={!!paused} />
           ))}
         {state.tiles.map((tile) => (
           <MergeTile
             key={tile.id}
+            skin={skin}
             theme={theme}
             value={tile.value}
             at={pos(tile.cell)}
@@ -218,8 +228,15 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
   );
 }
 
+/** A dark line round white numbers, so they read on pale jellies too. */
+const outline = (color: string, size: number) => {
+  const d = Math.max(1, Math.round(size * 0.025));
+  return [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]].map(([x, y]) => `${x}px ${y}px 0 ${color}`).join(', ');
+};
+
 /** One tile, placed with a transform; slides from where it was, pops when merged, grows when new. */
 function MergeTile({
+  skin,
   theme,
   value,
   at,
@@ -232,6 +249,7 @@ function MergeTile({
   ghost,
   paused,
 }: {
+  skin: Skin | null;
   theme: SageTheme;
   value: number;
   at: { x: number; y: number };
@@ -266,6 +284,7 @@ function MergeTile({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveKey]);
   const digits = String(value).length;
+  const jelly = Math.min(11, tileRank(value) + 1);
   return (
     <div
       ref={ref}
@@ -289,8 +308,10 @@ function MergeTile({
         fontSize: Math.round(size * (digits <= 2 ? 0.46 : digits === 3 ? 0.38 : 0.3)),
         zIndex: ghost ? 1 : 2,
         pointerEvents: 'none',
+        ...(skin ? { ...bare, position: 'absolute', color: skin.color('number'), textShadow: outline(skin.color(`jelly${jelly}`, 'dark'), size) } : null),
       }}
     >
+      {skin?.behind('jelly', size, size, { k: jelly })}
       {paused ? '' : value}
     </div>
   );

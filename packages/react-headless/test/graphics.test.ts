@@ -89,6 +89,7 @@ describe('the theme on a ground', () => {
       expect(contrast(c.text, c.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c.textMuted, c.background)).toBeGreaterThanOrEqual(4.4);
       expect(contrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
+      for (const message of [c.success, c.danger, c.warning]) expect(contrast(message, c.background)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

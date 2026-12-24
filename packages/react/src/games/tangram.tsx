@@ -19,9 +19,12 @@ import {
   tangramWords,
   useGameEvents,
   useTangramPlay,
+  useSkin,
+  tangramFold,
 } from '@sagegames/react-headless';
 import { Button, Confetti, Pop, row, shadowCss, Shake, stack, Stat, typeStyle } from '../ui';
 import { useBoardRoom, useGameKeys } from './views';
+import { bare } from '../skin';
 
 const BOARD_MAX = 620;
 const W = TANGRAM_FIELD.width;
@@ -35,7 +38,9 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
   const room = useBoardRoom<HTMLDivElement, HTMLDivElement>(BOARD_MAX, true);
   const svg = useRef<SVGSVGElement>(null);
   const c = theme.colors;
-  const accent = gameAccent(theme, TANGRAM_GAME_ID);
+  const skin = useSkin(TANGRAM_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, TANGRAM_GAME_ID);
+  const tone = (i: number) => skin?.color(`piece${i + 1}`) ?? TANGRAM_PIECE_COLORS[i];
   const over = real.completed || real.gaveUp;
   const off = !!paused || !!ended || over;
   const play = useTangramPlay(real, dispatch, off);
@@ -93,7 +98,8 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
   );
 
   const board = (
-    <div ref={room.board} data-testid="tangram-board" style={{ position: 'relative', width: room.width ? maxW : '100%', maxWidth: BOARD_MAX, flex: 'none' }}>
+    <div ref={room.board} data-testid="tangram-board" style={{ position: 'relative', width: room.width ? maxW : '100%', maxWidth: BOARD_MAX, flex: 'none', ...(skin ? { isolation: 'isolate' } : null) }}>
+      {skin?.behind('mat', maxW, (maxW * H) / W, { top: Math.round((maxW * TANGRAM_FIELD.trayTop) / W) })}
       <Shake trigger={play.bump || null}>
         <svg
           ref={svg}
@@ -106,10 +112,10 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
           onPointerMove={(e) => play.move(...at(e))}
           onPointerUp={play.up}
           onPointerCancel={play.cancel}
-          style={{ display: 'block', touchAction: 'none', userSelect: 'none', borderRadius: theme.radii.lg, boxShadow: shadowCss(theme, 'md'), background: mix(c.surface, accent, 0.08) }}
+          style={{ display: 'block', touchAction: 'none', userSelect: 'none', borderRadius: theme.radii.lg, boxShadow: skin ? undefined : shadowCss(theme, 'md'), background: skin ? undefined : mix(c.surface, accent, 0.08) }}
         >
-          <rect x={0} y={0} width={TANGRAM_BOARD.width} height={TANGRAM_BOARD.height} fill={mix(c.surface, accent, 0.12)} />
-          <g fill={alpha(c.text, 0.18)}>
+          <rect x={0} y={0} width={TANGRAM_BOARD.width} height={TANGRAM_BOARD.height} fill={skin ? 'none' : mix(c.surface, accent, 0.12)} />
+          <g fill={alpha(skin?.color('outline') ?? c.text, 0.18)}>
             {Array.from({ length: (TANGRAM_BOARD.width - 1) * (TANGRAM_BOARD.height - 1) }, (_, k) => (
               <circle key={k} cx={(k % (TANGRAM_BOARD.width - 1)) + 1} cy={Math.floor(k / (TANGRAM_BOARD.width - 1)) + 1} r={0.035} />
             ))}
@@ -117,8 +123,9 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
           <path
             d={outline}
             fillRule="evenodd"
-            fill={alpha(c.text, real.completed ? 0.15 : 0.62)}
-            stroke={alpha(c.text, 0.8)}
+            fill={alpha(skin?.color('outline') ?? c.text, real.completed ? 0.15 : skin ? 0.45 : 0.62)}
+            stroke={alpha(skin?.color('outline') ?? c.text, 0.8)}
+            strokeDasharray={skin ? '0.16 0.12' : undefined}
             strokeWidth={0.04}
             strokeLinejoin="round"
             data-testid="tangram-outline"
@@ -130,19 +137,19 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
               ))}
             </g>
           )}
-          <rect x={0.05} y={TANGRAM_FIELD.trayTop} width={W - 0.1} height={TANGRAM_FIELD.trayHeight} rx={0.2} fill={alpha(c.text, 0.06)} stroke={alpha(c.text, 0.15)} strokeWidth={0.02}>
+          <rect x={0.05} y={TANGRAM_FIELD.trayTop} width={W - 0.1} height={TANGRAM_FIELD.trayHeight} rx={0.2} fill={skin ? 'transparent' : alpha(c.text, 0.06)} stroke={skin ? 'none' : alpha(c.text, 0.15)} strokeWidth={0.02}>
             <title>{words.tray}</title>
           </rect>
           {play.order.map((i) => {
             if (drawn?.piece === i) return null;
             const isPick = pick === i;
-            return (
+            const piece = (
               <polygon
                 key={i}
                 points={points(polys[i])}
-                fill={TANGRAM_PIECE_COLORS[i]}
-                fillOpacity={real.completed ? 1 : 0.92}
-                stroke={isPick ? accent : mix(TANGRAM_PIECE_COLORS[i], '#000000', 0.35)}
+                fill={tone(i)}
+                fillOpacity={real.completed || skin ? 1 : 0.92}
+                stroke={isPick ? accent : mix(tone(i), '#000000', 0.35)}
                 strokeWidth={isPick ? 0.09 : 0.035}
                 strokeLinejoin="round"
                 data-testid={`tangram-piece-${i}`}
@@ -152,11 +159,20 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
                 <title>{tangramPieceName(real, i, inPlace, words, labels.locale)}</title>
               </polygon>
             );
+            return skin ? (
+              <g key={i}>
+                {skin.look.shadow > 0 && <polygon points={points(polys[i])} transform="translate(0.05 0.08)" fill="#000000" opacity={Math.min(1, 0.28 * skin.look.shadow)} />}
+                {piece}
+                {skin.on('folds') && <polygon points={points(tangramFold(polys[i]))} fill="#ffffff" opacity={0.2} style={{ pointerEvents: 'none' }} />}
+              </g>
+            ) : (
+              piece
+            );
           })}
           {play.ghost && drawn && (
             <polygon
               points={points(tangramPiecePolygon({ kind: real.pieces[drawn.piece].kind, ...play.ghost }))}
-              fill={alpha(TANGRAM_PIECE_COLORS[drawn.piece], 0.35)}
+              fill={alpha(tone(drawn.piece), 0.35)}
               stroke={accent}
               strokeWidth={0.04}
               strokeDasharray="0.15 0.1"
@@ -166,7 +182,7 @@ export function TangramView({ state: real, dispatch, theme, labels, paused, ende
           {drawn && play.dragPolygon && (
             <polygon
               points={points(play.dragPolygon)}
-              fill={TANGRAM_PIECE_COLORS[drawn.piece]}
+              fill={tone(drawn.piece)}
               fillOpacity={0.8}
               stroke={accent}
               strokeWidth={0.07}

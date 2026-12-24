@@ -1,16 +1,19 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, PanResponder, Pressable, Text, View } from 'react-native';
 import { NUMBER_MERGE_GAME_ID, numberMergeMoves, NumberMergeDir, NumberMergeState } from '@sagegames/game-number-merge';
-import { alpha, findEvent, fmt, gameAccent, GameViewProps, mix, numberMergeEvents, numberMergeStatus, numberMergeTileColors, numberMergeWords, SageTheme, swipeDir, useGameEvents } from '@sagegames/react-headless';
+import { alpha, findEvent, fmt, gameAccent, GameViewProps, mix, numberMergeEvents, numberMergeStatus, numberMergeTileColors, numberMergeWords, SageTheme, swipeDir, useGameEvents, useSkin, Skin, tileRank } from '@sagegames/react-headless';
 import { Button, Confetti, FloatUp, shadowStyle, Shake, SIDE_PANEL, squareFit, Stat, typeStyle, useBoardFit, useMotion } from '../ui/primitives';
+import { bare } from '../skin';
 
+const OUTLINE = [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 const ARROWS: Record<NumberMergeDir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 
 export function NumberMergeView({ state, dispatch, theme, labels, paused, ended }: GameViewProps<NumberMergeState>) {
   const t = numberMergeWords(labels);
   const motion = useMotion();
   const c = theme.colors;
-  const accent = gameAccent(theme, NUMBER_MERGE_GAME_ID);
+  const skin = useSkin(NUMBER_MERGE_GAME_ID);
+  const accent = skin ? theme.colors.primary : gameAccent(theme, NUMBER_MERGE_GAME_ID);
   const room = useBoardFit(480, theme.spacing.lg, { sidePanel: true });
   const side = squareFit(room);
   const { events, seq } = useGameEvents(state, numberMergeEvents, 'move');
@@ -91,8 +94,10 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
               alignItems: 'center',
               justifyContent: 'center',
               opacity: ok ? 1 : 0.4,
+              ...(skin ? bare : null),
             })}
           >
+            {skin?.behind('pad', 44, 44)}
             <Text style={{ fontSize: 20, color: c.text }}>{ARROWS[dir]}</Text>
           </Pressable>
         );
@@ -109,10 +114,11 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
         testID="number-merge"
         accessibilityLabel={fmt(labels, t.board, { size: n })}
         style={[
-          { width: side, height: side, borderRadius: theme.radii.lg, backgroundColor: mix(c.surface, accent, 0.12), borderWidth: 1, borderColor: alpha(accent, 0.35), overflow: 'hidden' },
-          shadowStyle(theme, 'md'),
+          { width: side, height: side, borderRadius: theme.radii.lg, backgroundColor: mix(c.surface, accent, 0.12), borderWidth: 1, borderColor: alpha(accent, 0.35), overflow: skin ? 'visible' : 'hidden' },
+          skin ? bare : shadowStyle(theme, 'md'),
         ]}
       >
+        {skin?.behind('tray', side, side, { n, gap, size: cell })}
         {Array.from({ length: n * n }, (_, i) => {
           const p = pos(i);
           const tile = state.tiles.find((x) => x.cell === i);
@@ -123,14 +129,15 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
               key={`slot-${i}`}
               accessible
               accessibilityLabel={tile ? fmt(labels, t.tile, { row: r, col, value: tile.value }) : fmt(labels, t.empty, { row: r, col })}
-              style={{ position: 'absolute', left: p.x, top: p.y, width: cell, height: cell, borderRadius: theme.radii.md, backgroundColor: alpha(c.text, 0.06) }}
+              style={{ position: 'absolute', left: p.x, top: p.y, width: cell, height: cell, borderRadius: theme.radii.md, backgroundColor: skin ? 'transparent' : alpha(c.text, 0.06) }}
             />
           );
         })}
-        {animate && state.ghosts.map((g) => <MergeTile key={`g${g.id}-${moveKey}`} theme={theme} value={g.value} at={pos(g.to)} from={pos(g.from)} size={cell} ms={slideMs} moveKey={moveKey} animate ghost paused={!!paused} />)}
+        {animate && state.ghosts.map((g) => <MergeTile key={`g${g.id}-${moveKey}`} skin={skin} theme={theme} value={g.value} at={pos(g.to)} from={pos(g.from)} size={cell} ms={slideMs} moveKey={moveKey} animate ghost paused={!!paused} />)}
         {state.tiles.map((tile) => (
           <MergeTile
             key={tile.id}
+            skin={skin}
             theme={theme}
             value={tile.value}
             at={pos(tile.cell)}
@@ -172,6 +179,7 @@ export function NumberMergeView({ state, dispatch, theme, labels, paused, ended 
 
 /** One tile: slides from where it was, pops in when merged, grows when new. */
 function MergeTile({
+  skin,
   theme,
   value,
   at,
@@ -184,6 +192,7 @@ function MergeTile({
   ghost,
   paused,
 }: {
+  skin: Skin | null;
   theme: SageTheme;
   value: number;
   at: { x: number; y: number };
@@ -235,6 +244,9 @@ function MergeTile({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveKey, at.x, at.y]);
   const digits = String(value).length;
+  const jelly = Math.min(11, tileRank(value) + 1);
+  const number = { fontWeight: '800' as const, fontVariant: ['tabular-nums' as const], fontSize: Math.round(size * (digits <= 2 ? 0.46 : digits === 3 ? 0.38 : 0.3)) };
+  const edge = Math.max(1, Math.round(size * 0.025));
   return (
     <Animated.View
       pointerEvents="none"
@@ -255,10 +267,19 @@ function MergeTile({
           opacity,
           transform: [{ translateX: xy.x }, { translateY: xy.y }, { scale }],
         },
-        glow ? { shadowColor: glow, shadowOpacity: 1, shadowRadius: size * 0.2, shadowOffset: { width: 0, height: 0 }, elevation: 6 } : shadowStyle(theme, 'sm'),
+        skin ? bare : glow ? { shadowColor: glow, shadowOpacity: 1, shadowRadius: size * 0.2, shadowOffset: { width: 0, height: 0 }, elevation: 6 } : shadowStyle(theme, 'sm'),
       ]}
     >
-      <Text style={{ color: fg, fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: Math.round(size * (digits <= 2 ? 0.46 : digits === 3 ? 0.38 : 0.3)) }}>{paused ? '' : value}</Text>
+      {skin?.behind('jelly', size, size, { k: jelly })}
+      {/* A dark line round white numbers, so they read on pale jellies too. */}
+      {skin && !paused
+        ? OUTLINE.map(([x, y]) => (
+            <View key={`${x}${y}`} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x * edge }, { translateY: y * edge }] }}>
+              <Text style={{ ...number, color: skin.color(`jelly${jelly}`, 'dark') }}>{value}</Text>
+            </View>
+          ))
+        : null}
+      <Text style={{ ...number, color: skin?.color('number') ?? fg }}>{paused ? '' : value}</Text>
     </Animated.View>
   );
 }

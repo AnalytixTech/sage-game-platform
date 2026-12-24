@@ -11,7 +11,7 @@ const cards: Scene = [...['AS', '8H', '10D', 'QC', 'KH'].map((c): Scene[number] 
 const slots: Scene = [['slot', 60, 84, { on: false }], ['slot', 60, 84, { on: true }]];
 
 /** Colours that a game's view uses itself, for text and panels, so no drawing shows them. */
-export const VIEW_COLORS: Record<string, string[]> = { fiveDice: ['paper', 'print', 'held'], propertyTrade: ['print'], wordSearch: ['print', 'marker1', 'marker2', 'marker3', 'marker4', 'marker5'], wordRush: ['print', 'pickedPrint', 'trail'], crossword: ['word', 'chosen', 'pen', 'number'], cryptogram: ['paper', 'print', 'code', 'solved', 'chosen', 'keyPrint'], guessFive: ['print', 'nearPrint', 'wrongPrint'], hangman: ['print', 'hitPrint', 'line'], letterHive: ['print', 'honeyPrint'], wordGrid: ['squarePrint', 'print'], wordLadder: ['print'] };
+export const VIEW_COLORS: Record<string, string[]> = { fiveDice: ['paper', 'print', 'held'], propertyTrade: ['print'], wordSearch: ['print', 'marker1', 'marker2', 'marker3', 'marker4', 'marker5'], wordRush: ['print', 'pickedPrint', 'trail'], crossword: ['word', 'chosen', 'pen', 'number'], cryptogram: ['paper', 'print', 'code', 'solved', 'chosen', 'keyPrint'], guessFive: ['print', 'nearPrint', 'wrongPrint'], hangman: ['print', 'hitPrint', 'line'], letterHive: ['print', 'honeyPrint'], wordGrid: ['squarePrint', 'print'], wordLadder: ['print'], sudoku: ['printed', 'written', 'mistake'], kakuro: ['clue', 'printed', 'mistake', 'chosen'], mathCage: ['print', 'padPrint', 'chosen'], nonogram: ['clue'], mineField: ['one', 'two', 'three', 'four', 'more'], numberMerge: ['number'], slidingPuzzle: ['print'], tangram: ['outline', 'piece1', 'piece2', 'piece3', 'piece4', 'piece5', 'piece6', 'piece7'], quizMaster: ['print', 'badge', 'badgePrint'] };
 
 export const PART_SCENES: Record<string, Scene> = {
   tsoroYematatu: [board, ...pieces],
@@ -58,4 +58,14 @@ export const PART_SCENES: Record<string, Scene> = {
   unscramble: [...[0, 1, 2, 3, 4, 5].map((i): Scene[number] => ['magnet', 56, 56, { letter: 'ABCMEF'[i], i, used: i === 5 }]), ...['empty', 'typed', 'given', 'solved', 'missed'].map((look): Scene[number] => ['slot', 56, 56, { look }])],
   wordGrid: [['board', 340, 340, { n: 15, w3: '0 7 14', w2: '16 28', l3: '20 24', l2: '3 11' }], ...['', 'you', 'cpu', 'chosen', 'swap'].map((edge): Scene[number] => ['tile', 44, 44, { edge }]), ['rack', 340, 18]],
   wordLadder: [['rope', 14, 300], ['rung', 260, 52], ['rung', 260, 52, { ghost: true }], ...['plain', 'changed', 'placed', 'target', 'draft', 'empty'].map((tone): Scene[number] => ['tile', 44, 44, { tone }]), ['key', 32, 38], ['key', 48, 38, { go: true }]],
+  sudoku: [['board', 350, 350, { n: 9, bw: 3, bh: 3, pad: 10 }], ['pad', 60, 56]],
+  kakuro: [['board', 350, 350, { n: 5, pad: 9, walls: '0 1 2 5 10', clues: '1 2 5 10' }], ['pad', 60, 48]],
+  mathCage: [['board', 350, 350, { n: 4, pad: 12, cells: '11001 11110 21011 31101 10011 20101 20010 41101 31111 40001 41010 10111 21011 20110 31011 31110' }], ['pad', 60, 54]],
+  nonogram: [['board', 340, 340, { cols: 10, rows: 10, left: 90, top: 90, size: 24 }], ['stitch', 24, 24, { wrong: false }], ['stitch', 24, 24, { wrong: true }]],
+  mineField: [['field', 350, 350, { n: 5, pad: 7, size: 67, shut: '1110011000111111000011111' }], ['flag', 30, 30, { wrong: false }], ['flag', 30, 30, { wrong: true }], ['mine', 30, 30, { hit: false }], ['mine', 30, 30, { hit: true }]],
+  numberMerge: [['tray', 350, 350, { n: 4, gap: 9, size: 76 }], ...Array.from({ length: 11 }, (_, i): Scene[number] => ['jelly', 76, 76, { k: i + 1 }]), ['pad', 44, 44]],
+  slidingPuzzle: [['frame', 350, 350], ['tile', 80, 80, { home: false }], ['tile', 80, 80, { home: true }], ['edge', 80, 80]],
+  tangram: [['mat', 350, 357, { top: 292 }]],
+  memoryMatch: [['back', 80, 96], ...['', 'found', 'missed'].map((state): Scene[number] => ['face', 80, 96, { state }])],
+  quizMaster: [['screen', 350, 120], ['answer', 350, 60]],
 };
