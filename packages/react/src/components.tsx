@@ -567,7 +567,8 @@ function PlayingView({
   return (
     <div style={stack(theme.spacing.lg)}>
       {header}
-      <div style={{ position: 'relative', ...boardStyle }}>
+      {/* Pieces stack with z-indexes of their own (cards, pawns); while the cover is up they stay under it, and it stays off the host's page. */}
+      <div style={{ position: 'relative', isolation: snap.paused || confirmQuit ? 'isolate' : undefined, ...boardStyle }}>
         <BoardDirection><GameView
           state={snap.state}
           dispatch={dispatch}
@@ -590,7 +591,7 @@ function PlayingView({
               alignItems: 'flex-start',
               justifyContent: 'center',
               paddingTop: 60,
-              zIndex: 10,
+              zIndex: 900,
             }}
           >
             <FadeSlide>

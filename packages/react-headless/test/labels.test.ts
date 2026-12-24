@@ -42,3 +42,15 @@ describe('friendLabels', () => {
     expect(l.youWon).toBe(defaultLabels.youWon);
   });
 });
+
+describe('the line under the board in Play a friend', () => {
+  it('says whose move it is until the move comes back', async () => {
+    const { friendLabels, ticTacToeStatus } = await import('@sagegames/react-headless');
+    const { ticTacToeRules } = await import('@sagegames/game-tic-tac-toe');
+    const state = ticTacToeRules.init('s', ticTacToeRules.parseConfig({}));
+    expect(ticTacToeStatus(state, defaultLabels)).toBe('Your turn: tap an empty square');
+    expect(ticTacToeStatus(state, friendLabels(defaultLabels, 'Ada'))).toBe('Your turn: tap an empty square');
+    expect(ticTacToeStatus(state, friendLabels(defaultLabels, 'Ada', 'Waiting for Ada…'))).toBe('Waiting for Ada…');
+    expect(ticTacToeStatus({ ...state, over: true }, friendLabels(defaultLabels, 'Ada', 'Waiting for Ada…'))).toBeNull();
+  });
+});

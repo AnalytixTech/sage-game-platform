@@ -17,6 +17,12 @@ export interface TurnGameProps {
   onRematch?: (seat: MatchSeat) => void;
   onClose?: () => void;
   /**
+   * With `onClose`, a Close button stays at the top of the game: the player can leave and come back,
+   * without resigning. `false` hides it, for a screen that has its own; the end of the game and the
+   * error screens still offer Close.
+   */
+  closeButton?: boolean;
+  /**
    * Called when the game stops working on screen, for your error reporting. The player sees a
    * plain message with Try again and Close, and your own screen around it keeps working.
    */
@@ -56,11 +62,21 @@ function Friendly(props: TurnGameProps & CrashGuard) {
 
   const nameOfSeat = (seat: 0 | 1) => (match ? playerName(labels, match.players[seat]) : labels.opponent);
   const opponentName = opponent?.displayName?.trim() || labels.opponent;
+  // The board's own line speaks to whoever moves, so it says whose move it is when that isn't you.
+  const waiting =
+    !match || match.winner !== null || match.yourTurn
+      ? null
+      : state.watching
+        ? fmt(labels, labels.turnTheirs, { name: nameOfSeat(match.turn!) })
+        : fmt(labels, labels.turnWaiting, { name: opponentName });
   const gameLabels = useMemo(
-    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponentName),
+    () => friendLabels(labels, state.watching ? (match ? nameOfSeat(1) : null) : opponentName, waiting),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labels, opponentName, state.watching, match?.matchId]
+    [labels, opponentName, state.watching, match?.matchId, waiting]
   );
+
+  // The end of the game and the error card have a Close of their own.
+  const canClose = !!props.onClose && props.closeButton !== false && state.phase !== 'error' && (!match || match.winner === null);
 
   let body: ReactNode = null;
   if (state.phase === 'error') {
@@ -158,7 +174,7 @@ function Friendly(props: TurnGameProps & CrashGuard) {
             <Card style={{ gap: theme.spacing.sm }}>
               <Body center>{fmt(labels, labels.resignConfirm, { name: opponentName })}</Body>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button variant="ghost" label={labels.close} onPress={() => setConfirmResign(false)} style={{ flex: 1 }} />
+                <Button variant="ghost" label={labels.keepPlaying} onPress={() => setConfirmResign(false)} style={{ flex: 1 }} />
                 <Button label={labels.resign} onPress={() => (setConfirmResign(false), g.resign())} style={{ flex: 1 }} />
               </View>
             </Card>
@@ -172,6 +188,12 @@ function Friendly(props: TurnGameProps & CrashGuard) {
 
   return (
     <ScrollView style={[{ backgroundColor: c.background }, directionStyle(labels.direction), props.style]} contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+      {canClose && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm }}>
+          <Text style={[typeStyle(theme, theme.typography.caption), { color: c.textMuted, flexShrink: 1 }]}>{match && !state.watching ? labels.turnSaved : ''}</Text>
+          <Button compact variant="secondary" icon="close" label={labels.close} onPress={props.onClose!} testID="turn-close" />
+        </View>
+      )}
       {state.reconnecting && (
         <FadeSlide from="top" style={{ alignSelf: 'center' }}>
           <View accessibilityRole="alert" style={{ backgroundColor: c.warning, borderRadius: theme.radii.pill, paddingHorizontal: 14, paddingVertical: 6 }}>

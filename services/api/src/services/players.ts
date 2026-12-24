@@ -63,7 +63,7 @@ export function withoutPlayer(value: unknown, user: string, alias: string): unkn
   if (!value || typeof value !== 'object') return value;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
-    if ((k === 'externalUserId' || k === 'vs' || k === 'winner') && v === user) out[k] = alias;
+    if ((k === 'externalUserId' || k === 'vs' || k === 'winner' || k === 'requestedBy') && v === user) out[k] = alias;
     else if (k === 'players' && Array.isArray(v)) out[k] = v.map((p) => (p === user ? alias : withoutPlayer(p, user, alias)));
     else out[k] = withoutPlayer(v, user, alias);
   }

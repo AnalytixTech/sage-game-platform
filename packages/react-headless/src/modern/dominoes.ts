@@ -95,6 +95,7 @@ export function dominoesStatus(state: DominoesState, labels: SageLabels, choosin
     const head = !h || h.winner === null ? w.tiedHand : h.winner === 0 ? fmt(labels, w.wonHand, { n: h.points }) : fmt(labels, w.lostHand, { n: h.points });
     return `${head}. ${w.dealNext}`;
   }
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (state.turn !== 0) return null;
   if (choosingEnd) return w.pickEnd;
   const o = dominoOptions(state, 0);

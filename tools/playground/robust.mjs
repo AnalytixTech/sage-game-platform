@@ -1,6 +1,7 @@
 // What a player sees when something goes wrong, in a real browser (needs `pnpm run playground`).
 //   node tools/playground/robust.mjs <outDir> [sdk=web]
 import { chromium } from 'playwright';
+import { leftOver, likeAPhone } from './hermes.mjs';
 import fs from 'fs';
 
 const out = process.argv[2] ?? 'shots';
@@ -13,7 +14,9 @@ const check = (cond, msg) => {
   if (!cond) failures.push(msg);
 };
 
-const browser = await chromium.launch();
+// The React Native SDK runs with only what phones have; the web SDK keeps the whole browser.
+const PHONE = process.argv[3] !== 'sdk=web';
+const browser = PHONE ? likeAPhone(await chromium.launch()) : await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const shot = (name) => page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
 const text = () => page.locator('body').innerText();
@@ -25,6 +28,11 @@ const text = () => page.locator('body').innerText();
   const crashes = await page.evaluate(() => window.crashes ?? []);
   check(crashes.length === 0, `rgba() colours: no game crashes${crashes.length ? ` (${crashes.join('; ')})` : ''}`);
   check((await text()).includes('57 games played'), 'rgba() colours: all 57 games were played');
+}
+
+if (PHONE) {
+  const extra = await leftOver(page);
+  check(!extra.length, `the browser has only what phones have${extra.length ? ` (still there: ${extra.join(', ')})` : ''}`);
 }
 
 // ---- A game that crashes while it is being played, inside the host's own screen

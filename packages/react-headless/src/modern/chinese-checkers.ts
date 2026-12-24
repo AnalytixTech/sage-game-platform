@@ -114,6 +114,7 @@ export function chineseCheckersStatus(state: ChineseCheckersState, labels: SageL
     if (state.endReason === 'move_limit' || state.endReason === 'stuck') return state.outcome === 'win' ? text.limitWin : state.outcome === 'loss' ? fmt(labels, text.limitLoss, { cpu }) : text.draw;
     return state.outcome === 'win' ? text.won : fmt(labels, text.lost, { cpu });
   }
+  if (labels.boardWaiting) return labels.boardWaiting;
   if (picked) return text.pickTarget;
   const log = state.lastMoves;
   const last = log[log.length - 1];

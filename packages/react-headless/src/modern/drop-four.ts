@@ -69,6 +69,7 @@ export function dropFourThreats(state: Pick<DropFourState, 'board'>): number[] {
 /** The line under the board: what to do now (null once the game is over). */
 export function dropFourStatus(state: DropFourState, labels: SageLabels, popping = false): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = dropFourText(labels);
   if (popping) return text.popPick;
   const threats = dropFourThreats(state);

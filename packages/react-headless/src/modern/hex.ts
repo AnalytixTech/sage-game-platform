@@ -63,6 +63,7 @@ export const hexEvents: EventDetector<HexState> = (prev, next) => {
 /** The line under the board: what to do now (null once the game is over). */
 export function hexStatus(state: HexState, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = hexText(labels);
   if (hexCanSwap(state)) return text.canSwap;
   const last = state.lastMoves[state.lastMoves.length - 1];

@@ -2,6 +2,7 @@
 //   node tools/playground/play.mjs <outDir>
 // Uses the compiled rules (pnpm run build:packages) with the playground's seed to know the answers.
 import { chromium } from 'playwright';
+import { leftOver, likeAPhone } from './hermes.mjs';
 import { createRequire } from 'module';
 import fs from 'fs';
 
@@ -32,7 +33,9 @@ const check = (cond, msg) => {
   if (!cond) failures.push(msg);
 };
 
-const browser = await chromium.launch();
+// The React Native SDK runs with only what phones have; the web SDK keeps the whole browser.
+const PHONE = process.argv[3] !== 'sdk=web';
+const browser = PHONE ? likeAPhone(await chromium.launch()) : await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -71,6 +74,12 @@ async function cellCenter(testId, n, row, col, gap = 0, border = 1) {
   const inner = box.width - 2 * border;
   const size = (inner - gap * (n - 1)) / n;
   return { x: box.x + border + col * (size + gap) + size / 2, y: box.y + border + row * (size + gap) + size / 2 };
+}
+
+if (PHONE) {
+  await page.goto(BASE);
+  const extra = await leftOver(page);
+  check(!extra.length, `the browser has only what phones have${extra.length ? ` (still there: ${extra.join(', ')})` : ''}`);
 }
 
 // ---- Memory, through the full launcher: intro → play → verified result + leaderboard

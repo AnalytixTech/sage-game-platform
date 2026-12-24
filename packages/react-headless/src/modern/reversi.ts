@@ -62,6 +62,7 @@ export const reversiEvents: EventDetector<ReversiState> = (prev, next) => {
 /** The line under the board: what to do now (null once the game is over). */
 export function reversiStatus(state: ReversiState, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = reversiText(labels);
   const last = state.lastMoves[state.lastMoves.length - 1];
   const before = state.lastMoves[state.lastMoves.length - 2];

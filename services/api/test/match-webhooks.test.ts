@@ -111,7 +111,7 @@ describe('match webhooks', () => {
     const created = await events('match.created');
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({
-      matchId: made.body.matchId, rematchOf: m.matchId, contextId: 'dm:1', kind: 'turns', turnTimeoutSec: 600, tournamentId: null,
+      matchId: made.body.matchId, rematchOf: m.matchId, requestedBy: 'ada', contextId: 'dm:1', kind: 'turns', turnTimeoutSec: 600, tournamentId: null,
       players: [{ externalUserId: 'ben', displayName: 'Ben', seat: 0 }, { externalUserId: 'ada', displayName: 'Ada', seat: 1 }],
     });
     expect((await events('match.turn')).at(-1)).toMatchObject({ matchId: made.body.matchId, turn: { externalUserId: 'ben' } });

@@ -31,6 +31,7 @@ export function daraPreview(board: readonly DaraCell[], path: readonly number[])
 /** The line under the board: what to do now (null once the game is over). */
 export function daraStatus(state: DaraState, pick: PointPickModel, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const left = DARA_PIECES - state.placed[0];
   if (left > 0) return labels.placePiece.replace('{n}', String(left));
   if (pick.path.length >= 2) return labels.pickCapture;

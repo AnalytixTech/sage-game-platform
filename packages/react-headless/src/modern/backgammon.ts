@@ -91,6 +91,7 @@ export const backgammonEvents: EventDetector<BackgammonState> = (prev, next) => 
 /** The line beside the board: what to do now, or what the turn on show did (null once the game is over). */
 export function backgammonStatus(state: BackgammonState, labels: SageLabels, playing = false, picked = false, versus = false): string | null {
   if (state.over) return null;
+  if (!playing && labels.boardWaiting) return labels.boardWaiting;
   const text = backgammonText(labels);
   const name = backgammonOpponent(labels, versus);
   const last = state.log[state.log.length - 1];

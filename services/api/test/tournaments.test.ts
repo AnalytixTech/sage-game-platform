@@ -9,9 +9,11 @@ const HOUR = 3_600_000;
 describe('Tournaments', () => {
   let env: TestEnv;
   let key: string;
+  let app: Awaited<ReturnType<typeof setupApp>>;
   beforeEach(async () => {
     env = await createTestEnv();
-    key = (await setupApp(env)).key;
+    app = await setupApp(env);
+    key = app.key;
   });
   afterEach(async () => {
     await env.close();
@@ -85,6 +87,8 @@ describe('Tournaments', () => {
   });
 
   it('replays a drawn knockout game, then sends the higher seed through', async () => {
+    await env.api.put(`/portal/api/apps/${app.appId}/webhook`).set(auth(app.dev.token)).send({ url: 'https://example.test/hooks' });
+    await env.api.patch(`/portal/api/apps/${app.appId}`).set(auth(app.dev.token)).send({ webhookEvents: ['match.created'] });
     const t = await create({ format: 'knockout', players: players('ada', 'ben') });
     const started = (await env.api.post(`/v2/tournaments/${t.tournamentId}/start`).set(auth(key))).body;
     const hook = tournamentHook(env.ctx);
@@ -100,6 +104,9 @@ describe('Tournaments', () => {
     const replay = (await get(t.tournamentId)).games[0];
     expect(replay.matchId).not.toBe(first);
     expect(replay.status).toBe('playing');
+    // Announced like a rematch, but nobody asked for it.
+    const made = await env.db.selectFrom('sagegames_webhook_deliveries').select('payload').where('event_type', '=', 'match.created').execute();
+    expect(made.map((r) => (typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload))).toEqual([expect.objectContaining({ matchId: replay.matchId, rematchOf: first, requestedBy: null })]);
     await draw();
     await draw();
     const done = await get(t.tournamentId);

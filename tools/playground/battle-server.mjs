@@ -52,7 +52,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
     let raw = '';
     for await (const chunk of req) raw += chunk;
-    const { gameId = 'game_memory_001', players = 2, config, kind } = raw ? JSON.parse(raw) : {};
+    const { gameId = 'game_memory_001', players = 2, config, kind, watch } = raw ? JSON.parse(raw) : {};
     const names = ['Ada', 'Bayo', 'Chidi', 'Dayo'].slice(0, players);
     const match = await call('POST', '/v2/matches', {
       gameId,
@@ -60,12 +60,14 @@ const server = http.createServer(async (req, res) => {
       players: names.map((n) => ({ externalUserId: n.toLowerCase(), displayName: n })),
       contextId: 'group:playground',
       config,
+      ...(watch ? { allowSpectators: true } : {}),
     });
     const seats = [];
     for (const n of names) seats.push(await call('POST', `/v2/matches/${match.matchId}/tokens`, { externalUserId: n.toLowerCase() }));
+    const watchToken = watch ? (await call('POST', `/v2/matches/${match.matchId}/watch`, {})) : undefined;
     const row = await db.selectFrom('sagegames_matches').select(['seed', 'resolved_config']).where('id', '=', match.matchId).executeTakeFirstOrThrow();
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ matchId: match.matchId, seats, names, seed: row.seed, config: row.resolved_config }));
+    return res.end(JSON.stringify({ matchId: match.matchId, seats, names, watchToken: watchToken?.watchToken, seed: row.seed, config: row.resolved_config }));
   }
   app(req, res);
 });

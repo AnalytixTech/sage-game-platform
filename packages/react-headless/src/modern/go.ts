@@ -115,6 +115,7 @@ export function goInAtari(state: Pick<GoState, 'board' | 'size'>): number[] {
 /** The line under the board: what to do now (null once the game is over). */
 export function goStatus(state: GoState, labels: SageLabels): string | null {
   if (state.over) return null;
+  if (labels.boardWaiting) return labels.boardWaiting;
   const text = goText(labels);
   const last = state.lastMoves[state.lastMoves.length - 1];
   const mine = state.lastMoves[state.lastMoves.length - 2];
