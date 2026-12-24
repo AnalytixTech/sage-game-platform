@@ -238,7 +238,7 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0(react-native@0.89.0(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))
       '@sagegames/react-native':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/react-native
       react:
         specifier: ^19.3.0
@@ -250,7 +250,7 @@ importers:
   examples/react-web-app:
     dependencies:
       '@sagegames/react':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/react
       react:
         specifier: ^19.3.0
@@ -262,535 +262,535 @@ importers:
   games/ayo:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/backgammon:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/chess:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/chinese-checkers:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/code-breaker:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/crazy-eights:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/crossword:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/cryptogram:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/dara:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/dominoes:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/dots-boxes:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/draughts:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/drop-four:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/fanorona:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/five-dice:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/five-in-a-row:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/fleet-hunt:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/freecell:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/go:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/guess-five:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/hangman:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/hearts:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/hex:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/kakuro:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/letter-hive:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/ludo:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/mahjong-solitaire:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/math-cage:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/memory-match:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/mine-field:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/morabaraba:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/nine-mens-morris:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/nonogram:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/number-merge:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/number-tiles:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/peg-solitaire:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/property-trade:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/quiz-master:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/reversi:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/rummy:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/sliding-puzzle:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/snakes-ladders:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/solitaire:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/spades:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/spider-solitaire:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/sudoku:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/tangram:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/tic-tac-toe:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/tsoro:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/tsoro-yematatu:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/unscramble:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/whot:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/word-grid:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/word-ladder:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-crossword':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../crossword
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../word-rush
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/word-rush:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/word-search:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   games/xiangqi:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
 
   packages/art:
@@ -815,565 +815,565 @@ importers:
   packages/core:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../engine
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../types
 
   packages/engine:
     dependencies:
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../types
 
   packages/react:
     dependencies:
       '@sagegames/core':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../core
       '@sagegames/game-ayo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ayo
       '@sagegames/game-backgammon':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/backgammon
       '@sagegames/game-chess':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chess
       '@sagegames/game-chinese-checkers':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chinese-checkers
       '@sagegames/game-code-breaker':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/code-breaker
       '@sagegames/game-crazy-eights':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crazy-eights
       '@sagegames/game-crossword':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crossword
       '@sagegames/game-cryptogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/cryptogram
       '@sagegames/game-dara':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dara
       '@sagegames/game-dominoes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dominoes
       '@sagegames/game-dots-boxes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dots-boxes
       '@sagegames/game-draughts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/draughts
       '@sagegames/game-drop-four':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/drop-four
       '@sagegames/game-fanorona':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fanorona
       '@sagegames/game-five-dice':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-dice
       '@sagegames/game-five-in-a-row':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-in-a-row
       '@sagegames/game-fleet-hunt':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fleet-hunt
       '@sagegames/game-freecell':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/freecell
       '@sagegames/game-go':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/go
       '@sagegames/game-guess-five':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/guess-five
       '@sagegames/game-hangman':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hangman
       '@sagegames/game-hearts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hearts
       '@sagegames/game-hex':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hex
       '@sagegames/game-kakuro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/kakuro
       '@sagegames/game-letter-hive':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/letter-hive
       '@sagegames/game-ludo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ludo
       '@sagegames/game-mahjong-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mahjong-solitaire
       '@sagegames/game-math-cage':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/math-cage
       '@sagegames/game-memory-match':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/memory-match
       '@sagegames/game-mine-field':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mine-field
       '@sagegames/game-morabaraba':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/morabaraba
       '@sagegames/game-nine-mens-morris':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nine-mens-morris
       '@sagegames/game-nonogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nonogram
       '@sagegames/game-number-merge':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-merge
       '@sagegames/game-number-tiles':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-tiles
       '@sagegames/game-peg-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/peg-solitaire
       '@sagegames/game-property-trade':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/property-trade
       '@sagegames/game-quiz-master':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/quiz-master
       '@sagegames/game-reversi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/reversi
       '@sagegames/game-rummy':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/rummy
       '@sagegames/game-sliding-puzzle':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sliding-puzzle
       '@sagegames/game-snakes-ladders':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/snakes-ladders
       '@sagegames/game-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/solitaire
       '@sagegames/game-spades':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spades
       '@sagegames/game-spider-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spider-solitaire
       '@sagegames/game-sudoku':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sudoku
       '@sagegames/game-tangram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tangram
       '@sagegames/game-tic-tac-toe':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tic-tac-toe
       '@sagegames/game-tsoro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro
       '@sagegames/game-tsoro-yematatu':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro-yematatu
       '@sagegames/game-unscramble':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/unscramble
       '@sagegames/game-whot':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/whot
       '@sagegames/game-word-grid':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-grid
       '@sagegames/game-word-ladder':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-ladder
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-rush
       '@sagegames/game-word-search':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-search
       '@sagegames/game-xiangqi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/xiangqi
       '@sagegames/react-headless':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../react-headless
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../types
 
   packages/react-headless:
     dependencies:
       '@sagegames/core':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../core
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../engine
       '@sagegames/game-ayo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ayo
       '@sagegames/game-backgammon':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/backgammon
       '@sagegames/game-chess':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chess
       '@sagegames/game-chinese-checkers':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chinese-checkers
       '@sagegames/game-code-breaker':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/code-breaker
       '@sagegames/game-crazy-eights':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crazy-eights
       '@sagegames/game-crossword':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crossword
       '@sagegames/game-cryptogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/cryptogram
       '@sagegames/game-dara':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dara
       '@sagegames/game-dominoes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dominoes
       '@sagegames/game-dots-boxes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dots-boxes
       '@sagegames/game-draughts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/draughts
       '@sagegames/game-drop-four':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/drop-four
       '@sagegames/game-fanorona':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fanorona
       '@sagegames/game-five-dice':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-dice
       '@sagegames/game-five-in-a-row':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-in-a-row
       '@sagegames/game-fleet-hunt':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fleet-hunt
       '@sagegames/game-freecell':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/freecell
       '@sagegames/game-go':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/go
       '@sagegames/game-guess-five':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/guess-five
       '@sagegames/game-hangman':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hangman
       '@sagegames/game-hearts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hearts
       '@sagegames/game-hex':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hex
       '@sagegames/game-kakuro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/kakuro
       '@sagegames/game-letter-hive':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/letter-hive
       '@sagegames/game-ludo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ludo
       '@sagegames/game-mahjong-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mahjong-solitaire
       '@sagegames/game-math-cage':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/math-cage
       '@sagegames/game-memory-match':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/memory-match
       '@sagegames/game-mine-field':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mine-field
       '@sagegames/game-morabaraba':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/morabaraba
       '@sagegames/game-nine-mens-morris':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nine-mens-morris
       '@sagegames/game-nonogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nonogram
       '@sagegames/game-number-merge':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-merge
       '@sagegames/game-number-tiles':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-tiles
       '@sagegames/game-peg-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/peg-solitaire
       '@sagegames/game-property-trade':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/property-trade
       '@sagegames/game-quiz-master':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/quiz-master
       '@sagegames/game-reversi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/reversi
       '@sagegames/game-rummy':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/rummy
       '@sagegames/game-sliding-puzzle':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sliding-puzzle
       '@sagegames/game-snakes-ladders':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/snakes-ladders
       '@sagegames/game-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/solitaire
       '@sagegames/game-spades':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spades
       '@sagegames/game-spider-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spider-solitaire
       '@sagegames/game-sudoku':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sudoku
       '@sagegames/game-tangram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tangram
       '@sagegames/game-tic-tac-toe':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tic-tac-toe
       '@sagegames/game-tsoro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro
       '@sagegames/game-tsoro-yematatu':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro-yematatu
       '@sagegames/game-unscramble':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/unscramble
       '@sagegames/game-whot':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/whot
       '@sagegames/game-word-grid':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-grid
       '@sagegames/game-word-ladder':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-ladder
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-rush
       '@sagegames/game-word-search':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-search
       '@sagegames/game-xiangqi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/xiangqi
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../types
 
   packages/react-native:
     dependencies:
       '@sagegames/core':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../core
       '@sagegames/game-ayo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ayo
       '@sagegames/game-backgammon':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/backgammon
       '@sagegames/game-chess':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chess
       '@sagegames/game-chinese-checkers':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chinese-checkers
       '@sagegames/game-code-breaker':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/code-breaker
       '@sagegames/game-crazy-eights':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crazy-eights
       '@sagegames/game-crossword':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crossword
       '@sagegames/game-cryptogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/cryptogram
       '@sagegames/game-dara':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dara
       '@sagegames/game-dominoes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dominoes
       '@sagegames/game-dots-boxes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dots-boxes
       '@sagegames/game-draughts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/draughts
       '@sagegames/game-drop-four':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/drop-four
       '@sagegames/game-fanorona':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fanorona
       '@sagegames/game-five-dice':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-dice
       '@sagegames/game-five-in-a-row':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-in-a-row
       '@sagegames/game-fleet-hunt':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fleet-hunt
       '@sagegames/game-freecell':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/freecell
       '@sagegames/game-go':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/go
       '@sagegames/game-guess-five':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/guess-five
       '@sagegames/game-hangman':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hangman
       '@sagegames/game-hearts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hearts
       '@sagegames/game-hex':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hex
       '@sagegames/game-kakuro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/kakuro
       '@sagegames/game-letter-hive':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/letter-hive
       '@sagegames/game-ludo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ludo
       '@sagegames/game-mahjong-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mahjong-solitaire
       '@sagegames/game-math-cage':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/math-cage
       '@sagegames/game-memory-match':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/memory-match
       '@sagegames/game-mine-field':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mine-field
       '@sagegames/game-morabaraba':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/morabaraba
       '@sagegames/game-nine-mens-morris':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nine-mens-morris
       '@sagegames/game-nonogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nonogram
       '@sagegames/game-number-merge':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-merge
       '@sagegames/game-number-tiles':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-tiles
       '@sagegames/game-peg-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/peg-solitaire
       '@sagegames/game-property-trade':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/property-trade
       '@sagegames/game-quiz-master':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/quiz-master
       '@sagegames/game-reversi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/reversi
       '@sagegames/game-rummy':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/rummy
       '@sagegames/game-sliding-puzzle':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sliding-puzzle
       '@sagegames/game-snakes-ladders':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/snakes-ladders
       '@sagegames/game-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/solitaire
       '@sagegames/game-spades':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spades
       '@sagegames/game-spider-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spider-solitaire
       '@sagegames/game-sudoku':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sudoku
       '@sagegames/game-tangram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tangram
       '@sagegames/game-tic-tac-toe':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tic-tac-toe
       '@sagegames/game-tsoro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro
       '@sagegames/game-tsoro-yematatu':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro-yematatu
       '@sagegames/game-unscramble':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/unscramble
       '@sagegames/game-whot':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/whot
       '@sagegames/game-word-grid':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-grid
       '@sagegames/game-word-ladder':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-ladder
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-rush
       '@sagegames/game-word-search':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-search
       '@sagegames/game-xiangqi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/xiangqi
       '@sagegames/react-headless':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../react-headless
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../types
 
   packages/types: {}
@@ -1381,181 +1381,181 @@ importers:
   services/api:
     dependencies:
       '@sagegames/engine':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/engine
       '@sagegames/game-ayo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ayo
       '@sagegames/game-backgammon':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/backgammon
       '@sagegames/game-chess':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chess
       '@sagegames/game-chinese-checkers':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/chinese-checkers
       '@sagegames/game-code-breaker':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/code-breaker
       '@sagegames/game-crazy-eights':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crazy-eights
       '@sagegames/game-crossword':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/crossword
       '@sagegames/game-cryptogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/cryptogram
       '@sagegames/game-dara':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dara
       '@sagegames/game-dominoes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dominoes
       '@sagegames/game-dots-boxes':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/dots-boxes
       '@sagegames/game-draughts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/draughts
       '@sagegames/game-drop-four':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/drop-four
       '@sagegames/game-fanorona':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fanorona
       '@sagegames/game-five-dice':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-dice
       '@sagegames/game-five-in-a-row':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/five-in-a-row
       '@sagegames/game-fleet-hunt':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/fleet-hunt
       '@sagegames/game-freecell':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/freecell
       '@sagegames/game-go':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/go
       '@sagegames/game-guess-five':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/guess-five
       '@sagegames/game-hangman':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hangman
       '@sagegames/game-hearts':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hearts
       '@sagegames/game-hex':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/hex
       '@sagegames/game-kakuro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/kakuro
       '@sagegames/game-letter-hive':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/letter-hive
       '@sagegames/game-ludo':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/ludo
       '@sagegames/game-mahjong-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mahjong-solitaire
       '@sagegames/game-math-cage':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/math-cage
       '@sagegames/game-memory-match':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/memory-match
       '@sagegames/game-mine-field':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/mine-field
       '@sagegames/game-morabaraba':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/morabaraba
       '@sagegames/game-nine-mens-morris':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nine-mens-morris
       '@sagegames/game-nonogram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/nonogram
       '@sagegames/game-number-merge':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-merge
       '@sagegames/game-number-tiles':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/number-tiles
       '@sagegames/game-peg-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/peg-solitaire
       '@sagegames/game-property-trade':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/property-trade
       '@sagegames/game-quiz-master':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/quiz-master
       '@sagegames/game-reversi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/reversi
       '@sagegames/game-rummy':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/rummy
       '@sagegames/game-sliding-puzzle':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sliding-puzzle
       '@sagegames/game-snakes-ladders':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/snakes-ladders
       '@sagegames/game-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/solitaire
       '@sagegames/game-spades':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spades
       '@sagegames/game-spider-solitaire':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/spider-solitaire
       '@sagegames/game-sudoku':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/sudoku
       '@sagegames/game-tangram':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tangram
       '@sagegames/game-tic-tac-toe':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tic-tac-toe
       '@sagegames/game-tsoro':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro
       '@sagegames/game-tsoro-yematatu':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/tsoro-yematatu
       '@sagegames/game-unscramble':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/unscramble
       '@sagegames/game-whot':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/whot
       '@sagegames/game-word-grid':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-grid
       '@sagegames/game-word-ladder':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-ladder
       '@sagegames/game-word-rush':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-rush
       '@sagegames/game-word-search':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/word-search
       '@sagegames/game-xiangqi':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../games/xiangqi
       '@sagegames/types':
-        specifier: 2.7.1
+        specifier: 2.7.2
         version: link:../../packages/types
       '@sentry/node':
         specifier: ^11.27.0

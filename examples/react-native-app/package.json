@@ -6,7 +6,7 @@
   "main": "App.tsx",
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
-    "@sagegames/react-native": "2.7.1",
+    "@sagegames/react-native": "2.7.2",
     "react": "^19.3.0",
     "react-native": "*"
   }

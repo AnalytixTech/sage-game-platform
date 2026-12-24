@@ -1,6 +1,6 @@
 {
   "name": "@sagegames/types",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "Core TypeScript definitions and contracts for SageGame Platform",
   "repository": {
     "type": "git",
