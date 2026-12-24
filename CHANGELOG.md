@@ -2,7 +2,9 @@
 
 All public packages share one version. Platform (server) releases are listed with them; a platform release that needs no SDK change, like 3.0, leaves the packages' version alone.
 
-## Unreleased
+## 2.8.1
+
+A fix for React Native. Nothing to migrate.
 
 - **React Native: the "End game?" and pause boxes can be tapped again in every game.** On a phone, the pieces could show over them and take the taps in Chess, Xiangqi, Backgammon, Solitaire, Spider Solitaire, FreeCell and Spades, and in Naija Whot with rich graphics. The board now stays under them. The web version never had this.
 
