@@ -204,6 +204,12 @@
       ],
       "@sagegames/game-tangram": [
         "games/tangram/src/index.ts"
+      ],
+      "@sagegames/art": [
+        "packages/art/src/index.ts"
+      ],
+      "@sagegames/art/native": [
+        "packages/art/src/native.ts"
       ]
     }
   },
@@ -259,6 +265,9 @@
     },
     {
       "path": "./packages/react-headless"
+    },
+    {
+      "path": "./packages/art"
     },
     {
       "path": "./packages/react"

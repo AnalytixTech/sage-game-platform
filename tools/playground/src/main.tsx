@@ -9,6 +9,7 @@
  *   &brand=e11d48&mode=dark|light              createTheme from a brand colour instead
  *   &motion=off                                 reduced motion
  *   &colors=rgba                                see-through text and borders, as many hosts' own themes have
+ *   &gfx=rich|auto                               rich graphics; &look={json} adds any other graphics setting
  *   &auto=1                                     launcher and battle: window.autoplay[seat]() plays that seat's next move
  *   ?view=battle&close=<1|own>                  Play a friend with onClose (own: the host draws its own button); &watch=1 adds a watcher
  *   ?view=auto                                  every game plays itself, one after another (robust.mjs)
@@ -17,6 +18,7 @@
  *   ?view=board&from=<load|given>                a leaderboard outside a game, from a pretend backend (window.boardAsked lists its requests)
  *   ?view=tournament&t=semis|byes|league|finished|open&you=<id>   the tournament bracket screen
  */
+import './svg';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { View } from 'react-native';
@@ -53,6 +55,8 @@ import {
   TurnGame,
 } from '@sagegames/react-native';
 import * as Web from '@sagegames/react';
+import { richArt } from '@sagegames/art';
+import { richArt as nativeArt } from '@sagegames/art/native';
 import { sampleTournaments } from '../../../packages/react-headless/test/tournamentFixtures';
 import { nextMove, statesDuringPlay } from '../../../test/support/autoplay';
 
@@ -68,6 +72,10 @@ const theme =
     : baseTheme;
 const reduceMotion = params.get('motion') === 'off' ? true : undefined;
 const view = params.get('view') ?? 'memory';
+const gfx = params.get('gfx') as 'rich' | 'auto' | null;
+const graphicsWith = (art: typeof richArt) => (gfx ? { level: gfx, art, ...JSON.parse(params.get('look') ?? '{}') } : undefined);
+const webGraphics = graphicsWith(richArt);
+const nativeGraphics = graphicsWith(nativeArt);
 /** sdk=web renders @sagegames/react (DOM) instead of @sagegames/react-native. */
 const web = params.get('sdk') === 'web';
 
@@ -280,7 +288,7 @@ const hostBoardProps = params.get('from') === 'given' ? { board: hostBoard('all_
 function WebApp() {
   if (view === 'board') {
     return (
-      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics}>
         <div style={{ maxWidth: 480, margin: '0 auto', padding: 16, boxSizing: 'border-box', minHeight: '100vh', background: theme.colors.background }}>
           <Web.LeaderboardList {...hostBoardProps} />
         </div>
@@ -289,7 +297,7 @@ function WebApp() {
   }
   if (view === 'tournament') {
     return (
-      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+      <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics}>
         <div style={{ maxWidth: params.get('wide') ? 'none' : 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
           <Web.TournamentBracket tournament={sampleTournament} you={sampleYou} refreshMs={0} onPlay={() => undefined} onOpenGame={() => undefined} />
         </div>
@@ -300,7 +308,7 @@ function WebApp() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
           {crashLimit > 0 && <HostHeader />}
           <Web.GameLauncher
@@ -317,7 +325,7 @@ function WebApp() {
   const plugin = plugins[view as keyof typeof plugins] ?? Web.memoryMatch;
   const config = localConfig();
   return (
-    <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+    <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics}>
       <div style={{ maxWidth: params.get('wide') ? 'none' : 480, margin: '0 auto', minHeight: '100vh', background: theme.colors.background }}>
         <Web.GamePreview plugin={plugin} seed={params.get('seed') ?? 'playground'} config={config} />
       </div>
@@ -362,11 +370,11 @@ function BattleApp() {
               {closed.includes(i) ? (
                 <button data-testid={`reopen-${i}`} onClick={() => setClosed((c) => c.filter((x) => x !== i))}>Open the game again</button>
               ) : web ? (
-                <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+                <Web.SageGameProvider games={webLauncherGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics} baseUrl={base}>
                   {turns ? <Web.TurnGame {...who} /> : <Web.MatchLauncher seat={seat!} onCrash={onCrash} style={{ minHeight: '100vh' }} />}
                 </Web.SageGameProvider>
               ) : (
-                <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl={base}>
+                <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics} baseUrl={base}>
                   {turns ? <TurnGame {...who} /> : <MatchLauncher seat={seat!} onCrash={onCrash} />}
                 </SageGameProvider>
               )}
@@ -417,11 +425,11 @@ function AutoApp() {
   return (
     <div className="sg-root" style={column}>
       {web ? (
-        <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion}>
+        <Web.SageGameProvider games={Web.allGames} theme={theme} reduceMotion={reduceMotion} graphics={webGraphics}>
           <AutoPlay games={Web.allGames} />
         </Web.SageGameProvider>
       ) : (
-        <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+        <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics}>
           <AutoPlay games={allGames} />
         </SageGameProvider>
       )}
@@ -435,7 +443,7 @@ function App() {
   if (web) return <WebApp />;
   if (view === 'board') {
     return (
-      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics}>
         <View style={{ padding: 16, minHeight: '100%' as unknown as number, backgroundColor: theme.colors.background }}>
           <LeaderboardList {...hostBoardProps} />
         </View>
@@ -444,7 +452,7 @@ function App() {
   }
   if (view === 'tournament') {
     return (
-      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+      <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics}>
         <View style={{ height: '100vh' as unknown as number, backgroundColor: theme.colors.background }}>
           <TournamentBracket tournament={sampleTournament} you={sampleYou} refreshMs={0} onPlay={() => undefined} onOpenGame={() => undefined} />
         </View>
@@ -454,7 +462,7 @@ function App() {
   if (view === 'launcher') {
     const gameId = params.get('game') ?? 'game_memory_001';
     return (
-      <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} baseUrl="https://mock" fetch={mockFetch(gameId)}>
+      <SageGameProvider games={launcherGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics} baseUrl="https://mock" fetch={mockFetch(gameId)}>
         <View style={{ height: '100%' as unknown as number }}>
           {crashLimit > 0 && <HostHeader />}
           <GameLauncher
@@ -471,7 +479,7 @@ function App() {
   const plugin = previews[view as keyof typeof previews] ?? memoryMatch;
   const config = localConfig();
   return (
-    <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion}>
+    <SageGameProvider games={allGames} theme={theme} reduceMotion={reduceMotion} graphics={nativeGraphics}>
       <View style={{ minHeight: '100%' as unknown as number, backgroundColor: theme.colors.background }}>
         <GamePreview plugin={plugin} seed={params.get('seed') ?? 'playground'} config={config} />
       </View>

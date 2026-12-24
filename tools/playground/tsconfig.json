@@ -14,6 +14,12 @@
       "@sagegames/core": [
         "packages/core/src/index.ts"
       ],
+      "@sagegames/art": [
+        "packages/art/src/index.ts"
+      ],
+      "@sagegames/art/native": [
+        "packages/art/src/native.ts"
+      ],
       "@sagegames/react-headless": [
         "packages/react-headless/src/index.ts"
       ],

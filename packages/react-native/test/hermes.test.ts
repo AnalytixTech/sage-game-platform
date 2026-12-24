@@ -69,7 +69,7 @@ const lacking = (used: Map<string, string>) => [...used].filter(([, name]) => [.
 
 describe('what phones lack', () => {
   it('is not used by any package a React Native app installs', () => {
-    const packages = ['types', 'engine', 'core', 'react-headless', 'react-native'].map((p) => path.join(root, 'packages', p, 'src'));
+    const packages = ['types', 'engine', 'core', 'react-headless', 'art', 'react-native'].map((p) => path.join(root, 'packages', p, 'src'));
     const games = fs.readdirSync(path.join(root, 'games')).map((g) => path.join(root, 'games', g, 'src'));
     const files = [...packages, ...games].filter((d) => fs.existsSync(d)).flatMap(sources);
     expect(files.length).toBeGreaterThan(300);

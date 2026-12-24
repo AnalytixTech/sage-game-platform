@@ -22,7 +22,7 @@ import readline from 'node:readline/promises';
 const REGISTRY = (process.env.SAGE_NPM_REGISTRY ?? 'https://registry.npmjs.org').replace(/\/$/, '');
 const AT_ONCE = 8;
 /** The packages apps install go last, so everything they need is there first. */
-const LAST = ['@sagegames/react-headless', '@sagegames/react', '@sagegames/react-native'];
+const LAST = ['@sagegames/react-headless', '@sagegames/art', '@sagegames/react', '@sagegames/react-native'];
 
 const args = process.argv.slice(2);
 const tag = args.find((a) => !a.startsWith('--'));
