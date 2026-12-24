@@ -235,7 +235,7 @@ Every string is in `labels` (see `defaultLabels`), for translations or tone of v
 
 Games are drawn in a flat style that follows your theme. Turn on **rich graphics** and they are drawn as real things instead: a carved wooden Ayo board with seeds you sow by hand, turned Draughts pieces that drop into trays, Whot cards held in a fan and slapped on the pile. The rules, moves and scores are the same.
 
-Ayo, Draughts and Naija Whot have rich designs so far. Other games keep the classic look until theirs arrive.
+All 57 games have a design of their own, such as blue and white porcelain for Sudoku and a leather case for Backgammon. The [graphics reference](GRAPHICS_REFERENCE.md) lists the colours and parts of each one.
 
 The drawings are in a package of their own, so apps that stay classic download nothing extra:
 
@@ -255,7 +255,7 @@ import { richArt } from '@sagegames/art';
 | `level` | `classic`, `rich`, `auto` | Default `classic`. `auto` is rich, but goes back to classic for the rest of the visit on a device that can't draw it smoothly. |
 | `art` | `richArt` | The drawings. |
 | `animation` | `full`, `calm`, `off` | Default `full`. `calm` keeps the moves but makes them shorter, with no bounce. The player's Animations switch and the device's reduce motion setting still win. |
-| `accent` | a colour | One accent for every game: highlights in Ayo, your pieces in Draughts, the print on Whot cards. |
+| `accent` | a colour | One accent for every game: highlights in Ayo, your pieces in Draughts, the print on Whot cards. The reference marks what takes it in each game. |
 | `boards` | `iroko`, `ebony`, `stone`, `night`, or your own shades | What wooden boards are made of. |
 | `shading` | 0 to 2 | Difference between lit and shaded sides. 0 is flat colour. |
 | `grain` | 0 to 2 | Wood grain, felt and paper texture. |
@@ -290,6 +290,8 @@ For the strengths, 1 is as designed.
 A colour is one value (hex, `rgb()` or `rgba()`), or an object with `base` and, if you want to choose them, `light` (the lit edge) and `dark` (the shaded edge). Shades you leave out are worked out from `base`. The most specific setting wins: a colour by name, then the game's `accent` or `board`, then `accent` or `boards` for every game, then the design.
 
 In development, a name or colour the SDK doesn't recognise is reported in the console.
+
+The names for Ayo, Draughts and Naija Whot are below. The other 54 games are in the [graphics reference](GRAPHICS_REFERENCE.md).
 
 **`ayo`**
 
