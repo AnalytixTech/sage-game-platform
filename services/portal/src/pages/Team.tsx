@@ -68,7 +68,7 @@ export function TeamTab({ app, myEmail }: { app: AppSummary; myEmail: string }) 
           <tbody>
             {team.members.map((m) => (
               <tr key={m.userId}>
-                <td data-label="Member">{m.email}{m.email === myEmail ? <span className="muted"> (you)</span> : null}</td>
+                <td data-label="Member"><span>{m.email}{m.email === myEmail ? <span className="muted"> (you)</span> : null}</span></td>
                 <td data-label="Role"><span className={`badge ${m.role === 'owner' ? 'ok' : ''}`}>{m.role}</span></td>
                 <td data-label="Joined">{when(m.joinedAt)}</td>
                 <td>

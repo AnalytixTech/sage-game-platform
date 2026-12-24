@@ -431,7 +431,9 @@ td .game-cell { display: inline-flex; align-items: center; gap: 10px; white-spac
   .table-wrap.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .table-wrap.cards tr { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
   .table-wrap.cards td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border: none; text-align: right; }
-  .table-wrap.cards td::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; }
+  .table-wrap.cards td { overflow-wrap: anywhere; min-width: 0; }
+  .table-wrap.cards td > * { min-width: 0; }
+  .table-wrap.cards td::before { flex: none; content: attr(data-label); font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; }
   .table-wrap.cards td.clip { max-width: none; white-space: normal; }
   .table-wrap.cards td[data-label=''] { justify-content: flex-end; }
   .table-wrap.cards td[data-label='']::before { content: none; }
